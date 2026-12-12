@@ -59,7 +59,7 @@
 </head>
 <body>
   <main>
-    <header><strong>Myster</strong><small>Motion test</small></header>
+    <header><strong>Myster</strong><small>Motion test · v0.2.1</small></header>
     <div class="sleeve" id="cover" aria-hidden="true"><span id="count" hidden></span></div>
     <div id="screen"></div>
     <section aria-live="polite" aria-atomic="true">
@@ -67,7 +67,7 @@
       <p id="detail">Enable motion, then turn your phone face down to play.</p>
     </section>
     <button id="action" type="button">Enable motion</button>
-    <button id="fallback" type="button" hidden>Play in 3 seconds</button>
+    <button id="fallback" type="button" hidden>Manual countdown</button>
     <p id="wake" role="status"></p>
   </main>
   <script>
@@ -107,7 +107,7 @@
 
     async function arm() {
       if (session) return;
-      const current = {position: 0, armed: false, faceDown: false};
+      const current = {position: 0, armed: false, sawFaceUp: false, faceDown: false};
       session = current;
       action.textContent = 'Stop test';
       void keepAwake(current);
@@ -124,7 +124,7 @@
       }
       if (session !== current) return;
       current.armed = true;
-      message('Turn your phone face down', 'Pick it up to pause. Turn it back over to resume.');
+      message('Start with the screen facing up', 'Hold the phone nearly flat until you see “Turn your phone face down”.');
       fallback.hidden = false;
     }
 
@@ -134,6 +134,13 @@
           !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
       const radians = Math.PI / 180;
       const screenNormal = Math.cos(event.beta * radians) * Math.cos(event.gamma * radians);
+      if (!current.sawFaceUp) {
+        if (screenNormal > 0.5) {
+          current.sawFaceUp = true;
+          if (!round) message('Turn your phone face down', 'Pick it up to pause. Turn it back over to resume.');
+        }
+        return;
+      }
       const nextPose = current.faceDown ? screenNormal < -0.65 : screenNormal < -0.85;
       if (nextPose === current.faceDown) {
         clearTimeout(poseTimer);
