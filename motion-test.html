@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf6ee">
+  <title>Myster · Motion test</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body {
+      margin: 0;
+      color: #332638;
+      background: #faf6ee;
+      font: 16px/1.45 system-ui, sans-serif;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+    }
+    main { width: min(100%, 480px); padding: 22px 20px 32px }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px }
+    strong { font-size: 25px; letter-spacing: -.045em }
+    small { color: #665566; font-size: 12px }
+    .sleeve {
+      display: grid;
+      place-items: center;
+      min-height: clamp(150px, 40svh, 320px);
+      border-radius: 24px;
+      background: linear-gradient(145deg, #fae4ed, #ead4f1 54%, #d7c9ec);
+    }
+    #count { font-size: 56px; letter-spacing: -.05em; font-weight: 650 }
+    #wake { margin: 12px 0 0; min-height: 1.45em; font-size: 13px }
+    #fallback { margin-top: 8px; background: transparent; color: #382b40; border: 1px solid #bba7bc }
+    h1 { font-size: clamp(30px, 8vw, 40px); line-height: 1.1; margin: 24px 0 8px }
+    p { margin: 0 0 20px; color: #5e4c5b }
+    button {
+      width: 100%;
+      font: inherit;
+      font-weight: 700;
+      color: #fff9ef;
+      background: #382b40;
+      border: 0;
+      border-radius: 16px;
+      min-height: 56px;
+      padding: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { background: #60455f }
+    button:focus-visible { outline: 3px solid #924978; outline-offset: 4px }
+    #screen iframe { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; min-width: 200px; border: 0 }
+    @media (max-height: 550px) {
+      main { padding-block: 12px }
+      header { margin-bottom: 10px }
+      #count { font-size: 42px }
+      h1 { margin-top: 12px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><strong>Myster</strong><small>Motion test</small></header>
+    <div class="sleeve" id="cover" aria-hidden="true"><span id="count" hidden></span></div>
+    <div id="screen"></div>
+    <section aria-live="polite" aria-atomic="true">
+      <h1 id="title">Ready to play?</h1>
+      <p id="detail">Enable motion, then turn your phone face down to play.</p>
+    </section>
+    <button id="action" type="button">Enable motion</button>
+    <button id="fallback" type="button" hidden>Play in 3 seconds</button>
+    <p id="wake" role="status"></p>
+  </main>
+  <script>
+    const cover = document.querySelector('#cover');
+    const count = document.querySelector('#count');
+    const screenArea = document.querySelector('#screen');
+    const title = document.querySelector('#title');
+    const detail = document.querySelector('#detail');
+    const action = document.querySelector('#action');
+    const fallback = document.querySelector('#fallback');
+    const wake = document.querySelector('#wake');
+    let round = null;
+    let session = null;
+    let poseTimer;
+    let pendingPose;
+    let wakeLock;
+
+    async function keepAwake(current) {
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (session !== current) {
+          await lock.release();
+          return;
+        }
+        wakeLock = lock;
+        wake.textContent = 'Screen wake lock active.';
+        lock.addEventListener('release', () => {
+          if (session === current && wakeLock === lock) {
+            wakeLock = null;
+            wake.textContent = 'Screen wake lock released.';
+          }
+        });
+      } catch {
+        if (session === current) wake.textContent = 'Screen wake lock unavailable. Keep the phone unlocked.';
+      }
+    }
+
+    async function arm() {
+      if (session) return;
+      const current = {position: 0, armed: false, faceDown: false};
+      session = current;
+      action.textContent = 'Stop test';
+      void keepAwake(current);
+      try {
+        if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
+          await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
+          throw new Error('Motion permission denied');
+        }
+      } catch {
+        if (session !== current) return;
+        message('Motion unavailable', 'Use the countdown to start playback.');
+        fallback.hidden = false;
+        return;
+      }
+      if (session !== current) return;
+      current.armed = true;
+      message('Turn your phone face down', 'Pick it up to pause. Turn it back over to resume.');
+      fallback.hidden = false;
+    }
+
+    function handleOrientation(event) {
+      const current = session;
+      if (!current?.armed || document.hidden ||
+          !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+      const radians = Math.PI / 180;
+      const screenNormal = Math.cos(event.beta * radians) * Math.cos(event.gamma * radians);
+      const nextPose = current.faceDown ? screenNormal < -0.65 : screenNormal < -0.85;
+      if (nextPose === current.faceDown) {
+        clearTimeout(poseTimer);
+        pendingPose = undefined;
+      } else if (pendingPose !== nextPose) {
+        clearTimeout(poseTimer);
+        pendingPose = nextPose;
+        poseTimer = setTimeout(() => {
+          pendingPose = undefined;
+          if (session !== current || document.hidden) return;
+          current.faceDown = nextPose;
+          if (nextPose && !round) beginVideo(current);
+          else if (!nextPose && round?.frame) pauseOnPickup(current);
+        }, nextPose ? 260 : 100);
+      }
+    }
+
+    function pauseOnPickup(current) {
+      const seconds = round.player?.getCurrentTime?.();
+      if (round.started && Number.isFinite(seconds)) current.position = Math.max(0, Math.floor(seconds));
+      finish('Paused', 'Turn your phone face down to resume from around ' + current.position + ' seconds.');
+    }
+
+    function beginVideo(current) {
+      const test = {position: current.position};
+      round = test;
+      openVideo(test);
+    }
+
+    function message(heading, description) {
+      title.textContent = heading;
+      detail.textContent = description;
+    }
+
+    function finish(heading, description) {
+      const previous = round;
+      round = null;
+      clearInterval(previous.countdown);
+      clearTimeout(previous.timeout);
+      previous.player?.destroy();
+      screenArea.replaceChildren();
+      cover.hidden = false;
+      count.hidden = true;
+      message(heading, description);
+      action.textContent = session ? 'Stop test' : 'Enable motion';
+      fallback.hidden = !session;
+    }
+
+    function inView(frame) {
+      const box = frame.getBoundingClientRect();
+      const visibleHeight = Math.min(innerHeight, box.bottom) - Math.max(0, box.top);
+      const visibleWidth = Math.min(innerWidth, box.right) - Math.max(0, box.left);
+      return !document.hidden && visibleWidth > 0 && visibleHeight > 0 &&
+        visibleHeight * visibleWidth > box.width * box.height / 2;
+    }
+
+    function manualPlay(test) {
+      if (round !== test || test.started || test.failed) return;
+      clearTimeout(test.timeout);
+      test.manual = true;
+      message('Tap Play in the video', 'Automatic playback didn’t start. Use YouTube’s Play button to continue.');
+    }
+
+    function connect(test) {
+      if (round !== test || test.player || test.manual || !test.frame || !window.YT?.Player) return;
+      test.player = new YT.Player(test.frame, {
+        events: {
+          onReady({target}) {
+            if (round !== test || test.started || test.failed || test.manual) return;
+            if (!inView(test.frame)) return manualPlay(test);
+            target.playVideo();
+          },
+          onAutoplayBlocked() { manualPlay(test); },
+          onStateChange({data}) {
+            if (round !== test || test.failed) return;
+            if (data === YT.PlayerState.PLAYING) {
+              clearTimeout(test.timeout);
+              test.started = true;
+              message('Playing', 'Use the video controls to pause or resume. Tap Stop test to reset.');
+            } else if (data === YT.PlayerState.PAUSED && test.started) {
+              message('Paused', 'Tap Play in the video to resume.');
+            } else if (data === YT.PlayerState.ENDED) {
+              if (session) session.position = 0;
+              finish('Song finished', 'Pick up your phone before turning it over again.');
+            }
+          },
+          onError({data}) {
+            if (round !== test) return;
+            test.failed = true;
+            clearTimeout(test.timeout);
+            message('YouTube error ' + data, 'Keep the error number and tap Stop test to reset.');
+          }
+        }
+      });
+    }
+
+    function openVideo(test) {
+      cover.hidden = true;
+      fallback.hidden = true;
+      message('Opening YouTube…', 'The music may take a moment to load.');
+      const frame = document.createElement('iframe');
+      const url = new URL('https://www.youtube.com/embed/dQw4w9WgXcQ');
+      url.searchParams.set('origin', location.origin);
+      url.searchParams.set('enablejsapi', '1');
+      url.searchParams.set('playsinline', '1');
+      if (test.position > 0) url.searchParams.set('start', String(test.position));
+      frame.title = 'YouTube music video';
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.src = url.href;
+      test.frame = frame;
+      screenArea.append(frame);
+      frame.scrollIntoView({block: 'nearest'});
+      test.timeout = setTimeout(() => manualPlay(test), 12000);
+      connect(test);
+    }
+
+    function start() {
+      const test = {seconds: 3, position: session.position};
+      round = test;
+      message('Flip your phone', 'Keep this page open and the screen awake.');
+      fallback.hidden = true;
+      count.textContent = test.seconds;
+      count.hidden = false;
+      test.countdown = setInterval(() => {
+        if (round !== test) return;
+        test.seconds -= 1;
+        if (test.seconds > 0) {
+          count.textContent = test.seconds;
+          return;
+        }
+        clearInterval(test.countdown);
+        if (document.hidden) return endSession();
+        openVideo(test);
+      }, 1000);
+    }
+
+    function endSession() {
+      session = null;
+      clearTimeout(poseTimer);
+      pendingPose = undefined;
+      if (wakeLock) void wakeLock.release().catch(() => {});
+      wakeLock = null;
+      wake.textContent = '';
+      if (round) finish('Test stopped', 'Enable motion to start a new test.');
+      else {
+        action.textContent = 'Enable motion';
+        fallback.hidden = true;
+        message('Test stopped', 'Enable motion to start a new test.');
+      }
+    }
+
+    action.addEventListener('click', () => {
+      if (session) endSession();
+      else void arm();
+    });
+    fallback.addEventListener('click', () => {
+      if (session && !round) start();
+    });
+    window.addEventListener('deviceorientation', handleOrientation);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && session) endSession();
+    });
+    window.addEventListener('pagehide', () => {
+      if (session) endSession();
+    });
+    window.onYouTubeIframeAPIReady = () => {
+      if (round) connect(round);
+    };
+    const api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(api);
+  </script>
+</body>
+</html>
