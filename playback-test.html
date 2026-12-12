@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Myster · Playback test</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f8f3eb;
+      color: #342733;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 36rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    h1 { line-height: 1.15; }
+    iframe {
+      display: block;
+      width: 100%;
+      min-width: 200px;
+      min-height: 200px;
+      aspect-ratio: 16 / 9;
+      border: 0;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.65rem 1rem;
+      min-height: 44px;
+      font: inherit;
+      color: inherit;
+      background: #efd0db;
+      border: 1px solid #795c6d;
+      border-radius: 0.5rem;
+    }
+    button:disabled { opacity: 0.65; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Myster · Playback test</h1>
+    <p>Tap Play in the YouTube player. Use the player’s controls to pause and resume.</p>
+    <iframe id="player" title="YouTube music video"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <button id="stop" type="button" disabled>Stop playback</button>
+    <p id="status" role="status">Connecting to YouTube…</p>
+    <noscript><p>Enable JavaScript in your browser to run this test.</p></noscript>
+  </main>
+  <script>
+    const videoUrl = new URL("https://www.youtube.com/embed/dQw4w9WgXcQ");
+    videoUrl.searchParams.set("enablejsapi", "1");
+    videoUrl.searchParams.set("origin", window.location.origin);
+    document.querySelector("#player").src = videoUrl.href;
+
+    const stopButton = document.querySelector("#stop");
+    const status = document.querySelector("#status");
+    const errors = {
+      5: "This browser could not play the video.",
+      100: "The sample video is unavailable.",
+      101: "YouTube has blocked embedding for this video.",
+      150: "YouTube has blocked embedding for this video.",
+      153: "YouTube could not identify the embedding page. Open the GitHub Pages link in Chrome."
+    };
+
+    window.onYouTubeIframeAPIReady = () => {
+      new YT.Player("player", {
+        events: {
+          onReady({ target }) {
+            stopButton.disabled = false;
+            stopButton.addEventListener("click", () => {
+              target.stopVideo();
+              status.textContent = "Stopped.";
+            });
+            status.textContent = "Ready.";
+          },
+          onStateChange({ data }) {
+            if (data === YT.PlayerState.PLAYING) status.textContent = "Playing.";
+            if (data === YT.PlayerState.PAUSED) status.textContent = "Paused.";
+            if (data === YT.PlayerState.ENDED) status.textContent = "Playback ended.";
+          },
+          onError({ data }) {
+            const detail = errors[data] ?? "YouTube could not play the video.";
+            status.textContent = `YouTube error ${data}. ${detail}`;
+          }
+        }
+      });
+    };
+
+    const apiScript = document.createElement("script");
+    apiScript.src = "https://www.youtube.com/iframe_api";
+    apiScript.addEventListener("error", () => {
+      status.textContent = "The playback controls could not connect. Try the controls inside the video.";
+    });
+    document.head.append(apiScript);
+  </script>
+</body>
+</html>
