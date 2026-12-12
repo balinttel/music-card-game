@@ -110,7 +110,7 @@
     <div id="screen"></div>
     <section aria-live="polite" aria-atomic="true">
       <h1 id="title">Ready to play?</h1>
-      <p id="detail">Tap below, then turn your phone face down. The YouTube player will open here after three seconds.</p>
+      <p id="detail">Tap below, then turn your phone face down. Playback waits for both the countdown and the flip.</p>
     </section>
     <button id="action" type="button">Play in 3 seconds</button>
   </main>
@@ -162,6 +162,7 @@
         events: {
           onReady({target}) {
             if (round !== test || test.started || test.failed || test.manual) return;
+            if (!test.faceDown) return;
             if (!inView(test.frame)) return manualPlay(test);
             target.playVideo();
           },
@@ -208,11 +209,40 @@
       connect(test);
     }
 
-    function start() {
-      const test = {seconds: 3};
+    function openIfReady(test) {
+      if (round !== test || test.seconds !== 0 || !test.faceDown || test.frame || document.hidden) return;
+      openVideo(test);
+    }
+
+    function handleOrientation({beta, gamma}) {
+      const test = round;
+      if (!test || document.hidden) return;
+      const radians = Math.PI / 180;
+      test.faceDown = Number.isFinite(beta) && Number.isFinite(gamma) &&
+        Math.cos(beta * radians) * Math.cos(gamma * radians) < -0.85;
+      if (test.frame && !test.started && !test.faceDown) {
+        finish('Playback cancelled', 'Keep the phone face down until playback starts.');
+      } else {
+        openIfReady(test);
+      }
+    }
+
+    async function start() {
+      const test = {seconds: 3, faceDown: false};
       round = test;
-      message('Flip your phone', 'Keep this page open and the screen awake.');
       action.textContent = 'Cancel';
+      try {
+        if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
+            await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
+          if (round === test) finish('Motion permission needed', 'Allow motion access to start playback face down.');
+          return;
+        }
+      } catch {
+        if (round === test) finish('Motion unavailable', 'Check motion permissions in your browser.');
+        return;
+      }
+      if (round !== test) return;
+      message('Flip your phone', 'Keep this page open and the screen awake.');
       count.textContent = test.seconds;
       count.hidden = false;
       test.countdown = setInterval(() => {
@@ -224,7 +254,11 @@
         }
         clearInterval(test.countdown);
         if (document.hidden) return cancelHidden();
-        openVideo(test);
+        if (!test.faceDown) {
+          count.textContent = '0';
+          message('Waiting for the flip', 'Turn your phone face down to start playback.');
+        }
+        openIfReady(test);
       }, 1000);
     }
 
@@ -239,6 +273,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) cancelHidden();
     });
+    window.addEventListener('deviceorientation', handleOrientation);
     window.addEventListener('pagehide', cancelHidden);
     window.onYouTubeIframeAPIReady = () => {
       if (round) connect(round);
