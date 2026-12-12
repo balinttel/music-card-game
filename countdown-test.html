@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf6ee">
+  <title>Myster · Countdown test</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body {
+      margin: 0;
+      color: #332638;
+      background: #faf6ee;
+      font: 16px/1.45 system-ui, sans-serif;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+    }
+    main { width: min(100%, 480px); padding: 22px 20px 32px }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px }
+    strong, h1 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.045em }
+    strong { font-size: 36px; font-style: italic; line-height: 1.05 }
+    small { font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase }
+    .sleeve {
+      display: grid;
+      place-items: center;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      aspect-ratio: 1.25;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #f2ced4, #e3aec3 50%, #cc97bb);
+    }
+    .sleeve::before {
+      content: "";
+      position: absolute;
+      width: 140%;
+      height: 31%;
+      transform: rotate(-24deg);
+      background: linear-gradient(#f9ebca 25%, #f1bb9f 25% 50%, #ca7993 50% 75%, #865c82 75%);
+    }
+    .record {
+      display: grid;
+      place-items: center;
+      position: relative;
+      width: 59%;
+      aspect-ratio: 1;
+      border: 6px solid #342b3b;
+      border-radius: 50%;
+      background:
+        conic-gradient(from 20deg, transparent 8%, #f0cfdf32 15%, transparent 22% 58%, #f0cfdf32 65%, transparent 72%),
+        repeating-radial-gradient(#332b3b 0 3px, #46394a 4px 5px);
+      box-shadow: 0 8px 0 #65365130;
+    }
+    .record::before {
+      content: "";
+      width: 41%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(#332638 0 10%, #ffe7bd 11% 19%, #f5c6a9 20% 64%, #ffe7bd 65%);
+    }
+    .star { position: absolute; color: #fff5de; font-size: 42px; top: 8%; left: 12% }
+    .star:last-child { top: auto; left: auto; bottom: 8%; right: 12%; font-size: 30px }
+    #count {
+      position: absolute;
+      inset: 18%;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fce4bd;
+      font: bold 74px/1 Georgia, serif;
+    }
+    h1 { font-size: clamp(30px, 8vw, 40px); line-height: 1.1; margin: 24px 0 8px }
+    p { margin: 0 0 20px; color: #5e4c5b }
+    button {
+      width: 100%;
+      font: inherit;
+      font-weight: 700;
+      color: #fff9ef;
+      background: #382b40;
+      border: 0;
+      border-radius: 16px;
+      min-height: 56px;
+      padding: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { background: #60455f }
+    button:focus-visible { outline: 3px solid #924978; outline-offset: 4px }
+    #screen iframe { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; min-width: 200px; border: 0 }
+    @media (max-height: 550px) {
+      main { padding-block: 12px }
+      header { margin-bottom: 10px }
+      .sleeve { aspect-ratio: 2.4 }
+      .record { width: 35% }
+      #count { font-size: 42px }
+      h1 { margin-top: 12px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><strong>Myster</strong><small>Countdown test</small></header>
+    <div class="sleeve" id="cover" aria-hidden="true">
+      <span class="star">✦</span>
+      <div class="record"><div id="count" hidden></div></div>
+      <span class="star">✦</span>
+    </div>
+    <div id="screen"></div>
+    <section aria-live="polite" aria-atomic="true">
+      <h1 id="title">Ready to play?</h1>
+      <p id="detail">Tap below, then turn your phone face down. The YouTube player will open here after three seconds.</p>
+    </section>
+    <button id="action" type="button">Play in 3 seconds</button>
+  </main>
+  <script>
+    const cover = document.querySelector('#cover');
+    const count = document.querySelector('#count');
+    const screenArea = document.querySelector('#screen');
+    const title = document.querySelector('#title');
+    const detail = document.querySelector('#detail');
+    const action = document.querySelector('#action');
+    let round = null;
+
+    function message(heading, description) {
+      title.textContent = heading;
+      detail.textContent = description;
+    }
+
+    function finish(heading, description) {
+      const previous = round;
+      round = null;
+      clearInterval(previous.countdown);
+      clearTimeout(previous.timeout);
+      previous.player?.destroy();
+      screenArea.replaceChildren();
+      cover.hidden = false;
+      count.hidden = true;
+      message(heading, description);
+      action.textContent = 'Play in 3 seconds';
+    }
+
+    function inView(frame) {
+      const box = frame.getBoundingClientRect();
+      const visibleHeight = Math.min(innerHeight, box.bottom) - Math.max(0, box.top);
+      const visibleWidth = Math.min(innerWidth, box.right) - Math.max(0, box.left);
+      return !document.hidden && visibleWidth > 0 && visibleHeight > 0 &&
+        visibleHeight * visibleWidth > box.width * box.height / 2;
+    }
+
+    function manualPlay(test) {
+      if (round !== test || test.started || test.failed) return;
+      clearTimeout(test.timeout);
+      test.manual = true;
+      message('Tap Play in the video', 'Automatic playback didn’t start. Use YouTube’s Play button to continue.');
+    }
+
+    function connect(test) {
+      if (round !== test || test.player || test.manual || !test.frame || !window.YT?.Player) return;
+      test.player = new YT.Player(test.frame, {
+        events: {
+          onReady({target}) {
+            if (round !== test || test.started || test.failed || test.manual) return;
+            if (!inView(test.frame)) return manualPlay(test);
+            target.playVideo();
+          },
+          onAutoplayBlocked() { manualPlay(test); },
+          onStateChange({data}) {
+            if (round !== test || test.failed) return;
+            if (data === YT.PlayerState.PLAYING) {
+              clearTimeout(test.timeout);
+              test.started = true;
+              message('Playing', 'Use the video controls to pause or resume. Tap Stop to reset the test.');
+            } else if (data === YT.PlayerState.PAUSED && test.started) {
+              message('Paused', 'Tap Play in the video to resume.');
+            } else if (data === YT.PlayerState.ENDED) {
+              finish('Song finished', 'You can run the countdown again.');
+            }
+          },
+          onError({data}) {
+            if (round !== test) return;
+            test.failed = true;
+            clearTimeout(test.timeout);
+            message('YouTube error ' + data, 'Keep the error number and tap Stop to reset the test.');
+          }
+        }
+      });
+    }
+
+    function openVideo(test) {
+      cover.hidden = true;
+      action.textContent = 'Stop';
+      message('Opening YouTube…', 'The music may take a moment to load.');
+      const frame = document.createElement('iframe');
+      const url = new URL('https://www.youtube.com/embed/dQw4w9WgXcQ');
+      url.searchParams.set('origin', location.origin);
+      url.searchParams.set('enablejsapi', '1');
+      url.searchParams.set('playsinline', '1');
+      frame.title = 'YouTube music video';
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.src = url.href;
+      test.frame = frame;
+      screenArea.append(frame);
+      frame.scrollIntoView({block: 'nearest'});
+      test.timeout = setTimeout(() => manualPlay(test), 12000);
+      connect(test);
+    }
+
+    function start() {
+      const test = {seconds: 3};
+      round = test;
+      message('Flip your phone', 'Keep this page open and the screen awake.');
+      action.textContent = 'Cancel';
+      count.textContent = test.seconds;
+      count.hidden = false;
+      test.countdown = setInterval(() => {
+        if (round !== test) return;
+        test.seconds -= 1;
+        if (test.seconds > 0) {
+          count.textContent = test.seconds;
+          return;
+        }
+        clearInterval(test.countdown);
+        if (document.hidden) return cancelHidden();
+        openVideo(test);
+      }, 1000);
+    }
+
+    function cancelHidden() {
+      if (round) finish('Test stopped', 'Keep the page in front and the phone unlocked during the test.');
+    }
+
+    action.addEventListener('click', () => {
+      if (!round) start();
+      else finish(round.frame ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelHidden();
+    });
+    window.addEventListener('pagehide', cancelHidden);
+    window.onYouTubeIframeAPIReady = () => {
+      if (round) connect(round);
+    };
+    const api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(api);
+  </script>
+</body>
+</html>
