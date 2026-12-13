@@ -121,8 +121,36 @@
     const title = document.querySelector('#title');
     const detail = document.querySelector('#detail');
     const action = document.querySelector('#action');
-    const bookmarkKey = 'myster.countdown.position';
+    const bookmarkKey = 'myster.countdown.bookmark';
     let round = null;
+
+    function saveBookmark(test) {
+      const seconds = test.player?.getCurrentTime?.();
+      if (test.started && Number.isFinite(seconds) && seconds > 0) {
+        test.position = Math.floor(seconds);
+      }
+      if (test.position <= 0) return;
+      try {
+        localStorage.setItem(bookmarkKey, JSON.stringify({ position: test.position, savedAt: Date.now() }));
+      } catch { /* Playback can continue without storage. */ }
+    }
+
+    async function keepScreenAwake(test) {
+      if (!navigator.wakeLock || document.hidden || test.wakeRequested || test.wakeLock) return;
+      test.wakeRequested = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (round !== test || document.hidden) {
+          await lock.release();
+          return;
+        }
+        test.wakeLock = lock;
+        lock.addEventListener('release', () => {
+          if (test.wakeLock === lock) test.wakeLock = null;
+        });
+      } catch { /* Android may restrict wake locks. */ }
+      finally { test.wakeRequested = false; }
+    }
 
     function message(heading, description) {
       title.textContent = heading;
@@ -134,7 +162,8 @@
       round = null;
       clearInterval(previous.countdown);
       removeVideo(previous);
-      try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
+      if (previous.wakeLock) void previous.wakeLock.release().catch(() => {});
+      try { localStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
       count.hidden = true;
       message(heading, description);
       action.textContent = 'Play in 3 seconds';
@@ -145,6 +174,10 @@
       test.frame = null;
       test.player = null;
       clearTimeout(test.timeout);
+      clearTimeout(test.pickup);
+      test.pickup = null;
+      clearInterval(test.checkpoint);
+      test.checkpoint = null;
       try {
         player?.destroy();
       } finally {
@@ -154,13 +187,11 @@
     }
 
     function pauseOnPickup(test) {
-      const seconds = test.player?.getCurrentTime?.();
-      if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
+      saveBookmark(test);
       removeVideo(test);
       test.started = false;
       test.manual = false;
       test.failed = false;
-      try { sessionStorage.setItem(bookmarkKey, String(test.position)); } catch { /* Keep the in-memory position. */ }
       action.textContent = 'End round';
       message('Paused', 'Turn your phone face down to continue.');
     }
@@ -199,6 +230,8 @@
             if (data === YT.PlayerState.PLAYING) {
               clearTimeout(test.timeout);
               test.started = true;
+              saveBookmark(test);
+              if (!test.checkpoint) test.checkpoint = setInterval(() => saveBookmark(test), 1000);
               message('Playing', 'Pick up your phone to pause.');
             } else if (data === YT.PlayerState.PAUSED && test.started) {
               message('Paused', 'Tap Play in the video to resume.');
@@ -217,6 +250,7 @@
     }
 
     function openVideo(test) {
+      void keepScreenAwake(test);
       cover.hidden = true;
       count.hidden = true;
       action.textContent = 'Stop';
@@ -250,16 +284,22 @@
       const radians = Math.PI / 180;
       const normal = Math.cos(beta * radians) * Math.cos(gamma * radians);
       test.faceDown = normal < (test.frame ? -0.65 : -0.85);
-      if (test.frame && !test.faceDown) {
-        pauseOnPickup(test);
-      } else {
+      if (!test.frame) {
         openIfReady(test);
+      } else if (test.faceDown) {
+        clearTimeout(test.pickup);
+        test.pickup = null;
+      } else if (!test.pickup) {
+        test.pickup = setTimeout(() => {
+          if (round === test && test.frame && !test.faceDown) pauseOnPickup(test);
+        }, 140);
       }
     }
 
     async function start() {
       const test = {seconds: 3, faceDown: false, position: 0};
       round = test;
+      void keepScreenAwake(test);
       action.textContent = 'Cancel';
       try {
         if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
@@ -303,13 +343,15 @@
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) suspendPlayback();
+      else if (round) void keepScreenAwake(round);
     });
     window.addEventListener('deviceorientation', handleOrientation);
     window.addEventListener('pagehide', suspendPlayback);
     try {
-      const saved = sessionStorage.getItem(bookmarkKey);
-      if (saved !== null && /^\d+$/.test(saved) && Number.isSafeInteger(Number(saved))) {
-        round = {seconds: 0, faceDown: false, position: Number(saved)};
+      const saved = JSON.parse(localStorage.getItem(bookmarkKey));
+      if (saved && Number.isSafeInteger(saved.position) && saved.position > 0 &&
+          Date.now() - saved.savedAt < 30 * 60 * 1000) {
+        round = {seconds: 0, faceDown: false, position: saved.position};
         action.textContent = 'End round';
         message('Paused', 'Turn your phone face down to continue.');
       }
