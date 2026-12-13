@@ -11,3 +11,6 @@
 summary { cursor: pointer }
 #diagnostics, #timing { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem }
 #timing { display: block; font-weight: bold }
+
+.youtube:has(#screen iframe) #cover { width: min(9rem, 28vh); margin: .5rem auto 1rem }
+#experiment { display: block; margin-bottom: .5rem }
