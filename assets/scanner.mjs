@@ -23,7 +23,10 @@ function applyScan(payload, result = resolveScan(payload, getCards())) {
   const destination = new URL('youtube.html', location.href);
   destination.searchParams.set('video', result.videoId);
   destination.searchParams.set('countdown', '1');
-  try { sessionStorage.removeItem('myster.youtube.bookmark.' + result.videoId); } catch {}
+  const early = new URL(location.href).searchParams.get('prepare') === '1';
+  if (early) destination.searchParams.set('prepare', '1');
+  const key = early ? 'myster.early.bookmark.' : 'myster.youtube.bookmark.';
+  try { sessionStorage.removeItem(key + result.videoId); } catch {}
   location.assign(destination);
 }
 

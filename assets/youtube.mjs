@@ -3,6 +3,7 @@ import { getCards } from './cards.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
+const earlyPlayer = pageUrl.searchParams.get('prepare') === '1';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const songs = getCards().filter(card => card.youtubeId);
@@ -58,7 +59,7 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = 'myster.youtube.bookmark' + (scannedId ? '.' + scannedId : '');
+const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : '');
 let round = null;
 
 function message(heading, description) {
@@ -82,6 +83,9 @@ function finish(heading, description) {
 
 function removeVideo(test) {
   const player = test.player;
+  test.preparing = false;
+  test.readyAt = null;
+  test.usedPrepared = false;
   test.frame = null;
   test.player = null;
   clearTimeout(test.timeout);
@@ -130,20 +134,25 @@ function connect(test) {
     events: {
       onReady({target}) {
         if (round !== test || test.frame !== frame || test.started || test.failed || test.manual) return;
-        if (!test.faceDown) return;
+        if (test.preparing) {
+          test.readyAt = performance.now();
+          logEvent('Empty player ready');
+          return;
+        }
+        if (!test.faceDown || test.seconds !== 0 || document.hidden) return;
         if (!inView(test.frame)) return manualPlay(test);
         logEvent('Player ready and visible');
         test.playAt = performance.now();
         target.playVideo();
       },
       onAutoplayBlocked() {
-        if (test.frame === frame) {
+        if (test.frame === frame && !test.preparing) {
           logEvent('Autoplay blocked');
           manualPlay(test);
         }
       },
       onStateChange({data}) {
-        if (round !== test || test.frame !== frame || test.failed) return;
+        if (round !== test || test.frame !== frame || test.failed || test.preparing) return;
         if (data === YT.PlayerState.PLAYING) {
           clearTimeout(test.timeout);
           test.started = true;
@@ -153,10 +162,16 @@ function connect(test) {
             test.reported = true;
             const end = performance.now();
             const ms = duration => Math.round(duration) + ' ms';
-            document.getElementById('timing').textContent = [
+            const setup = test.usedPrepared ? [
+              'Early player ready before gate ' + ms(test.gateAt - test.readyAt),
+              'Gate to play request ' + ms(test.playAt - test.gateAt),
+            ] : [
               'Gate to iframe ' + ms(test.frameAt - test.gateAt),
               'Iframe to API initialization ' + ms(test.initAt - test.frameAt),
               'Initialization to play request ' + ms(test.playAt - test.initAt),
+            ];
+            document.getElementById('timing').textContent = [
+              ...setup,
               'Request to PLAYING ' + ms(end - test.playAt),
               'Total after gate ' + ms(end - test.gateAt),
             ].join('\n');
@@ -172,6 +187,11 @@ function connect(test) {
       },
       onError({data}) {
         if (round !== test || test.frame !== frame) return;
+        if (test.preparing) {
+          logEvent('Preparation failed, using standard startup');
+          removeVideo(test);
+          return;
+        }
         test.failed = true;
         logEvent('YouTube error ' + data);
         clearTimeout(test.timeout);
@@ -181,17 +201,14 @@ function connect(test) {
   });
 }
 
-function openVideo(test) {
-  cover.hidden = true;
-  count.hidden = true;
-  action.textContent = 'Stop';
-  message('Opening YouTube…', 'The music may take a moment to load.');
+function createFrame(test, preparing) {
+  test.preparing = preparing;
   const frame = document.createElement('iframe');
   test.frameAt = performance.now();
   test.playAt = null;
   test.reported = false;
   logEvent('Iframe created');
-  const url = new URL('https://www.youtube.com/embed/' + test.id);
+  const url = new URL('https://www.youtube.com/embed/' + (preparing ? '' : test.id));
   url.searchParams.set('origin', location.origin);
   url.searchParams.set('enablejsapi', '1');
   url.searchParams.set('playsinline', '1');
@@ -202,13 +219,45 @@ function openVideo(test) {
   frame.src = url.href;
   test.frame = frame;
   screenArea.append(frame);
-  frame.scrollIntoView({block: 'nearest'});
-  test.timeout = setTimeout(() => manualPlay(test), 12000);
+}
+
+function preparePlayer(test) {
+  if (!earlyPlayer || document.hidden) return;
+  logEvent('Preparing empty player');
+  createFrame(test, true);
   connect(test);
 }
 
+function openVideo(test) {
+  if (test.preparing && !test.readyAt) {
+    logEvent('Preparation incomplete, using standard startup');
+    removeVideo(test);
+  }
+  cover.hidden = true;
+  count.hidden = true;
+  action.textContent = 'Stop';
+  message('Opening YouTube…', 'The music may take a moment to load.');
+  if (!test.frame) createFrame(test, false);
+  const frame = test.frame;
+  frame.scrollIntoView({block: 'nearest'});
+  test.timeout = setTimeout(() => manualPlay(test), 12000);
+  if (!test.preparing) return connect(test);
+
+  // No video is selected until both conditions hold. Keep the official player visible.
+  if (!inView(frame) || typeof test.player?.loadVideoById !== 'function') {
+    logEvent('Prepared player unavailable, using standard startup');
+    removeVideo(test);
+    return openVideo(test);
+  }
+  test.preparing = false;
+  test.usedPrepared = true;
+  test.playAt = performance.now();
+  logEvent('Loading song in prepared player');
+  test.player.loadVideoById(test.id);
+}
+
 function openIfReady(test) {
-  if (round !== test || test.seconds !== 0 || !test.faceDown || test.frame || document.hidden) return;
+  if (round !== test || test.seconds !== 0 || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
   test.gateAt = performance.now();
   logEvent('Countdown complete and face down');
   openVideo(test);
@@ -221,9 +270,10 @@ function handleOrientation({beta, gamma}) {
   const radians = Math.PI / 180;
   const normal = Math.cos(beta * radians) * Math.cos(gamma * radians);
   const wasFaceDown = test.faceDown;
-  test.faceDown = normal < (test.frame ? -0.65 : -0.85);
+  const activeFrame = test.frame && !test.preparing;
+  test.faceDown = normal < (activeFrame ? -0.65 : -0.85);
   if (test.faceDown !== wasFaceDown) logEvent(test.faceDown ? 'Face down detected' : 'Face up detected');
-  if (test.frame && !test.faceDown) {
+  if (activeFrame && !test.faceDown) {
     pauseOnPickup(test);
   } else {
     openIfReady(test);
@@ -254,6 +304,8 @@ async function start() {
   message('Flip your phone', 'Keep this page open and the screen awake.');
   count.textContent = test.seconds;
   count.hidden = false;
+  document.getElementById('timing').textContent = '';
+  preparePlayer(test);
   test.countdown = setInterval(() => {
     if (round !== test) return;
     test.seconds -= 1;
@@ -274,7 +326,8 @@ async function start() {
 function suspendPlayback() {
   if (!round) return;
   round.faceDown = false;
-  if (round.frame) pauseOnPickup(round);
+  if (round.preparing) removeVideo(round);
+  else if (round.frame) pauseOnPickup(round);
 }
 
 action.addEventListener('click', () => {
@@ -309,6 +362,11 @@ window.onYouTubeIframeAPIReady = () => {
 const api = document.createElement('script');
 api.src = 'https://www.youtube.com/iframe_api';
 document.head.append(api);
+
+if (earlyPlayer) {
+  document.getElementById('experiment').hidden = false;
+  document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=1';
+}
 
 if (scannedId && pageUrl.searchParams.get('countdown') === '1') {
   // The scan starts one round. Reloads keep the selected video and bookmark.
