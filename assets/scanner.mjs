@@ -1,9 +1,11 @@
-const form = document.getElementById('card-form');
-const section = document.getElementById('scan');
+import { getCards } from './cards.mjs';
+import { resolveScan } from './scan-target.mjs';
+
 const start = document.getElementById('scan-start');
 const stop = document.getElementById('scan-stop');
 const video = document.getElementById('scan-video');
 const photo = document.getElementById('scan-file');
+const hint = document.getElementById('scan-hint');
 const status = document.getElementById('scan-status');
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -18,31 +20,32 @@ function closeCamera() {
   stream = undefined;
   video.srcObject = null;
   video.hidden = true;
+  hint.hidden = false;
   start.disabled = false;
   stop.disabled = true;
+  stop.hidden = true;
 }
 
 function readImage(source, width, height) {
   const scale = Math.min(1, 960 / Math.max(width, height));
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   return window.jsQR(image.data, image.width, image.height)?.data;
 }
 
 function applyScan(payload) {
-  const spotify = /^spotify:track:([A-Za-z0-9]{22})$/.exec(payload);
-  const value = spotify ? 'https://open.spotify.com/track/' + spotify[1] : payload;
-  if (/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}(?:[/?#]|$)/.test(value)) {
-    form.elements.namedItem('spotifyUrl').value = value;
-    status.textContent = 'Spotify track added to the form. Review the card before saving.';
-  } else if (/^https:\/\/api\.qrsong\.io\/qr2\/\d+\/\d+$/.test(value)) {
-    form.elements.namedItem('qrPayload').value = value;
-    status.textContent = 'QRSong URL added to the form. Review the card before saving.';
-  } else {
-    status.textContent = 'QR decoded. No supported Spotify track or QRSong URL was found.';
+  const result = resolveScan(payload, getCards());
+  if (!result.videoId) {
+    status.textContent = result.message;
+    return;
   }
+  status.textContent = 'Code read. Opening YouTube mode…';
+  const destination = new URL('youtube.html', location.href);
+  destination.searchParams.set('video', result.videoId);
+  try { sessionStorage.removeItem('myster.youtube.bookmark.' + result.videoId); } catch {}
+  location.assign(destination);
 }
 
 function scanFrame() {
@@ -66,6 +69,8 @@ start.addEventListener('click', async () => {
   const attempt = ++generation;
   start.disabled = true;
   stop.disabled = false;
+  stop.hidden = false;
+  status.textContent = 'Waiting for camera permission…';
   try {
     const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     if (attempt !== generation || document.hidden) {
@@ -76,6 +81,7 @@ start.addEventListener('click', async () => {
     stream = opened;
     video.srcObject = stream;
     video.hidden = false;
+    hint.hidden = true;
     await video.play();
     if (attempt !== generation) return;
     status.textContent = 'Point the camera at the QR code.';
@@ -94,7 +100,9 @@ stop.addEventListener('click', () => {
 photo.addEventListener('change', async () => {
   const file = photo.files[0];
   if (!file) return;
+  photo.value = '';
   closeCamera();
+  status.textContent = 'Reading image…';
   const attempt = generation;
   try {
     const bitmap = await createImageBitmap(file);
@@ -105,13 +113,10 @@ photo.addEventListener('change', async () => {
       else status.textContent = 'No QR code found in that image.';
     } finally { bitmap.close(); }
   } catch {
-    status.textContent = 'Could not read that image.';
-  } finally { photo.value = ''; }
+    if (attempt === generation) status.textContent = 'Could not read that image.';
+  }
 });
 
-section.addEventListener('toggle', () => {
-  if (!section.open) closeCamera();
-});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) closeCamera();
 });

@@ -1,7 +1,12 @@
 // Derived from the working countdown-test.html prototype.
 import { getCards } from './cards.mjs';
+import { isYouTubeId } from './scan-target.mjs';
 
+const requestedId = new URL(location.href).searchParams.get('video');
+const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const songs = getCards().filter(card => card.youtubeId);
+const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
+if (selected === -1) songs.unshift({ youtubeId: scannedId });
 const answer = document.getElementById('song-answer');
 const answerButton = document.getElementById('answer-button');
 const nextSong = document.getElementById('next-song');
@@ -19,7 +24,7 @@ document.getElementById('clear-diagnostics').addEventListener('click', () => {
   diagnosticOutput.textContent = '';
 });
 
-let currentSong = 0;
+let currentSong = selected > 0 ? selected : 0;
 answerButton.addEventListener('click', () => {
   const song = songs[currentSong];
   answer.textContent = `${song.year} · ${song.artist} · ${song.title}`;
@@ -48,7 +53,7 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = 'myster.youtube.bookmark';
+const bookmarkKey = 'myster.youtube.bookmark' + (scannedId ? '.' + scannedId : '');
 let round = null;
 
 function message(heading, description) {
@@ -61,7 +66,7 @@ function finish(heading, description) {
   round = null;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
-  answerButton.disabled = !previous.position && !previous.started;
+  answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.started);
   clearInterval(previous.countdown);
   removeVideo(previous);
   try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
