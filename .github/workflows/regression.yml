@@ -11,11 +11,14 @@ jobs:
   chromium:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: false
+      - name: Clone the source revision
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git clone --no-checkout --single-branch --branch "$SOURCE_BRANCH" "$GITHUB_SERVER_URL/$SOURCE_REPO.git" .
+          git checkout --detach "$SOURCE_SHA"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
