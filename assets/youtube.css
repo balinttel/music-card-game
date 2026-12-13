@@ -1,0 +1,10 @@
+.youtube { width: min(100% - 2rem, 37rem) }
+.youtube h1 { font-size: clamp(1.7rem, 5vw, 2.8rem) }
+.youtube .actions { margin-top: .75rem }
+.sleeve { display: grid; place-items: center; position: relative; min-height: 11rem; border-radius: 1.25rem; background: linear-gradient(145deg,#f3d9e3,#ead9ed,#e1d8ef) }
+.record { display: grid; place-items: center; width: 7rem; aspect-ratio: 1; border-radius: 50%; color: #fffaf5; background: repeating-radial-gradient(circle,#38273d 0 7px,#4c3451 8px 9px) }
+.star { display: none }
+#count { font: bold 3rem Georgia, serif }
+#screen iframe { display: block; border: 0; width: 100%; height: max(200px, min(52vw, 335px)) }
+#action { background: #3a243e; color: white }
+#diagnostics { white-space: pre-wrap; overflow-wrap: anywhere }

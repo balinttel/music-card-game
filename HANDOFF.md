@@ -19,3 +19,7 @@ Use a static HTTPS PWA on GitHub Pages with original Myster styling, smooth past
 ## PWA and QR deck checkpoint
 
 The feature branch adds an installable static shell and a QR deck with reveal, next, shuffle and local progress. The two QRSong sample payloads came from the center column of the [provider example PDF](https://www.qrsong.io/assets/images/example.pdf). The Spotify starter is a direct track QR and its acceptance by QRSong is unverified. First phone check: show the first card on another screen and scan in QRSong on the Xiaomi. Confirm audible playback and compare the revealed answer. Next checkpoint is the integrated YouTube mode and playback diagnostics.
+
+## YouTube checkpoint
+
+[Draft PR #4](https://github.com/balinttel/music-card-game/pull/4) contains the PWA and QR deck. The next branch adds an integrated YouTube page with a track-specific session bookmark and diagnostic events. It retains the original thresholds, player teardown and recreation, and manual playback fallback. See [YouTube embedded player rules](https://developers.google.com/youtube/terms/required-minimum-functionality). Run both countdown paths on the Xiaomi and export or copy the timestamps before considering latency tuning. The next development checkpoint is shared deck editing and CSV.

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f4ec">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/register.mjs"></script>
+  <title>Myster · YouTube</title>
+  <link rel="stylesheet" href="assets/youtube.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Myster</a>
+    <nav aria-label="Play modes">
+      <a href="deck.html">QR deck</a>
+      <a href="youtube.html" aria-current="page">YouTube</a>
+    </nav>
+  </header>
+  <main class="youtube">
+    <div class="sleeve" id="cover" aria-hidden="true">
+      <span class="star">✦</span>
+      <div class="record"><div id="count" hidden></div></div>
+      <span class="star">✦</span>
+    </div>
+    <div id="screen"></div>
+    <section aria-live="polite" aria-atomic="true">
+      <h1 id="title">Ready to play?</h1>
+      <p id="detail">Start the countdown, then turn your phone face down.</p>
+    </section>
+    <button id="action" type="button">Play in 3 seconds</button>
+    <div class="actions">
+      <button id="answer-button" type="button" disabled>Reveal song</button>
+      <button id="next-song" type="button" disabled>Next song</button>
+    </div>
+    <p id="song-answer" role="status" hidden></p>
+    <details class="panel">
+      <summary>Playback diagnostics</summary>
+      <p class="small">Timestamps are relative to the page opening. A YouTube playing event does not measure when sound reaches the speaker.</p>
+      <pre id="diagnostics"></pre>
+      <button id="clear-diagnostics" type="button">Clear events</button>
+    </details>
+  </main>
+  <script type="module" src="assets/youtube.mjs"></script>
+</body>
+</html>
