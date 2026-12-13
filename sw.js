@@ -1,7 +1,7 @@
-const cacheName = 'myster-shell-v1';
+const cacheName = 'myster-shell-v2';
 const shell = ['./', './deck.html', './manifest.webmanifest', './assets/icon-192.png',
   './assets/icon-512.png', './assets/style.css', './assets/register.mjs',
-  './assets/cards.mjs', './assets/qr-deck.mjs', './assets/vendor/qrcode.mjs'];
+  './youtube.html', './assets/youtube.mjs', './assets/youtube.css', './assets/cards.mjs', './assets/qr-deck.mjs', './assets/vendor/qrcode.mjs'];
 const urls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
