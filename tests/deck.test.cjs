@@ -32,3 +32,75 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
   await page.getByText(/^Card 1 of /).waitFor();
   assert.deepEqual(errors, []);
 });
+
+test('CSV import is atomic and an image scan prefills a card', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('https://myster.test/**', route => {
+    const file = new URL(route.request().url()).pathname;
+    const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  await page.goto('https://myster.test/deck.html');
+  const qr = await page.locator('#qr svg').screenshot();
+  await page.goto('https://myster.test/manage.html');
+  await page.getByRole('button', { name: 'New card' }).click();
+  await page.getByText('Scan a music QR', { exact: true }).click();
+  await page.locator('#scan-file').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: qr });
+  await page.getByText('QRSong URL added to the form.', { exact: false }).waitFor();
+  assert.equal(await page.getByLabel('Music card QR URL').inputValue(), 'https://api.qrsong.io/qr2/19005/1771');
+  const picker = page.locator('#csv-file');
+  const importCsv = async data => {
+    await picker.setInputFiles({ name: 'deck.csv', mimeType: 'text/csv', buffer: Buffer.from(data) });
+    await page.getByRole('button', { name: 'Import CSV' }).click();
+  };
+  const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
+  const record = '"Title, with comma",Artist,2002,,https://example.com/song,dQw4w9WgXcQ,Test';
+  await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
+  await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
+  assert.equal(await page.locator('#cards option').count(), 4);
+  await importCsv(header + record);
+  await page.getByText('Imported 1 cards.').waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');
+  await page.getByLabel('Original year').fill('1999');
+  await page.getByRole('button', { name: 'Save card' }).click();
+  await page.getByText('Card saved.').waitFor();
+  const exportEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const exported = await exportEvent;
+  assert.equal(exported.suggestedFilename(), 'myster-deck.csv');
+  const csv = await require('node:fs/promises').readFile(await exported.path(), 'utf8');
+  assert.match(csv, /"Title, with comma",Artist,1999/);
+  await page.goto('https://myster.test/deck.html');
+  await page.getByText('Card 1 of 4').waitFor();
+});
+
+test('PWA works offline and print preview mirrors the answer columns', async t => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], {
+    cwd: path.join(__dirname, '..'),
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  t.after(() => server.kill());
+  const [line] = await once(server.stdout, 'data');
+  const port = /port (\d+)/.exec(line.toString())[1];
+  const base = 'http://127.0.0.1:' + port;
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(base + '/deck.html');
+  await page.locator('#qr svg').waitFor();
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#qr svg').waitFor();
+  await page.goto(base + '/print.html');
+  const back = page.getByRole('region', { name: 'Answer side' }).locator('.print-card');
+  assert.match(await back.nth(2).textContent(), /Let It Be/);
+  assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
+});

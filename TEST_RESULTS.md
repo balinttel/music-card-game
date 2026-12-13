@@ -22,3 +22,7 @@ The regression suite is `tests/countdown.test.cjs`. On Linux with Chromium avail
 Chromium passed the unchanged countdown suite against the baseline. The live countdown page matched the repository file byte for byte. The QR deck test covers answer concealment, reveal, reload, completion and shuffle. The provider sample QR URLs decoded from its published PDF and returned its onboarding page over HTTPS. Xiaomi playback and lock screen behavior are pending.
 
 The integrated YouTube page passed the same mock-player and motion regression as the unchanged baseline. It also emitted the expected diagnostic events. Time to audible playback, ads, account behavior and real screen-lock recovery remain phone checks.
+
+## Morning feature branch
+
+Five Chromium tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. They cover the unchanged and integrated YouTube pages with mocked player and motion events, QR deck progress and reveal, generated QR decoding from an image, atomic CSV import and CSV export, service-worker offline navigation, and mirrored print columns. The print test verifies DOM layout order. Phone camera, streaming and actual printer alignment remain open.

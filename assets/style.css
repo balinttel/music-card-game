@@ -33,3 +33,21 @@ label { display: grid; gap: .3rem; margin-block: .7rem }
 input, select { min-width: 0; max-width: 100%; padding: .55rem; border: 1px solid #a48da4; border-radius: .4rem; background: white; color: inherit }
 [hidden] { display: none !important }
 @media (max-width: 650px) { .deck { grid-template-columns: 1fr } }
+
+#scan-video { width: 100%; margin-top: .75rem; border-radius: .65rem }
+#scan { margin-block: 1rem }
+
+.card-print .sheet { display: grid; grid-template-columns: repeat(3, 60mm); width: max-content; margin: 1rem auto; }
+.card-print .sheet-view { overflow-x: auto }
+.print-card { display: grid; place-items: center; padding: 3mm; width: 60mm; height: 60mm; border: 1px solid #8e7d8e; text-align: center; overflow-wrap: anywhere }
+.print-card svg { width: 41mm; height: 41mm }
+.print-card strong { display: block; font-size: 1.65rem; line-height: 1.1 }
+@page { size: A4 portrait; margin: 12mm }
+@media print {
+  .card-print { background: white }
+  .card-print main { width: 100%; padding: 0 }
+  .card-print .site-header, .card-print .print-controls { display: none }
+  .card-print .sheet-view { overflow: visible }
+  .card-print .sheet { break-after: page; break-inside: avoid; margin: 0 auto }
+  .card-print .sheet:last-child { break-after: auto }
+}

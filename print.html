@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f4ec">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/register.mjs"></script>
+  <title>Myster · Print cards</title>
+</head>
+<body class="card-print">
+  <header class="site-header">
+    <a class="brand" href="./">Myster</a>
+    <nav aria-label="Play modes">
+      <a href="deck.html">QR deck</a>
+      <a href="youtube.html">YouTube</a>
+      <a href="manage.html">Manage deck</a>
+    </nav>
+  </header>
+  <main>
+    <section class="print-controls">
+      <h1>Print cards</h1>
+      <p>Edit titles, artists and years in Manage deck. This preview uses 60 mm square cards.</p>
+      <p>Print A4 portrait at 100%, disable browser headers and footers, and select duplex with long-edge flip. Test alignment on a single sheet first.</p>
+      <a class="button" href="manage.html">Edit cards</a>
+      <button id="print" class="primary" type="button">Print</button>
+      <p id="print-empty" hidden>Add a QR payload or Spotify track link to print a card.</p>
+    </section>
+    <div class="sheet-view" id="sheets"></div>
+  </main>
+  <script type="module" src="assets/print.mjs"></script>
+</body>
+</html>
