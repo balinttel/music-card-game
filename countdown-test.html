@@ -132,13 +132,34 @@
       const previous = round;
       round = null;
       clearInterval(previous.countdown);
-      clearTimeout(previous.timeout);
-      previous.player?.destroy();
-      screenArea.replaceChildren();
-      cover.hidden = false;
+      removeVideo(previous);
       count.hidden = true;
       message(heading, description);
       action.textContent = 'Play in 3 seconds';
+    }
+
+    function removeVideo(test) {
+      const player = test.player;
+      test.frame = null;
+      test.player = null;
+      clearTimeout(test.timeout);
+      try {
+        player?.destroy();
+      } finally {
+        screenArea.replaceChildren();
+        cover.hidden = false;
+      }
+    }
+
+    function pauseOnPickup(test) {
+      const seconds = test.player?.getCurrentTime?.();
+      if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
+      removeVideo(test);
+      test.started = false;
+      test.manual = false;
+      test.failed = false;
+      action.textContent = 'End round';
+      message('Paused', 'Turn your phone face down to continue.');
     }
 
     function inView(frame) {
@@ -158,21 +179,24 @@
 
     function connect(test) {
       if (round !== test || test.player || test.manual || !test.frame || !window.YT?.Player) return;
-      test.player = new YT.Player(test.frame, {
+      const frame = test.frame;
+      test.player = new YT.Player(frame, {
         events: {
           onReady({target}) {
-            if (round !== test || test.started || test.failed || test.manual) return;
+            if (round !== test || test.frame !== frame || test.started || test.failed || test.manual) return;
             if (!test.faceDown) return;
             if (!inView(test.frame)) return manualPlay(test);
             target.playVideo();
           },
-          onAutoplayBlocked() { manualPlay(test); },
+          onAutoplayBlocked() {
+            if (test.frame === frame) manualPlay(test);
+          },
           onStateChange({data}) {
-            if (round !== test || test.failed) return;
+            if (round !== test || test.frame !== frame || test.failed) return;
             if (data === YT.PlayerState.PLAYING) {
               clearTimeout(test.timeout);
               test.started = true;
-              message('Playing', 'Use the video controls to pause or resume. Tap Stop to reset the test.');
+              message('Playing', 'Pick up your phone to pause.');
             } else if (data === YT.PlayerState.PAUSED && test.started) {
               message('Paused', 'Tap Play in the video to resume.');
             } else if (data === YT.PlayerState.ENDED) {
@@ -180,7 +204,7 @@
             }
           },
           onError({data}) {
-            if (round !== test) return;
+            if (round !== test || test.frame !== frame) return;
             test.failed = true;
             clearTimeout(test.timeout);
             message('YouTube error ' + data, 'Keep the error number and tap Stop to reset the test.');
@@ -191,6 +215,7 @@
 
     function openVideo(test) {
       cover.hidden = true;
+      count.hidden = true;
       action.textContent = 'Stop';
       message('Opening YouTube…', 'The music may take a moment to load.');
       const frame = document.createElement('iframe');
@@ -198,6 +223,7 @@
       url.searchParams.set('origin', location.origin);
       url.searchParams.set('enablejsapi', '1');
       url.searchParams.set('playsinline', '1');
+      if (test.position > 0) url.searchParams.set('start', String(test.position));
       frame.title = 'YouTube music video';
       frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -217,18 +243,19 @@
     function handleOrientation({beta, gamma}) {
       const test = round;
       if (!test || document.hidden) return;
+      if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
       const radians = Math.PI / 180;
-      test.faceDown = Number.isFinite(beta) && Number.isFinite(gamma) &&
-        Math.cos(beta * radians) * Math.cos(gamma * radians) < -0.85;
-      if (test.frame && !test.started && !test.faceDown) {
-        finish('Playback cancelled', 'Keep the phone face down until playback starts.');
+      const normal = Math.cos(beta * radians) * Math.cos(gamma * radians);
+      test.faceDown = normal < (test.frame ? -0.65 : -0.85);
+      if (test.frame && !test.faceDown) {
+        pauseOnPickup(test);
       } else {
         openIfReady(test);
       }
     }
 
     async function start() {
-      const test = {seconds: 3, faceDown: false};
+      const test = {seconds: 3, faceDown: false, position: 0};
       round = test;
       action.textContent = 'Cancel';
       try {
