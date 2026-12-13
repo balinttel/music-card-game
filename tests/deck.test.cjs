@@ -19,6 +19,8 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
   await page.goto(url);
   await page.locator('#qr svg').waitFor();
   assert.equal(await page.locator('#song').textContent(), '');
+  await page.getByText('Card 1 of 3').waitFor();
+  await page.getByLabel('Playback mode').selectOption('qrsong');
   await page.getByRole('button', { name: 'Reveal' }).click();
   assert.equal(await page.locator('#song').textContent(), 'Let It Be');
   await page.reload();
@@ -33,7 +35,7 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
   assert.deepEqual(errors, []);
 });
 
-test('CSV import is atomic and an image scan prefills a card', async t => {
+test('CSV import is atomic and exports the edited deck', async t => {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
@@ -43,14 +45,8 @@ test('CSV import is atomic and an image scan prefills a card', async t => {
     const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
     return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
   });
-  await page.goto('https://myster.test/deck.html');
-  const qr = await page.locator('#qr svg').screenshot();
   await page.goto('https://myster.test/manage.html');
-  await page.getByRole('button', { name: 'New card' }).click();
-  await page.getByText('Scan a music QR', { exact: true }).click();
-  await page.locator('#scan-file').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: qr });
-  await page.getByText('QRSong URL added to the form.', { exact: false }).waitFor();
-  assert.equal(await page.getByLabel('Music card QR URL').inputValue(), 'https://api.qrsong.io/qr2/19005/1771');
+  assert.equal(await page.locator('#scan-file').count(), 0);
   const picker = page.locator('#csv-file');
   const importCsv = async data => {
     await picker.setInputFiles({ name: 'deck.csv', mimeType: 'text/csv', buffer: Buffer.from(data) });
@@ -60,7 +56,7 @@ test('CSV import is atomic and an image scan prefills a card', async t => {
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,dQw4w9WgXcQ,Test';
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
   await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
-  assert.equal(await page.locator('#cards option').count(), 4);
+  assert.equal(await page.locator('#cards option').count(), 6);
   await importCsv(header + record);
   await page.getByText('Imported 1 cards.').waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');

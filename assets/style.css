@@ -51,3 +51,10 @@ input, select { min-width: 0; max-width: 100%; padding: .55rem; border: 1px soli
   .card-print .sheet { break-after: page; break-inside: avoid; margin: 0 auto }
   .card-print .sheet:last-child { break-after: auto }
 }
+
+.scan-page { width: min(100% - 2rem, 32rem) }
+#scan-view { min-height: 240px; display: grid; place-items: center; text-align: center; padding: .75rem; border-radius: .8rem; background: #eee4ef }
+#scan-view:has(video:not([hidden])) { padding: 0 }
+#scan-view #scan-video { display: block; width: 100%; margin: 0; max-height: 55vh; object-fit: contain; background: #281e31 }
+#scan-status:empty { display: none }
+#scan-view + .actions, #scan-status + .actions { margin-top: .85rem }

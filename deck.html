@@ -17,12 +17,19 @@
       <a href="deck.html" aria-current="page">QR deck</a>
       <a href="youtube.html">YouTube</a>
       <a href="manage.html">Manage deck</a>
+      <a href="scan.html">Scan QR</a>
     </nav>
   </header>
   <main class="deck">
     <section>
       <h1>QR deck</h1>
-      <p>Open the QRSong scanner on a second device and point it at this card. Guess the year, then reveal the answer.</p>
+      <label>Playback mode
+        <select id="deck-mode">
+          <option value="youtube">Myster YouTube scanner</option>
+          <option value="qrsong">QRSong</option>
+        </select>
+      </label>
+      <p id="scan-instructions">Open Scan QR on a second device and scan this card to start the countdown.</p>
       <p class="small">Streaming requires internet on the playback device. Sample playback still needs an Android check.</p>
       <p id="progress" role="status"></p>
       <div class="actions">

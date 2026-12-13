@@ -7,6 +7,10 @@ export const sampleCards = [
     qrPayload: 'https://api.qrsong.io/qr2/26104/1771', edition: 'QRSong samples' },
   { title: 'Never Gonna Give You Up', artist: 'Rick Astley', year: 1987,
     spotifyUrl: 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT', youtubeId: 'dQw4w9WgXcQ', edition: 'Myster starter' },
+  { title: 'Take On Me', artist: 'a-ha', year: 1985,
+    youtubeId: 'djV11Xbc914', edition: 'Myster starter' },
+  { title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975,
+    youtubeId: 'fJ9rUzIMcZQ', edition: 'Myster starter' },
 ];
 
 export function getCards() {
