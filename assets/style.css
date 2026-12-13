@@ -1,0 +1,35 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #281e31;
+  background: #f9f4ec;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+main, .site-header { width: min(100% - 2rem, 62rem); margin: auto }
+.site-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .75rem; padding: 1.25rem 0; border-bottom: 1px solid #d6c9d6 }
+.brand { font: bold 1.8rem Georgia, serif; text-decoration: none }
+nav, .actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center }
+a { color: #592951; text-underline-offset: .2em }
+[aria-current=page] { font-weight: 750 }
+:focus-visible { outline: 3px solid #8b3a68; outline-offset: 4px }
+main { padding-block: 1.6rem 3rem }
+h1, h2 { font-family: Georgia, serif; line-height: 1.04; margin: .25em 0 }
+h1 { font-size: clamp(2.4rem, 8vw, 4.5rem); letter-spacing: -.05em }
+p { max-width: 62ch }
+button, .button, input, select { font: inherit }
+button, .button { border: 1px solid #463048; border-radius: .65rem; background: #fffaf5; color: inherit; padding: .65rem .95rem; min-height: 44px; cursor: pointer; text-decoration: none }
+.primary { background: #3a243e; color: white }
+button:disabled { opacity: .5; cursor: default }
+.deck { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center }
+.card, .panel { border: 1px solid #d3bfd2; border-radius: 1.25rem; padding: clamp(1rem, 4vw, 2rem); background: linear-gradient(150deg,#f3d9e3,#ead9ed,#e1d8ef) }
+.panel { background: #fffaf5; margin-block: 1rem }
+.card { display: grid; place-items: center; min-height: 21rem; text-align: center; overflow-wrap: anywhere }
+#qr svg { display: block; width: min(100%, 16rem); height: auto; margin: auto; background: #fff }
+.answer-year { display: block; font: bold clamp(3rem, 10vw, 5rem) Georgia, serif }
+.choose { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 1rem }
+.small { font-size: .9rem; color: #55455b }
+label { display: grid; gap: .3rem; margin-block: .7rem }
+input, select { min-width: 0; max-width: 100%; padding: .55rem; border: 1px solid #a48da4; border-radius: .4rem; background: white; color: inherit }
+[hidden] { display: none !important }
+@media (max-width: 650px) { .deck { grid-template-columns: 1fr } }

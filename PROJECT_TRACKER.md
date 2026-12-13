@@ -3,8 +3,8 @@
 | Milestone | Status | Acceptance |
 | --- | --- | --- |
 | Preserve playback baseline and document the project | Documentation PR | Seven Markdown files, rejected experiment retained for reference |
-| Shared PWA foundation | Planned | Installable static app, English UI, reusable decks and local game state |
-| QRSong virtual deck | Planned, first playable mode | Second device scans a verified song QR. Deck shuffles, tracks progress and reveals song details on tap |
+| Shared PWA foundation | Implemented on feature branch | Installable static app, English UI, reusable decks and local game state |
+| QRSong virtual deck | Browser flow implemented, Xiaomi playback pending | Second device scans a verified song QR. Deck shuffles, tracks progress and reveals song details on tap |
 | Integrated YouTube mode | Countdown prototype deployed | Manual countdown, hard face-down gate, pickup stop and resume from bookmark. Recheck on Xiaomi |
 | Playback diagnostics | Planned | Record sensor, player initialization, ready, playing and stop timings. Compare with baseline |
 | Shared deck management | Planned | Manual editor, CSV import and export, Spotify track URLs and optional YouTube IDs |
