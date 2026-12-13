@@ -71,7 +71,13 @@ test('image and camera scans route to the selected video while unmapped codes ge
       const canvas = document.createElement('canvas');
       canvas.width = image.width;
       canvas.height = image.height;
-      const draw = () => canvas.getContext('2d').drawImage(image, 0, 0);
+      const unknown = new Image();
+      unknown.src = window.unknownCode;
+      await unknown.decode();
+      const draw = () => {
+        const source = window.showValidCode ? image : unknown;
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+      };
       const stream = canvas.captureStream(15);
       const timer = setInterval(draw, 70);
       const [track] = stream.getTracks();
@@ -85,7 +91,11 @@ test('image and camera scans route to the selected video while unmapped codes ge
       return stream;
     };
   }, await qrImage('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=test'));
+  await page.addInitScript(data => { window.unknownCode = data; }, await qrImage('https://example.com/unknown'));
   await page.goto(base + '/scan.html');
+  await page.getByText(/Code read/).waitFor();
+  assert.equal(await page.getByRole('button').count(), 0);
+  await page.evaluate(() => { window.showValidCode = true; });
   await page.waitForURL('**/youtube.html?video=dQw4w9WgXcQ');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');
   await page.getByRole('button', { name: 'Cancel' }).waitFor();

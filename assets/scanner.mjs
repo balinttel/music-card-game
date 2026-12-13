@@ -14,8 +14,7 @@ function readImage(source, width, height) {
   return window.jsQR(image.data, image.width, image.height)?.data;
 }
 
-function applyScan(payload) {
-  const result = resolveScan(payload, getCards());
+function applyScan(payload, result = resolveScan(payload, getCards())) {
   if (!result.videoId) {
     status.textContent = result.message;
     return;
@@ -29,14 +28,17 @@ function applyScan(payload) {
 }
 
 function setupCamera(video) {
-  const retry = document.getElementById('scan-start');
-  const stop = document.getElementById('scan-stop');
   const hint = document.getElementById('scan-hint');
   let stream;
   let generation = 0;
   let frameTimer;
   let pending = false;
   let autoOpen = true;
+  let restartTimer;
+  let failures = 0;
+  let lastFrameTime = -1;
+  let lastAdvance = 0;
+  let feedbackUntil = 0;
 
   function closeCamera() {
     generation++;
@@ -47,41 +49,60 @@ function setupCamera(video) {
     video.srcObject = null;
     video.hidden = true;
     hint.hidden = false;
-    stop.hidden = true;
+    clearTimeout(restartTimer);
   }
 
-  function showRetry(message) {
-    autoOpen = false;
+  function cameraError(message, recoverable = false) {
     closeCamera();
-    retry.hidden = false;
-    status.textContent = message;
+    autoOpen = recoverable;
+    hint.textContent = message;
+    status.textContent = '';
+    if (recoverable && !document.hidden) {
+      const delay = Math.min(8000, 1000 * 2 ** failures++);
+      restartTimer = setTimeout(openCamera, delay);
+    }
   }
 
   function scanFrame() {
     if (!stream || document.hidden) return;
+    const now = performance.now();
+    if (video.currentTime !== lastFrameTime) {
+      lastFrameTime = video.currentTime;
+      lastAdvance = now;
+    } else if (now - lastAdvance > 5000) {
+      cameraError('Camera interrupted. Reconnecting…', true);
+      return;
+    }
     if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
       const payload = readImage(video, video.videoWidth, video.videoHeight);
       if (payload) {
-        autoOpen = false;
-        closeCamera();
-        retry.hidden = false;
-        applyScan(payload);
-        return;
+        const result = resolveScan(payload, getCards());
+        if (result.videoId) {
+          autoOpen = false;
+          closeCamera();
+          applyScan(payload, result);
+          return;
+        }
+        status.textContent = result.message;
+        feedbackUntil = now + 2000;
+      } else if (now > feedbackUntil && feedbackUntil) {
+        status.textContent = 'Point the camera at the QR code.';
+        feedbackUntil = 0;
       }
     }
-    frameTimer = setTimeout(scanFrame, 200);
+    frameTimer = setTimeout(scanFrame, 160);
   }
 
   async function openCamera() {
     if (!autoOpen || pending || stream || document.hidden) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      showRetry('Camera access is unavailable in this browser view. Open the scanner in Chrome or scan an image.');
+      cameraError('Camera access is unavailable in this browser view. Open the scanner in Chrome or scan an image.');
       return;
     }
     pending = true;
     const attempt = ++generation;
-    retry.hidden = true;
-    stop.hidden = false;
+    clearTimeout(restartTimer);
+    hint.textContent = 'Opening camera…';
     status.textContent = 'Waiting for camera permission…';
     try {
       const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
@@ -96,6 +117,9 @@ function setupCamera(video) {
         return;
       }
       stream = opened;
+      opened.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (attempt === generation) cameraError('Camera interrupted. Reconnecting…', true);
+      });
       video.muted = true;
       video.srcObject = stream;
       video.hidden = false;
@@ -103,23 +127,20 @@ function setupCamera(video) {
       await video.play();
       if (attempt !== generation) return;
       status.textContent = 'Point the camera at the QR code.';
+      failures = 0;
+      lastAdvance = performance.now();
       scanFrame();
     } catch (error) {
       if (attempt !== generation) return;
       const message = {
-        NotAllowedError: 'Camera permission is blocked. Allow camera access for this site in Chrome and retry, or scan an image.',
+        NotAllowedError: 'Camera permission is blocked. Allow camera access for this site in Chrome, then reload.',
         NotFoundError: 'No camera was found. You can scan an image instead.',
-        NotReadableError: 'The camera is busy or unavailable. Close other camera apps and retry.',
+        NotReadableError: 'The camera is busy or unavailable. Reconnecting…',
       }[error.name];
-      showRetry(message ?? 'Could not open the camera. Retry or scan an image.');
+      cameraError(message ?? 'Could not open the camera. Reconnecting…', !['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(error.name));
     }
   }
 
-  retry.addEventListener('click', () => {
-    autoOpen = true;
-    openCamera();
-  });
-  stop.addEventListener('click', () => showRetry('Camera stopped.'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       // Permission UI can briefly hide the page while getUserMedia is pending.

@@ -21,20 +21,18 @@
     </nav>
   </header>
   <main class="scan-page">
-    <h1>Scan a music QR</h1>
-    <p>Scan a YouTube video code or a deck card linked to a YouTube video.</p>
-    <section class="panel">
+    <h1>Scan a card</h1>
+
+    <section class="scanner">
       <div id="scan-view">
         <video id="scan-video" autoplay playsinline muted hidden></video>
         <p id="scan-hint">Your camera opens here.</p>
       </div>
       <p id="scan-status" role="status"></p>
-      <div class="actions">
-        <button id="scan-start" type="button" class="primary" hidden>Retry camera</button>
-        <button id="scan-stop" type="button" hidden>Stop camera</button>
-        <a class="button" href="scan-image.html">Scan an image</a>
+      <div class="scan-links">
+        <a href="scan-image.html">Scan an image</a>
+        <a href="manage.html">Manage song links</a>
       </div>
-      <a href="manage.html">Manage song links</a>
     </section>
   </main>
   <script src="assets/vendor/jsqr.min.js"></script>
