@@ -17,7 +17,8 @@ function fakeAPI() {
         if (!window.delay || new URL(this.url).pathname !== '/embed/') setTimeout(this.ready, 150);
       }
       getCurrentTime() { return 18.6; }
-      loadVideoById(id) {
+      loadVideoById(id, position) {
+        this.position = position;
         requests.push(id);
         this.events.onStateChange({ data: 1 });
       }
@@ -28,7 +29,7 @@ function fakeAPI() {
   window.onYouTubeIframeAPIReady();
 }
 
-test('early player prepares without selecting a video, then resumes through normal playback', async t => {
+test('early player prepares without selecting a video, then prepares a fresh player for bookmark resume', async t => {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
@@ -55,6 +56,11 @@ test('early player prepares without selecting a video, then resumes through norm
   await page.goto('https://myster.test/youtube.html?prepare=1&video=' + id + '&countdown=1');
   await page.waitForFunction(() => document.querySelector('#diagnostics').textContent.includes('Empty player ready'));
   assert.equal(new URL(await frame.getAttribute('src')).pathname, '/embed/');
+  assert.equal(await page.locator('#cover').isVisible(), false);
+  const stage = await page.locator('.stage').boundingBox();
+  assert.equal(stage.width, stage.height);
+  const box = await frame.boundingBox();
+  assert.ok((await page.locator('#count').boundingBox()).y >= box.y + box.height);
   await tilt(179);
   await tilt(0);
   assert.deepEqual(await calls(), []);
@@ -66,25 +72,38 @@ test('early player prepares without selecting a video, then resumes through norm
   assert.match(await page.locator('#timing').textContent(), /Early player ready before gate/);
   t.diagnostic(await page.locator('#timing').textContent());
   await tilt(0);
-  assert.equal(await frame.count(), 0);
+  assert.ok(await page.evaluate(() => players[0].destroyed));
+  const empty = new URL(await frame.getAttribute('src'));
+  assert.equal(empty.pathname, '/embed/');
+  assert.equal(empty.searchParams.has('start'), false);
+  await page.waitForFunction(() => document.querySelector('#diagnostics').textContent.split('Empty player ready').length === 3);
+  assert.deepEqual(await calls(), [id]);
   await tilt(179);
-  await page.waitForFunction(() => requests.length === 2);
-  assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('start'), '18');
-  await action.click();
-
+  await tilt(179);
+  assert.deepEqual(await calls(), [id, id]);
+  assert.equal(await page.evaluate(() => players.at(-1).position), 18);
+  assert.match(await page.locator('#timing').textContent(), /Resume.*Early player/s);
   await page.evaluate(() => { window.delay = true; });
+  await tilt(0);
+  await tilt(179);
+  await page.waitForFunction(() => requests.length === 3);
+  assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('start'), '18');
+  await tilt(0);
+  await action.click();
+  assert.equal(await frame.count(), 0);
+
   await action.click();
   await action.click();
   await page.evaluate(() => players.at(-1).ready());
   assert.equal(await frame.count(), 0);
-  assert.equal((await calls()).length, 2);
+  assert.equal((await calls()).length, 3);
 
   await action.click();
   await tilt(179);
-  assert.equal((await calls()).length, 2);
-  await page.waitForFunction(() => requests.length === 3);
-  await page.evaluate(() => players.at(-2).ready());
   assert.equal((await calls()).length, 3);
+  await page.waitForFunction(() => requests.length === 4);
+  await page.evaluate(() => players.at(-2).ready());
+  assert.equal((await calls()).length, 4);
   assert.match(await page.locator('#diagnostics').textContent(), /Preparation incomplete/);
   await action.click();
 
@@ -95,5 +114,5 @@ test('early player prepares without selecting a video, then resumes through norm
     players.at(-1).ready();
   });
   assert.equal(await frame.count(), 0);
-  assert.equal((await calls()).length, 3);
+  assert.equal((await calls()).length, 4);
 });

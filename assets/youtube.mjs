@@ -93,11 +93,12 @@ function removeVideo(test) {
     player?.destroy();
   } finally {
     screenArea.replaceChildren();
+    cover.querySelector('.record').append(count);
     cover.hidden = false;
   }
 }
 
-function pauseOnPickup(test) {
+function pauseOnPickup(test, prepareResume = true) {
   logEvent('Player stopped');
   const seconds = test.player?.getCurrentTime?.();
   if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
@@ -108,6 +109,7 @@ function pauseOnPickup(test) {
   try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position })); } catch { /* Keep the in-memory position. */ }
   action.textContent = 'End round';
   message('Paused', 'Turn your phone face down to continue.');
+  if (prepareResume) preparePlayer(test);
 }
 
 function inView(frame) {
@@ -171,6 +173,7 @@ function connect(test) {
               'Initialization to play request ' + ms(test.playAt - test.initAt),
             ];
             document.getElementById('timing').textContent = [
+              test.resuming ? 'Resume' : 'First play',
               ...setup,
               'Request to PLAYING ' + ms(end - test.playAt),
               'Total after gate ' + ms(end - test.gateAt),
@@ -212,7 +215,7 @@ function createFrame(test, preparing) {
   url.searchParams.set('origin', location.origin);
   url.searchParams.set('enablejsapi', '1');
   url.searchParams.set('playsinline', '1');
-  if (test.position > 0) url.searchParams.set('start', String(test.position));
+  if (!preparing && test.position > 0) url.searchParams.set('start', String(test.position));
   frame.title = 'YouTube music video';
   frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -223,6 +226,8 @@ function createFrame(test, preparing) {
 
 function preparePlayer(test) {
   if (!earlyPlayer || document.hidden) return;
+  cover.hidden = true;
+  document.querySelector('.status').prepend(count);
   logEvent('Preparing empty player');
   createFrame(test, true);
   connect(test);
@@ -253,11 +258,12 @@ function openVideo(test) {
   test.usedPrepared = true;
   test.playAt = performance.now();
   logEvent('Loading song in prepared player');
-  test.player.loadVideoById(test.id);
+  test.player.loadVideoById(test.id, test.position);
 }
 
 function openIfReady(test) {
   if (round !== test || test.seconds !== 0 || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
+  test.resuming = !!test.hasPlayed || test.position > 0;
   test.gateAt = performance.now();
   logEvent('Countdown complete and face down');
   openVideo(test);
@@ -327,7 +333,7 @@ function suspendPlayback() {
   if (!round) return;
   round.faceDown = false;
   if (round.preparing) removeVideo(round);
-  else if (round.frame) pauseOnPickup(round);
+  else if (round.frame) pauseOnPickup(round, false);
 }
 
 action.addEventListener('click', () => {
