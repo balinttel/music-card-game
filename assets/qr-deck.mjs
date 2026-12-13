@@ -2,12 +2,19 @@ import qrcode from './vendor/qrcode.mjs';
 import { getCards, shuffled } from './cards.mjs';
 
 const element = id => document.getElementById(id);
-const cards = getCards().filter(card => card.qrPayload || card.spotifyUrl);
-const payload = card => card.qrPayload || card.spotifyUrl;
-const storageKey = 'myster.qr.progress';
-const signature = JSON.stringify(cards);
+const mode = element('deck-mode');
+let cards;
+let storageKey;
+let signature;
+let initialOrder;
+let round;
+
+function payload(card) {
+  return mode.value === 'youtube'
+    ? 'https://www.youtube.com/watch?v=' + card.youtubeId
+    : card.qrPayload || card.spotifyUrl;
+}
 const newRound = order => ({ signature, order, index: 0, revealed: false });
-const initialOrder = cards.map((_, index) => index);
 
 function loadRound() {
   try {
@@ -21,7 +28,18 @@ function loadRound() {
   return newRound(initialOrder);
 }
 
-let round = loadRound();
+function setupDeck() {
+  const youtube = mode.value === 'youtube';
+  cards = getCards().filter(card => youtube ? card.youtubeId : card.qrPayload || card.spotifyUrl);
+  storageKey = youtube ? 'myster.qr.progress.youtube' : 'myster.qr.progress';
+  signature = JSON.stringify(cards);
+  initialOrder = cards.map((_, index) => index);
+  round = loadRound();
+  element('scan-instructions').textContent = youtube
+    ? 'Open Scan QR on a second device and scan this card to start the countdown.'
+    : 'Open QRSong on a second device and scan this card.';
+  render();
+}
 
 function render() {
   try { localStorage.setItem(storageKey, JSON.stringify(round)); } catch {}
@@ -30,7 +48,9 @@ function render() {
   element('qr').hidden = !card || round.revealed;
   element('answer').hidden = !card || !round.revealed;
   element('empty').hidden = Boolean(card);
-  element('empty').textContent = cards.length ? 'Deck complete.' : 'Add a card with a QR payload or Spotify track link.';
+  element('empty').textContent = cards.length ? 'Deck complete.' : mode.value === 'youtube'
+    ? 'Add a card with a YouTube video ID.'
+    : 'Add a card with a QR payload or Spotify track link.';
   element('next').disabled = !card;
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;
@@ -48,7 +68,7 @@ function render() {
   qr.addData(payload(card));
   qr.make();
   element('qr').innerHTML = qr.createSvgTag({ scalable: true,
-    alt: card.qrPayload ? 'Scan this music card with QRSong' : 'Spotify track QR' });
+    alt: mode.value === 'youtube' ? 'Scan this music card with Myster' : 'Scan this music card with QRSong' });
 }
 
 element('reveal').addEventListener('click', () => {
@@ -64,4 +84,11 @@ element('shuffle').addEventListener('click', () => {
   round = newRound(shuffled(initialOrder));
   render();
 });
-render();
+try {
+  if (localStorage.getItem('myster.qr.mode') === 'qrsong') mode.value = 'qrsong';
+} catch {}
+mode.addEventListener('change', () => {
+  try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
+  setupDeck();
+});
+setupDeck();

@@ -23,6 +23,7 @@ function applyScan(payload) {
   status.textContent = 'Code read. Opening YouTube mode…';
   const destination = new URL('youtube.html', location.href);
   destination.searchParams.set('video', result.videoId);
+  destination.searchParams.set('countdown', '1');
   try { sessionStorage.removeItem('myster.youtube.bookmark.' + result.videoId); } catch {}
   location.assign(destination);
 }

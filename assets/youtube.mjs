@@ -2,7 +2,8 @@
 import { getCards } from './cards.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
-const requestedId = new URL(location.href).searchParams.get('video');
+const pageUrl = new URL(location.href);
+const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const songs = getCards().filter(card => card.youtubeId);
 const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
@@ -277,3 +278,10 @@ window.onYouTubeIframeAPIReady = () => {
 const api = document.createElement('script');
 api.src = 'https://www.youtube.com/iframe_api';
 document.head.append(api);
+
+if (scannedId && pageUrl.searchParams.get('countdown') === '1') {
+  // The scan starts one round. Reloads keep the selected video and bookmark.
+  pageUrl.searchParams.delete('countdown');
+  history.replaceState(history.state, '', pageUrl);
+  if (!round) start();
+}

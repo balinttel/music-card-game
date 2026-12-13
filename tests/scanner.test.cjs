@@ -47,9 +47,9 @@ test('image and camera scans route to the selected video while unmapped codes ge
   assert.equal(new URL(page.url()).pathname, '/scan-image.html');
   await upload('https://youtu.be/QH2-TGUlwu4');
   await page.waitForURL('**/youtube.html?video=QH2-TGUlwu4');
-  await page.getByRole('button', { name: 'Play in 3 seconds' }).waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).waitFor();
+  await page.locator('#count').waitFor();
   assert.equal(await page.locator('#screen iframe').count(), 0);
-  await page.getByRole('button', { name: 'Play in 3 seconds' }).click();
   await page.getByRole('heading', { name: 'Waiting for the flip' }).waitFor();
   assert.equal(await page.locator('#screen iframe').count(), 0);
   await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
@@ -88,6 +88,9 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await page.goto(base + '/scan.html');
   await page.waitForURL('**/youtube.html?video=dQw4w9WgXcQ');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');
+  await page.getByRole('button', { name: 'Cancel' }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: 'Play in 3 seconds' }).waitFor();
 });
 
 test('opening image upload stops the camera and leaves a picker', async t => {

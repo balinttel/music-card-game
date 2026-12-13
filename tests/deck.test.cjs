@@ -19,6 +19,8 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
   await page.goto(url);
   await page.locator('#qr svg').waitFor();
   assert.equal(await page.locator('#song').textContent(), '');
+  await page.getByText('Card 1 of 3').waitFor();
+  await page.getByLabel('Playback mode').selectOption('qrsong');
   await page.getByRole('button', { name: 'Reveal' }).click();
   assert.equal(await page.locator('#song').textContent(), 'Let It Be');
   await page.reload();
@@ -54,7 +56,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,dQw4w9WgXcQ,Test';
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
   await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
-  assert.equal(await page.locator('#cards option').count(), 4);
+  assert.equal(await page.locator('#cards option').count(), 6);
   await importCsv(header + record);
   await page.getByText('Imported 1 cards.').waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');
