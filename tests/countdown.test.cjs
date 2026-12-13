@@ -78,6 +78,13 @@ test('manual countdown, pickup, screen lock and resume', async t => {
   assert.deepEqual(await page.evaluate(() => players.map(p => p.plays)), [1]);
   t.diagnostic('First flip started playback');
 
+  await page.evaluate(() => {
+    for (const beta of [75, 179]) {
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma: 0 }));
+    }
+  });
+  assert.equal(await frames.count(), 1, 'A brief tilt must not remove the player');
+
   const saved = 37.8;
   await page.evaluate(seconds => { players[0].seconds = seconds; }, saved);
   await tilt(75);
@@ -112,4 +119,16 @@ test('manual countdown, pickup, screen lock and resume', async t => {
   await heading('Playing');
   assert.equal(new URL(await frames.getAttribute('src')).searchParams.get('start'), '62');
   t.diagnostic('Screen-off paused playback, and a reload preserved the saved position');
+
+  // Clear tab storage to check that recovery uses the persistent bookmark.
+  await page.evaluate(() => {
+    players[0].seconds = 72.5;
+  });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('myster.countdown.bookmark')).position === 72);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await heading('Paused');
+  await tilt(179);
+  await heading('Playing');
+  assert.equal(new URL(await frames.getAttribute('src')).searchParams.get('start'), '72');
 });
