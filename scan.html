@@ -25,15 +25,15 @@
     <p>Scan a YouTube video code or a deck card linked to a YouTube video.</p>
     <section class="panel">
       <div id="scan-view">
-        <video id="scan-video" playsinline muted hidden></video>
-        <p id="scan-hint">Position the QR code inside the camera frame.</p>
+        <video id="scan-video" autoplay playsinline muted hidden></video>
+        <p id="scan-hint">Your camera opens here.</p>
       </div>
       <p id="scan-status" role="status"></p>
       <div class="actions">
-        <button id="scan-start" type="button" class="primary">Start camera</button>
-        <button id="scan-stop" type="button" disabled hidden>Stop camera</button>
+        <button id="scan-start" type="button" class="primary" hidden>Retry camera</button>
+        <button id="scan-stop" type="button" hidden>Stop camera</button>
+        <a class="button" href="scan-image.html">Scan an image</a>
       </div>
-      <label>Or scan an image <input id="scan-file" type="file" accept="image/*"></label>
       <a href="manage.html">Manage song links</a>
     </section>
   </main>

@@ -41,10 +41,10 @@ test('image and camera scans route to the selected video while unmapped codes ge
     });
   }
 
-  await page.goto(base + '/scan.html');
+  await page.goto(base + '/scan-image.html');
   await upload('https://api.qrsong.io/qr2/19005/1771');
   await page.getByRole('status').getByText(/No YouTube video is linked/).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/scan.html');
+  assert.equal(new URL(page.url()).pathname, '/scan-image.html');
   await upload('https://youtu.be/QH2-TGUlwu4');
   await page.waitForURL('**/youtube.html?video=QH2-TGUlwu4');
   await page.getByRole('button', { name: 'Play in 3 seconds' }).waitFor();
@@ -55,9 +55,16 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
   await page.locator('iframe[src*="/embed/QH2-TGUlwu4"]').waitFor();
 
-  await page.goto(base + '/scan.html');
-  await page.evaluate(imageData => {
+  await page.addInitScript(imageData => {
+    if (!location.pathname.endsWith('/scan.html')) return;
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { get: () => hidden });
     navigator.mediaDevices.getUserMedia = async () => {
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(resolve => setTimeout(resolve, 50));
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
       const image = new Image();
       image.src = imageData;
       await image.decode();
@@ -78,7 +85,47 @@ test('image and camera scans route to the selected video while unmapped codes ge
       return stream;
     };
   }, await qrImage('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=test'));
-  await page.getByRole('button', { name: 'Start camera' }).click();
+  await page.goto(base + '/scan.html');
   await page.waitForURL('**/youtube.html?video=dQw4w9WgXcQ');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');
+});
+
+test('opening image upload stops the camera and leaves a picker', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  page.setDefaultTimeout(8000);
+  const base = 'https://myster.test';
+  await page.route(base + '/**', route => {
+    const file = new URL(route.request().url()).pathname;
+    const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const count = Number(sessionStorage.getItem('camera.requests') || 0);
+      sessionStorage.setItem('camera.requests', String(count + 1));
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const stream = canvas.captureStream();
+      const [track] = stream.getTracks();
+      const stop = track.stop.bind(track);
+      track.stop = () => {
+        stop();
+        sessionStorage.setItem('camera.stopped', 'yes');
+      };
+      return stream;
+    };
+  });
+  await page.goto(base + '/scan.html');
+  await page.getByText('Point the camera at the QR code.').waitFor();
+  assert.equal(await page.locator('#scan-file').count(), 0);
+  await page.getByRole('link', { name: 'Scan an image' }).click();
+  await page.waitForURL('**/scan-image.html');
+  await page.getByLabel('QR image').waitFor();
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('camera.stopped')), 'yes');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('camera.requests')), '1');
 });
