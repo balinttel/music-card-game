@@ -1,0 +1,18 @@
+# Myster test results
+
+## Physical device reports
+
+| Build or flow | Report |
+| --- | --- |
+| Live GitHub Pages countdown baseline | Manual countdown, face-down gating, pickup stop and resume worked. The owner confirmed satisfactory resume. Screen lock recovery remains unresolved. |
+| PR #2 temporary preview | The owner reported roughly 3.5 seconds to resume with stutter and no improvement from the proposed lock-recovery changes. These observations apply to PR #2. |
+| YouTube embed account check | Two initial ads appeared while signed into a non-Premium account. After switching to the Premium account, playback was ad-free in the user's test. Third-party cookies were enabled. |
+| QRSong and Spotify exploration | Spotify played smoothly. The top Android player did not spoil the song in the tested interaction. Screen lock exposed the playing card. A YouTube Music link opened the external app and required switching back. One QR opened the custom-card creation page. Exact working payloads still need confirmation. |
+
+Device is a Xiaomi 17T Pro with Chrome on Android. Exact browser and OS versions are unavailable. Prior latency reports without a pinned revision are directional only.
+
+## Automated results from prior work
+
+Prior headless Chromium testing used simulated motion and YouTube events. PR #1 reported five passing checks covering manual start face up, silence at zero, face-down start, pickup stop and resume at the bookmark. PR #2 also passed its simulation before the phone reported a regression. These simulations cover application logic. Real sensors, actual audible latency, platform media controls, account behavior and lock transitions require the phone.
+
+The regression suite is `tests/countdown.test.cjs`. On Linux with Chromium available at this path, run `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium node --test tests/countdown.test.cjs`. The documentation PR records previous results. It does not add a new playback run.
