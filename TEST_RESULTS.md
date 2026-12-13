@@ -16,3 +16,7 @@ Device is a Xiaomi 17T Pro with Chrome on Android. Exact browser and OS versions
 Prior headless Chromium testing used simulated motion and YouTube events. PR #1 reported five passing checks covering manual start face up, silence at zero, face-down start, pickup stop and resume at the bookmark. PR #2 also passed its simulation before the phone reported a regression. These simulations cover application logic. Real sensors, actual audible latency, platform media controls, account behavior and lock transitions require the phone.
 
 The regression suite is `tests/countdown.test.cjs`. On Linux with Chromium available at this path, run `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium node --test tests/countdown.test.cjs`. The documentation PR records previous results. It does not add a new playback run.
+
+## First PWA checkpoint
+
+Chromium passed the unchanged countdown suite against the baseline. The live countdown page matched the repository file byte for byte. The QR deck test covers answer concealment, reveal, reload, completion and shuffle. The provider sample QR URLs decoded from its published PDF and returned its onboarding page over HTTPS. Xiaomi playback and lock screen behavior are pending.

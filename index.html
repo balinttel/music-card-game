@@ -1,41 +1,36 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Myster · Hosting check</title>
-    <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #f8f3eb;
-        color: #342733;
-        font: 1rem/1.5 system-ui, sans-serif;
-      }
-
-      main {
-        margin: 1rem;
-        padding: 2rem;
-        border-radius: 1.25rem;
-        background: linear-gradient(145deg, #efd0db, #e5b7cd, #d6a5c1);
-      }
-
-      h1 {
-        margin: 0;
-        font-size: 2.5rem;
-      }
-
-      p {
-        margin: 0.5rem 0 0;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Myster</h1>
-      <p>Hosting check · v0.0.1</p>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f4ec">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/register.mjs"></script>
+  <title>Myster · Music timeline</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Myster</a>
+    <nav aria-label="Play modes">
+      <a href="deck.html">QR deck</a>
+      <a href="countdown-test.html">YouTube</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Where does the song fit?</h1>
+    <p>Listen to a mystery song and guess where it belongs on your music timeline.</p>
+    <div class="choose">
+      <section class="card">
+        <div><h2>QR deck</h2><p>Display cards here. Scan with QRSong on a second device.</p>
+        <a class="button primary" href="deck.html">Open QR deck</a></div>
+      </section>
+      <section class="card">
+        <div><h2>YouTube</h2><p>Use one phone. Start the countdown, then flip face down to play.</p>
+        <a class="button primary" href="countdown-test.html">Open YouTube</a></div>
+      </section>
+    </div>
+  </main>
+</body>
 </html>
