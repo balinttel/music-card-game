@@ -23,11 +23,18 @@
     </nav>
   </header>
   <main class="youtube">
-    <div class="sleeve" id="cover" aria-hidden="true">
+    <div class="card sleeve" id="cover" aria-hidden="true">
       <span class="star">✦</span>
       <div class="record"><div id="count" hidden></div></div>
       <span class="star">✦</span>
     </div>
+    <section class="card revealed" id="song-answer" aria-live="polite" hidden>
+      <div class="answer-copy">
+        <strong class="answer-year" id="song-year"></strong>
+        <h2 id="song-title"></h2>
+        <p id="song-artist"></p>
+      </div>
+    </section>
     <div id="screen"></div>
     <section aria-live="polite" aria-atomic="true">
       <h1 id="title">Ready to play?</h1>
@@ -38,10 +45,10 @@
       <button id="answer-button" type="button" disabled>Reveal song</button>
       <button id="next-song" type="button" disabled>Next song</button>
     </div>
-    <p id="song-answer" role="status" hidden></p>
     <details class="panel">
       <summary>Playback diagnostics</summary>
       <p class="small">Timestamps are relative to the page opening. A YouTube playing event does not measure when sound reaches the speaker.</p>
+      <output id="timing"></output>
       <pre id="diagnostics"></pre>
       <button id="clear-diagnostics" type="button">Clear events</button>
     </details>

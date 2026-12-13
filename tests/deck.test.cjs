@@ -100,3 +100,34 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   assert.match(await back.nth(2).textContent(), /Let It Be/);
   assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
 });
+
+test('home, QR and playback cards stay square on small and wide screens', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'myster.test') return route.abort();
+    const file = url.pathname;
+    const type = file.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  for (const width of [320, 393, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const name of ['index', 'deck', 'youtube']) {
+      await page.goto('https://myster.test/' + name + '.html');
+      const cards = page.locator('.card:visible');
+      await cards.first().waitFor();
+      for (const card of await cards.all()) {
+        const box = await card.boundingBox();
+        assert.ok(Math.abs(box.width - box.height) < 1, name + ' at ' + width);
+      }
+      if (name === 'deck') {
+        await page.locator('#reveal').click();
+        const box = await cards.first().boundingBox();
+        assert.ok(Math.abs(box.width - box.height) < 1);
+      }
+    }
+  }
+});

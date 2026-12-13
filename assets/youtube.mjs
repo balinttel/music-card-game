@@ -23,19 +23,23 @@ function logEvent(name) {
 document.getElementById('clear-diagnostics').addEventListener('click', () => {
   events.length = 0;
   diagnosticOutput.textContent = '';
+  document.getElementById('timing').textContent = '';
 });
 
 let currentSong = selected > 0 ? selected : 0;
 answerButton.addEventListener('click', () => {
   const song = songs[currentSong];
-  answer.textContent = `${song.year} · ${song.artist} · ${song.title}`;
+  document.getElementById('song-year').textContent = song.year;
+  document.getElementById('song-title').textContent = song.title;
+  document.getElementById('song-artist').textContent = song.artist;
   answer.hidden = !answer.hidden;
+  cover.hidden = !answer.hidden;
   answerButton.textContent = answer.hidden ? 'Reveal song' : 'Hide song';
 });
 
 function hideAnswer() {
   answer.hidden = true;
-  answer.textContent = '';
+  cover.hidden = false;
   answerButton.textContent = 'Reveal song';
 }
 
@@ -67,7 +71,7 @@ function finish(heading, description) {
   round = null;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
-  answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.started);
+  answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
   clearInterval(previous.countdown);
   removeVideo(previous);
   try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
@@ -120,6 +124,7 @@ function manualPlay(test) {
 function connect(test) {
   if (round !== test || test.player || test.manual || !test.frame || !window.YT?.Player) return;
   const frame = test.frame;
+  test.initAt = performance.now();
   logEvent('Player initialization');
   test.player = new YT.Player(frame, {
     events: {
@@ -128,18 +133,37 @@ function connect(test) {
         if (!test.faceDown) return;
         if (!inView(test.frame)) return manualPlay(test);
         logEvent('Player ready and visible');
-      target.playVideo();
+        test.playAt = performance.now();
+        target.playVideo();
       },
       onAutoplayBlocked() {
-        if (test.frame === frame) manualPlay(test);
+        if (test.frame === frame) {
+          logEvent('Autoplay blocked');
+          manualPlay(test);
+        }
       },
       onStateChange({data}) {
         if (round !== test || test.frame !== frame || test.failed) return;
         if (data === YT.PlayerState.PLAYING) {
           clearTimeout(test.timeout);
           test.started = true;
-        logEvent('YouTube playing event');
+          test.hasPlayed = true;
+          logEvent('YouTube playing event');
+          if (test.playAt && !test.reported) {
+            test.reported = true;
+            const end = performance.now();
+            const ms = duration => Math.round(duration) + ' ms';
+            document.getElementById('timing').textContent = [
+              'Gate to iframe ' + ms(test.frameAt - test.gateAt),
+              'Iframe to API initialization ' + ms(test.initAt - test.frameAt),
+              'Initialization to play request ' + ms(test.playAt - test.initAt),
+              'Request to PLAYING ' + ms(end - test.playAt),
+              'Total after gate ' + ms(end - test.gateAt),
+            ].join('\n');
+          }
           message('Playing', 'Pick up your phone to pause.');
+        } else if (data === YT.PlayerState.BUFFERING) {
+          logEvent('YouTube buffering');
         } else if (data === YT.PlayerState.PAUSED && test.started) {
           message('Paused', 'Tap Play in the video to resume.');
         } else if (data === YT.PlayerState.ENDED) {
@@ -163,6 +187,9 @@ function openVideo(test) {
   action.textContent = 'Stop';
   message('Opening YouTube…', 'The music may take a moment to load.');
   const frame = document.createElement('iframe');
+  test.frameAt = performance.now();
+  test.playAt = null;
+  test.reported = false;
   logEvent('Iframe created');
   const url = new URL('https://www.youtube.com/embed/' + test.id);
   url.searchParams.set('origin', location.origin);
@@ -182,6 +209,8 @@ function openVideo(test) {
 
 function openIfReady(test) {
   if (round !== test || test.seconds !== 0 || !test.faceDown || test.frame || document.hidden) return;
+  test.gateAt = performance.now();
+  logEvent('Countdown complete and face down');
   openVideo(test);
 }
 
@@ -233,6 +262,7 @@ async function start() {
       return;
     }
     clearInterval(test.countdown);
+    logEvent('Countdown zero');
     if (!test.faceDown) {
       count.textContent = '0';
       message('Waiting for the flip', 'Turn your phone face down to start playback.');
@@ -273,6 +303,7 @@ if (!songs.length) {
 }
 
 window.onYouTubeIframeAPIReady = () => {
+  logEvent('Iframe API available');
   if (round) connect(round);
 };
 const api = document.createElement('script');

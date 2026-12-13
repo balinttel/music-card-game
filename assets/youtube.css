@@ -1,10 +1,13 @@
-.youtube { width: min(100% - 2rem, 37rem) }
-.youtube h1 { font-size: clamp(1.7rem, 5vw, 2.8rem) }
-.youtube .actions { margin-top: .75rem }
-.sleeve { display: grid; place-items: center; position: relative; min-height: 11rem; border-radius: 1.25rem; background: linear-gradient(145deg,#f3d9e3,#ead9ed,#e1d8ef) }
-.record { display: grid; place-items: center; width: 7rem; aspect-ratio: 1; border-radius: 50%; color: #fffaf5; background: repeating-radial-gradient(circle,#38273d 0 7px,#4c3451 8px 9px) }
+.youtube { width: min(100% - 2rem, 26rem); text-align: center }
+.youtube h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); margin: 1.1rem 0 .5rem }
+.youtube .actions { margin-top: .6rem }
+.youtube .actions button { flex: 1 }
 .star { display: none }
-#count { font: bold 3rem Georgia, serif }
-#screen iframe { display: block; border: 0; width: 100%; height: max(200px, min(52vw, 335px)) }
-#action { background: #3a243e; color: white }
-#diagnostics { white-space: pre-wrap; overflow-wrap: anywhere }
+#count { position: absolute; font: bold 14cqi Georgia, serif; z-index: 1 }
+#screen iframe { display: block; border: 0; width: 100%; height: max(200px, min(56vw, 250px)) }
+#action { background: #38263e; color: white; width: 100% }
+#detail { margin: .4rem auto 1rem; font-size: .94rem }
+.youtube details { text-align: left; padding: .8rem 0; border: none; background: none; font-size: .88rem }
+summary { cursor: pointer }
+#diagnostics, #timing { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem }
+#timing { display: block; font-weight: bold }
