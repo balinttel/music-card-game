@@ -121,6 +121,7 @@
     const title = document.querySelector('#title');
     const detail = document.querySelector('#detail');
     const action = document.querySelector('#action');
+    const bookmarkKey = 'myster.countdown.position';
     let round = null;
 
     function message(heading, description) {
@@ -133,6 +134,7 @@
       round = null;
       clearInterval(previous.countdown);
       removeVideo(previous);
+      try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
       count.hidden = true;
       message(heading, description);
       action.textContent = 'Play in 3 seconds';
@@ -158,6 +160,7 @@
       test.started = false;
       test.manual = false;
       test.failed = false;
+      try { sessionStorage.setItem(bookmarkKey, String(test.position)); } catch { /* Keep the in-memory position. */ }
       action.textContent = 'End round';
       message('Paused', 'Turn your phone face down to continue.');
     }
@@ -280,7 +283,6 @@
           return;
         }
         clearInterval(test.countdown);
-        if (document.hidden) return cancelHidden();
         if (!test.faceDown) {
           count.textContent = '0';
           message('Waiting for the flip', 'Turn your phone face down to start playback.');
@@ -289,19 +291,29 @@
       }, 1000);
     }
 
-    function cancelHidden() {
-      if (round) finish('Test stopped', 'Keep the page in front and the phone unlocked during the test.');
+    function suspendPlayback() {
+      if (!round) return;
+      round.faceDown = false;
+      if (round.frame) pauseOnPickup(round);
     }
 
     action.addEventListener('click', () => {
       if (!round) start();
-      else finish(round.frame ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+      else finish(round.seconds === 0 ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) cancelHidden();
+      if (document.hidden) suspendPlayback();
     });
     window.addEventListener('deviceorientation', handleOrientation);
-    window.addEventListener('pagehide', cancelHidden);
+    window.addEventListener('pagehide', suspendPlayback);
+    try {
+      const saved = sessionStorage.getItem(bookmarkKey);
+      if (saved !== null && /^\d+$/.test(saved) && Number.isSafeInteger(Number(saved))) {
+        round = {seconds: 0, faceDown: false, position: Number(saved)};
+        action.textContent = 'End round';
+        message('Paused', 'Turn your phone face down to continue.');
+      }
+    } catch { /* Start normally if storage is unavailable. */ }
     window.onYouTubeIframeAPIReady = () => {
       if (round) connect(round);
     };
