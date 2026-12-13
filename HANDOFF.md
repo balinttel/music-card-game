@@ -23,3 +23,19 @@ The feature branch adds an installable static shell and a QR deck with reveal, n
 ## YouTube checkpoint
 
 [Draft PR #4](https://github.com/balinttel/music-card-game/pull/4) contains the PWA and QR deck. The next branch adds an integrated YouTube page with a track-specific session bookmark and diagnostic events. It retains the original thresholds, player teardown and recreation, and manual playback fallback. See [YouTube embedded player rules](https://developers.google.com/youtube/terms/required-minimum-functionality). Run both countdown paths on the Xiaomi and export or copy the timestamps before considering latency tuning. The next development checkpoint is shared deck editing and CSV.
+
+## Morning handoff
+
+The work is split across [PWA and QR deck](https://github.com/balinttel/music-card-game/pull/4), [YouTube and diagnostics](https://github.com/balinttel/music-card-game/pull/5), and the deck-management branch stacked above them. Review in that order. The live Pages countdown file is unchanged. The scheduled run and manual retry occurred this morning. If a later run is interrupted, resume from the highest committed branch and check its actual status before editing.
+
+The current branch adds local card editing, CSV append import and export, camera and image QR scanning, and a 60 mm print preview. This dimension follows the public QRSong FAQ. The mirrored print preview was checked in Chromium. Physical alignment still needs a test sheet. See [Hungarian Hitster compatibility](HITSTER_COMPATIBILITY.md) for what is known per edition.
+
+### Xiaomi checks
+
+1. On a PC or second display, open the authenticated [temporary QR deck preview](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/deck.html). Scan the first sample in QRSong on the Xiaomi. Confirm audible playback, then reveal and compare the song. Check whether locking the phone exposes the answer.
+2. On the Xiaomi, open the [temporary YouTube preview](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/youtube.html). Start face up and wait for zero, then flip down, pick up and flip down again. Record how long playback takes to become audible and whether it returns near the same point. Repeat with a lock and unlock. Copy the diagnostics and record the browser version. Compare with the [live countdown baseline](https://balinttel.github.io/music-card-game/countdown-test.html).
+3. In the [temporary deck editor](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/manage.html), scan a Spotify track QR with the camera. Confirm the editor prefills the URL without opening it and the camera stops after the scan.
+
+The Cloud links require the owner's signed-in session and a running preview environment. The port served the exact feature pages locally and the hosted endpoints returned an authentication challenge from an unsigned client. These are temporary phone-test links. The preview origin and live Pages each keep their own deck data. Use CSV to move a deck between them.
+
+The next checkpoint is the first Xiaomi QRSong and YouTube comparison. Expand the built-in QR deck only after confirming the first scan starts the right song. Preserve the existing player and motion thresholds while comparing timings.

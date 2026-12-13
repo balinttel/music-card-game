@@ -1,0 +1,24 @@
+name: Browser regression
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run browser regressions
+        run: |
+          export MYSTER_CHROME_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
+          npm test
