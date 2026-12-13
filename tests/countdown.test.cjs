@@ -30,8 +30,9 @@ function fakeYouTube() {
   window.onYouTubeIframeAPIReady();
 }
 
-test('manual countdown, flip, pickup and resume', async t => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+test('manual countdown, pickup, screen lock and resume', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 393, height: 851 }, isMobile: true });
   page.setDefaultTimeout(6000);
@@ -91,4 +92,24 @@ test('manual countdown, flip, pickup and resume', async t => {
   const start = Number(new URL(await frames.getAttribute('src')).searchParams.get('start'));
   assert.ok(Math.abs(start - saved) < 1, 'Expected resume within one second, got ' + start);
   t.diagnostic('Second flip requested playback at ' + start + 's after pickup at ' + saved + 's');
+
+  await page.evaluate(() => {
+    players[1].seconds = 62.4;
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await heading('Paused');
+  assert.equal(await frames.count(), 0);
+  assert.equal(await page.evaluate(() => players[1].destroyed), true);
+  await tilt(179);
+  assert.equal(await frames.count(), 0, 'Hidden page must stay silent');
+
+  await page.reload();
+  await heading('Paused');
+  await tilt(0);
+  assert.equal(await frames.count(), 0, 'Restored page must wait for face down');
+  await tilt(179);
+  await heading('Playing');
+  assert.equal(new URL(await frames.getAttribute('src')).searchParams.get('start'), '62');
+  t.diagnostic('Screen-off paused playback, and a reload preserved the saved position');
 });
