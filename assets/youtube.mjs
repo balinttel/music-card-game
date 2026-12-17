@@ -1,12 +1,15 @@
 // Derived from the working countdown-test.html prototype.
-import { getCards } from './cards.mjs';
+import { activeDeck, setupDeckPicker } from './cards.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
 const earlyPlayer = pageUrl.searchParams.get('prepare') === '1';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
-const songs = getCards().filter(card => card.youtubeId);
+const deck = activeDeck();
+const deckPicker = document.getElementById('active-deck');
+setupDeckPicker(deckPicker);
+const songs = deck.cards.filter(card => card.youtubeId);
 const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
 if (selected === -1) songs.unshift({ youtubeId: scannedId });
 const answer = document.getElementById('song-answer');
@@ -14,6 +17,16 @@ const answerButton = document.getElementById('answer-button');
 const nextSong = document.getElementById('next-song');
 const diagnosticOutput = document.getElementById('diagnostics');
 const events = [];
+document.getElementById('copy-diagnostics').addEventListener('click', async () => {
+  const status = document.getElementById('copy-status');
+  const timing = document.getElementById('timing').textContent;
+  try {
+    await navigator.clipboard.writeText([timing, ...events].filter(Boolean).join('\n'));
+    status.textContent = 'Copied.';
+  } catch {
+    status.textContent = 'Clipboard unavailable. Select the diagnostic text to copy it.';
+  }
+});
 
 function logEvent(name) {
   events.push(`${Math.round(performance.now())} ms  ${name}`);
@@ -59,7 +72,7 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : '');
+const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deck.id === 'default' ? '' : '.deck.' + deck.id);
 let round = null;
 
 function message(heading, description) {
@@ -70,6 +83,7 @@ function message(heading, description) {
 function finish(heading, description) {
   const previous = round;
   round = null;
+  deckPicker.disabled = false;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
@@ -105,7 +119,6 @@ function pauseOnPickup(test, prepareResume = true) {
   removeVideo(test);
   test.started = false;
   test.manual = false;
-  test.failed = false;
   try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position })); } catch { /* Keep the in-memory position. */ }
   action.textContent = 'End round';
   message('Paused', 'Turn your phone face down to continue.');
@@ -121,7 +134,7 @@ function inView(frame) {
 }
 
 function manualPlay(test) {
-  if (round !== test || test.started || test.failed) return;
+  if (round !== test || test.started) return;
   clearTimeout(test.timeout);
   test.manual = true;
   message('Tap Play in the video', 'Automatic playback didn’t start. Use YouTube’s Play button to continue.');
@@ -135,7 +148,7 @@ function connect(test) {
   test.player = new YT.Player(frame, {
     events: {
       onReady({target}) {
-        if (round !== test || test.frame !== frame || test.started || test.failed || test.manual) return;
+        if (round !== test || test.frame !== frame || test.started || test.manual) return;
         if (test.preparing) {
           test.readyAt = performance.now();
           logEvent('Empty player ready');
@@ -154,7 +167,7 @@ function connect(test) {
         }
       },
       onStateChange({data}) {
-        if (round !== test || test.frame !== frame || test.failed || test.preparing) return;
+        if (round !== test || test.frame !== frame || test.preparing) return;
         if (data === YT.PlayerState.PLAYING) {
           clearTimeout(test.timeout);
           test.started = true;
@@ -195,10 +208,11 @@ function connect(test) {
           removeVideo(test);
           return;
         }
-        test.failed = true;
         logEvent('YouTube error ' + data);
-        clearTimeout(test.timeout);
-        message('YouTube error ' + data, 'Keep the error number and tap Stop to reset the test.');
+        const description = data === 100 ? 'This video was removed or made private. Try another song.' :
+          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Manage deck.' :
+          'YouTube could not play this song. Try again or choose another song.';
+        finish('Song unavailable', description);
       }
     }
   });
@@ -295,6 +309,7 @@ async function start() {
   logEvent('Countdown requested');
   const test = {id: song.youtubeId, seconds: 3, faceDown: false, position: 0};
   round = test;
+  deckPicker.disabled = true;
   action.textContent = 'Cancel';
   try {
     if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
@@ -350,6 +365,7 @@ try {
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
+    deckPicker.disabled = true;
     nextSong.disabled = true;
     round = {id: saved.id, seconds: 0, faceDown: false, position: saved.position};
     action.textContent = 'End round';

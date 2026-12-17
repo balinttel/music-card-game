@@ -22,10 +22,38 @@
   </header>
   <main>
     <h1>Manage deck</h1>
-    <p>Changes apply to both play modes on this device. Use CSV to move your deck to another device.</p>
+    <p>The selected deck is used in both play modes. Decks are stored in this browser.</p>
     <div class="deck">
       <section class="panel">
+        <h2>Decks</h2>
+        <label>Active deck <select id="active-deck"></select></label>
+        <label>Deck name <input id="deck-name" maxlength="80"></label>
+        <div class="actions">
+          <button id="create-deck" type="button">Create</button>
+          <button id="rename-deck" type="button">Rename</button>
+          <button id="duplicate-deck" type="button">Duplicate</button>
+          <button id="delete-deck" type="button">Delete deck</button>
+          <button id="starter-deck" type="button">Add starter songs</button>
+        </div>
         <h2>Cards</h2>
+        <label>Find cards <input id="card-search" type="search" placeholder="Title, artist, year or edition"></label>
+        <label>Playback source
+          <select id="card-filter">
+            <option value="">All cards</option>
+            <option value="youtube">YouTube</option>
+            <option value="qr">QRSong or Spotify</option>
+            <option value="missing-youtube">Missing YouTube</option>
+            <option value="missing-qr">Missing QR or Spotify</option>
+          </select>
+        </label>
+        <label>Sort cards
+          <select id="card-sort">
+            <option value="">Deck order</option>
+            <option value="title">Title</option>
+            <option value="artist">Artist</option>
+            <option value="year">Year</option>
+          </select>
+        </label>
         <label>Choose a card
           <select id="cards"></select>
         </label>
@@ -39,6 +67,13 @@
           <button id="import-csv" type="button">Import CSV</button>
           <button id="export-csv" type="button">Export CSV</button>
         </div>
+        <h2>Library backup</h2>
+        <label>JSON backup file <input id="backup-file" type="file" accept=".json,application/json"></label>
+        <div class="actions">
+          <button id="import-backup" type="button">Restore as copies</button>
+          <button id="export-backup" type="button">Download backup</button>
+        </div>
+        <p id="library-status" role="status"></p>
       </section>
       <form class="panel" id="card-form">
         <h2 id="editor-title">Edit card</h2>

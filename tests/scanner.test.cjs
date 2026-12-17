@@ -45,7 +45,14 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await upload('https://api.qrsong.io/qr2/19005/1771');
   await page.getByRole('status').getByText(/No YouTube video is linked/).waitFor();
   assert.equal(new URL(page.url()).pathname, '/scan-image.html');
-  await upload('https://youtu.be/QH2-TGUlwu4');
+  await page.getByRole('link', { name: 'Link this code to a song' }).click();
+  await page.waitForURL('**/manage.html?qr=*');
+  await page.getByLabel('YouTube video ID').fill('QH2-TGUlwu4');
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Let It Be');
+  await page.getByRole('button', { name: 'Save card' }).click();
+  await page.getByText('Card saved.').waitFor();
+  await page.goto(base + '/scan-image.html');
+  await upload('https://api.qrsong.io/qr2/19005/1771');
   await page.waitForURL('**/youtube.html?video=QH2-TGUlwu4');
   await page.getByRole('button', { name: 'Cancel' }).waitFor();
   await page.locator('#count').waitFor();

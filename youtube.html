@@ -24,6 +24,7 @@
   </header>
   <main class="youtube">
     <small id="experiment" hidden>Early player test</small>
+    <label class="play-deck-select">Active deck <select id="active-deck"></select></label>
     <div class="card sleeve" id="cover" aria-hidden="true">
       <span class="star">✦</span>
       <div class="record"><div id="count" hidden></div></div>
@@ -55,6 +56,8 @@
       <p class="small">Timestamps are relative to the page opening. A YouTube playing event does not measure when sound reaches the speaker.</p>
       <output id="timing"></output>
       <pre id="diagnostics"></pre>
+      <button id="copy-diagnostics" type="button">Copy diagnostics</button>
+      <span id="copy-status" role="status"></span>
       <button id="clear-diagnostics" type="button">Clear events</button>
     </details>
   </main>

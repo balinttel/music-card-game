@@ -25,9 +25,22 @@
       <h1>Print cards</h1>
       <p>Edit titles, artists and years in Manage deck. This preview uses 60 mm square cards.</p>
       <p>Print A4 portrait at 100%, disable browser headers and footers, and select duplex with long-edge flip. Test alignment on a single sheet first.</p>
+      <label>Active deck <select id="active-deck"></select></label>
+      <label>QR type
+        <select id="print-mode">
+          <option value="qrsong">QRSong or Spotify</option>
+          <option value="youtube">Myster YouTube scanner</option>
+        </select>
+      </label>
+      <details>
+        <summary>Select cards</summary>
+        <button id="select-all" type="button">Select all</button>
+        <button id="select-none" type="button">Clear selection</button>
+        <div id="print-selection"></div>
+      </details>
       <a class="button" href="manage.html">Edit cards</a>
       <button id="print" class="primary" type="button">Print</button>
-      <p id="print-empty" hidden>Add a QR payload or Spotify track link to print a card.</p>
+      <p id="print-empty" hidden>Select cards with the chosen playback source to print.</p>
     </section>
     <div class="sheet-view" id="sheets"></div>
   </main>

@@ -1,17 +1,16 @@
-# Myster project tracker
+# Myster beta tracker
 
-| Milestone | Status | Acceptance |
+The beta candidate is on `release/myster-beta`. Drafts #4 through #10 record the individual feature checkpoints. The beta review collects the complete candidate. The original countdown prototype is available on Pages.
+
+| Feature | Beta capability | Evidence still needed |
 | --- | --- | --- |
-| Preserve playback baseline and document the project | Documentation PR | Seven Markdown files, rejected experiment retained for reference |
-| Shared PWA foundation | Implemented on feature branch | Installable static app, English UI, reusable decks and local game state |
-| QRSong virtual deck | Browser flow implemented, Xiaomi playback pending | Second device scans a verified song QR. Deck shuffles, tracks progress and reveals song details on tap |
-| Integrated YouTube mode | Integrated preview, phone test pending | Manual countdown, hard face-down gate, pickup stop and resume from bookmark. Recheck on Xiaomi |
-| Playback diagnostics | Timestamp log implemented | Record sensor, player initialization, ready, playing and stop timings. Compare with baseline |
-| Shared deck management | Local editor and CSV preview | Manual editor, CSV import and export, Spotify track URLs and optional YouTube IDs |
-| Hungarian Hitster QR mapping | Public research recorded, samples pending | Verify payload and coverage separately for Basic, Hungarian, Bingo and Christmas |
-| QR scanning | Camera and image preview, phone camera pending | Scan custom Spotify track QR codes, then verify edition-specific mapping |
-| Card maker | Duplex print preview, alignment pending | Editable title, artist and year, print preview, mirrored duplex sides and measured dimensions |
+| Shared design and PWA | Original square cards and installable static shell. Local pages work offline after caching. | Install and reopen offline in Android Chrome. Playback requires internet. |
+| Virtual QR deck | Pick a deck and QR mode, reveal, next, shuffle and resume progress. Includes provider samples and a Spotify track example. | Verify audible QRSong playback for the first provider sample and compare the revealed answer. Expand the QRSong catalog with verified tracks after this check. |
+| YouTube | Manual launch or automatic countdown after scan, hard face-down gate, pickup stop, bookmark resume and error handling. Optional early player preparation. | Measure real output latency and lock recovery. Check live embedding of the 21-song starter deck on the target device. |
+| Diagnostics | Timing by phase and session event log with clipboard export. | Compare standard and early preparation on the same song. Record audible delay separately. |
+| Deck management | Local named decks, selection across modes, card CRUD, search, source filters, sorting, duplicate warnings, CSV and JSON backup. | Verify file picker and downloads on Android. |
+| Scan QR | Camera opens on entry. Separate image page. Recognized or linked codes start the countdown automatically. Unmapped HTTPS codes can be linked in the editor. | Test actual camera permission, navigation and scan-to-sound timing. |
+| Hungarian Hitster | Public research and exact-payload mapping by card. CSV can load verified mappings into a named deck. | Identify the physical printings and test Original, Hungarian, Bingo and Christmas separately. No edition-wide mappings are confirmed. |
+| Card maker | Pick a deck, playback source and cards. Preview mirrored 60 mm A4 duplex sheets. | Print one sheet, measure alignment and scan both QR formats. |
 
-The initial playable release should first validate one QRSong-compatible card end to end, then add a complete virtual deck. Check current Spotify developer rules before planning any playlist import that calls Spotify. Additional ideas include a full-screen deck, replay, song reveal, and optional timed rounds. Full-song play stays available.
-
-Open playback work is tracked in [BUGS.md](BUGS.md). See [HANDOFF.md](HANDOFF.md) for the next planning checkpoint.
+The beta uses physical timeline play. In-app scoring, timed snippets, online sync and Spotify API playlist import are outside this beta scope. See [test results](TEST_RESULTS.md), [known issues](BUGS.md) and [handoff](HANDOFF.md).

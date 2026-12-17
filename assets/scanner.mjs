@@ -14,18 +14,39 @@ function readImage(source, width, height) {
   return window.jsQR(image.data, image.width, image.height)?.data;
 }
 
+const linkCard = document.getElementById('link-card');
+const prepare = new URL(location.href).searchParams.get('prepare') === '1';
+
+if (prepare) {
+  for (const link of document.querySelectorAll('a[href="scan.html"], a[href="scan-image.html"]')) {
+    link.href += '?prepare=1';
+  }
+}
+
+function showUnmapped(payload, result) {
+  status.textContent = result.message;
+  linkCard.hidden = true;
+  try {
+    const qr = new URL(payload.trim());
+    if (qr.protocol !== 'https:' || qr.username || qr.password || !/^[\x21-\x7e]{1,500}$/.test(payload.trim())) return;
+    const editor = new URL('manage.html', location.href);
+    editor.searchParams.set('qr', payload.trim());
+    linkCard.href = editor.href;
+    linkCard.hidden = false;
+  } catch { /* Non-URL codes do not have a supported card mapping. */ }
+}
+
 function applyScan(payload, result = resolveScan(payload, getCards())) {
   if (!result.videoId) {
-    status.textContent = result.message;
+    showUnmapped(payload, result);
     return;
   }
   status.textContent = 'Code read. Opening YouTube mode…';
   const destination = new URL('youtube.html', location.href);
   destination.searchParams.set('video', result.videoId);
   destination.searchParams.set('countdown', '1');
-  const early = new URL(location.href).searchParams.get('prepare') === '1';
-  if (early) destination.searchParams.set('prepare', '1');
-  const key = early ? 'myster.early.bookmark.' : 'myster.youtube.bookmark.';
+  if (prepare) destination.searchParams.set('prepare', '1');
+  const key = prepare ? 'myster.early.bookmark.' : 'myster.youtube.bookmark.';
   try { sessionStorage.removeItem(key + result.videoId); } catch {}
   location.assign(destination);
 }
@@ -86,10 +107,10 @@ function setupCamera(video) {
           applyScan(payload, result);
           return;
         }
-        status.textContent = result.message;
+        showUnmapped(payload, result);
         feedbackUntil = now + 2000;
       } else if (now > feedbackUntil && feedbackUntil) {
-        status.textContent = 'Point the camera at the QR code.';
+        if (linkCard.hidden) status.textContent = 'Point the camera at the QR code.';
         feedbackUntil = 0;
       }
     }
@@ -172,6 +193,7 @@ photo?.addEventListener('change', async () => {
   const file = photo.files[0];
   if (!file) return;
   photo.value = '';
+  linkCard.hidden = true;
   status.textContent = 'Reading image…';
   const attempt = ++imageRequest;
   try {

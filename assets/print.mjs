@@ -1,7 +1,9 @@
-import { getCards } from './cards.mjs';
+import { getCards, cardPayload, setupDeckPicker } from './cards.mjs';
 import qrcode from './vendor/qrcode.mjs';
 
-const cards = getCards().filter(card => card.qrPayload || card.spotifyUrl);
+const mode = document.getElementById('print-mode');
+const selection = document.getElementById('print-selection');
+let cards = [];
 const sheets = document.getElementById('sheets');
 const printButton = document.getElementById('print');
 const columns = 3;
@@ -19,28 +21,59 @@ function createCard(card, reverse) {
     tile.append(answer);
   } else {
     const qr = qrcode(0, 'M');
-    qr.addData(card.qrPayload || card.spotifyUrl);
+    qr.addData(cardPayload(card, mode.value));
     qr.make();
     tile.innerHTML = qr.createSvgTag({ scalable: true, alt: 'Music card QR' });
   }
   return tile;
 }
 
-for (let offset = 0; offset < cards.length; offset += perSheet) {
-  for (const reverse of [false, true]) {
-    const sheet = document.createElement('section');
-    sheet.className = 'sheet';
-    sheet.setAttribute('aria-label', reverse ? 'Answer side' : 'QR side');
-    for (let index = 0; index < perSheet; index++) {
-      const row = Math.floor(index / columns) * columns;
-      const column = index % columns;
-      const slot = reverse ? row + columns - 1 - column : index;
-      sheet.append(createCard(cards[offset + slot], reverse));
+function renderSheets() {
+  const chosen = Array.from(selection.querySelectorAll('input:checked'), input => cards[Number(input.value)]);
+  const pages = document.createDocumentFragment();
+  for (let offset = 0; offset < chosen.length; offset += perSheet) {
+    for (const reverse of [false, true]) {
+      const sheet = document.createElement('section');
+      sheet.className = 'sheet';
+      sheet.setAttribute('aria-label', reverse ? 'Answer side' : 'QR side');
+      for (let index = 0; index < perSheet; index++) {
+        const row = Math.floor(index / columns) * columns;
+        const column = index % columns;
+        const slot = reverse ? row + columns - 1 - column : index;
+        sheet.append(createCard(chosen[offset + slot], reverse));
+      }
+      pages.append(sheet);
     }
-    sheets.append(sheet);
   }
+
+  printButton.disabled = chosen.length === 0;
+  document.getElementById('print-empty').hidden = chosen.length !== 0;
+  sheets.replaceChildren(pages);
 }
 
-printButton.disabled = cards.length === 0;
-document.getElementById('print-empty').hidden = cards.length !== 0;
+function showCards() {
+  cards = getCards().filter(card => cardPayload(card, mode.value));
+  selection.replaceChildren(...cards.map((card, index) => {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = String(index);
+    checkbox.checked = true;
+    label.append(checkbox, ' ' + card.title + ' — ' + card.artist);
+    return label;
+  }));
+  renderSheets();
+}
+
+function setSelection(checked) {
+  for (const checkbox of selection.querySelectorAll('input')) checkbox.checked = checked;
+  renderSheets();
+}
+
+setupDeckPicker(document.getElementById('active-deck'), showCards);
+mode.addEventListener('change', showCards);
+selection.addEventListener('change', renderSheets);
+document.getElementById('select-all').addEventListener('click', () => setSelection(true));
+document.getElementById('select-none').addEventListener('click', () => setSelection(false));
+showCards();
 printButton.addEventListener('click', () => window.print());

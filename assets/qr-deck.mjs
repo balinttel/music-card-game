@@ -1,5 +1,5 @@
 import qrcode from './vendor/qrcode.mjs';
-import { getCards, shuffled } from './cards.mjs';
+import { activeDeck, cardPayload, setupDeckPicker, shuffled } from './cards.mjs';
 
 const element = id => document.getElementById(id);
 const mode = element('deck-mode');
@@ -9,11 +9,6 @@ let signature;
 let initialOrder;
 let round;
 
-function payload(card) {
-  return mode.value === 'youtube'
-    ? 'https://www.youtube.com/watch?v=' + card.youtubeId
-    : card.qrPayload || card.spotifyUrl;
-}
 const newRound = order => ({ signature, order, index: 0, revealed: false });
 
 function loadRound() {
@@ -30,8 +25,10 @@ function loadRound() {
 
 function setupDeck() {
   const youtube = mode.value === 'youtube';
-  cards = getCards().filter(card => youtube ? card.youtubeId : card.qrPayload || card.spotifyUrl);
+  const deck = activeDeck();
+  cards = deck.cards.filter(card => cardPayload(card, mode.value));
   storageKey = youtube ? 'myster.qr.progress.youtube' : 'myster.qr.progress';
+  if (deck.id !== 'default') storageKey += '.' + deck.id;
   signature = JSON.stringify(cards);
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
@@ -65,7 +62,7 @@ function render() {
     return;
   }
   const qr = qrcode(0, 'M');
-  qr.addData(payload(card));
+  qr.addData(cardPayload(card, mode.value));
   qr.make();
   element('qr').innerHTML = qr.createSvgTag({ scalable: true,
     alt: mode.value === 'youtube' ? 'Scan this music card with Myster' : 'Scan this music card with QRSong' });
@@ -91,4 +88,5 @@ mode.addEventListener('change', () => {
   try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
   setupDeck();
 });
+setupDeckPicker(element('active-deck'), setupDeck);
 setupDeck();

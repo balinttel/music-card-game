@@ -13,12 +13,72 @@ export const sampleCards = [
     youtubeId: 'fJ9rUzIMcZQ', edition: 'Myster starter' },
 ];
 
-export function getCards() {
+const libraryKey = 'myster.deck.library';
+const legacyKey = 'myster.shared.deck';
+
+export function getLibrary() {
+  let legacy = sampleCards;
   try {
-    const saved = JSON.parse(localStorage.getItem(deckKey));
-    if (Array.isArray(saved)) return saved.map(normalizeCard);
-  } catch { /* Restore the starter deck if stored data is unreadable. */ }
-  return sampleCards;
+    const saved = JSON.parse(localStorage.getItem(libraryKey));
+    if (saved) return normalizeLibrary(saved);
+  } catch { /* Try the legacy deck if the library cannot be read. */ }
+  try {
+    const old = JSON.parse(localStorage.getItem(legacyKey));
+    if (Array.isArray(old)) legacy = old.map(normalizeCard);
+  } catch { /* Recover with the available starter cards. */ }
+  return { active: 'default', decks: [{ id: 'default', name: 'My deck', cards: legacy }] };
+}
+
+export function normalizeLibrary(source) {
+  if (!Array.isArray(source?.decks) || !source.decks.length) throw new Error('The deck library is empty or invalid.');
+  const ids = new Set();
+  const decks = source.decks.map(deck => {
+    const name = typeof deck?.name === 'string' ? deck.name.trim() : '';
+    if (!name || name.length > 80 || typeof deck.id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(deck.id) || ids.has(deck.id) || !Array.isArray(deck.cards)) {
+      throw new Error('A deck has an invalid name, ID or card list.');
+    }
+    ids.add(deck.id);
+    return { id: deck.id, name, cards: deck.cards.map(normalizeCard) };
+  });
+  if (!ids.has(source.active)) throw new Error('Select an existing deck.');
+  return { active: source.active, decks };
+}
+
+export function saveLibrary(library) {
+  localStorage.setItem(libraryKey, JSON.stringify(normalizeLibrary(library)));
+}
+
+export function activeDeck(library = getLibrary()) {
+  return library.decks.find(deck => deck.id === library.active);
+}
+
+export function getCards() {
+  return activeDeck().cards;
+}
+
+export function setupDeckPicker(select, onChange = () => location.reload()) {
+  const library = getLibrary();
+  select.replaceChildren(...library.decks.map(deck => new Option(deck.name, deck.id)));
+  select.value = library.active;
+  select.addEventListener('change', () => {
+    const latest = getLibrary();
+    if (!latest.decks.some(deck => deck.id === select.value)) return location.reload();
+    try {
+      saveLibrary({ ...latest, active: select.value });
+    } catch {
+      select.value = latest.active;
+      select.setCustomValidity('Browser storage is unavailable. The deck could not be selected.');
+      select.reportValidity();
+      select.setCustomValidity('');
+      return;
+    }
+    onChange();
+  });
+}
+
+export function cardPayload(card, mode) {
+  return mode === 'youtube' ? (card.youtubeId && 'https://www.youtube.com/watch?v=' + card.youtubeId)
+    : card.qrPayload || card.spotifyUrl;
 }
 
 export function shuffled(items) {
@@ -31,11 +91,13 @@ export function shuffled(items) {
 }
 
 export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition'];
-const deckKey = 'myster.shared.deck';
 
 export function normalizeCard(source) {
   const card = Object.fromEntries(cardFields.map(field => [field, String(source[field] ?? '').trim()]));
   if (!card.title || !card.artist) throw new Error('Enter a title and artist.');
+  if (card.title.length > 200 || card.artist.length > 200 || card.edition.length > 100) {
+    throw new Error('Use up to 200 characters for title and artist and 100 for edition.');
+  }
   if (!/^\d{4}$/.test(card.year) || Number(card.year) < 1000) throw new Error('Enter a four-digit year.');
   if (card.spotifyUrl) {
     const url = new URL(card.spotifyUrl);
@@ -61,8 +123,4 @@ export function normalizeCard(source) {
   }
   card.year = Number(card.year);
   return card;
-}
-
-export function saveCards(cards) {
-  localStorage.setItem(deckKey, JSON.stringify(cards.map(normalizeCard)));
 }

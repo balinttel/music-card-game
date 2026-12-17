@@ -53,7 +53,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
     await page.getByRole('button', { name: 'Import CSV' }).click();
   };
   const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
-  const record = '"Title, with comma",Artist,2002,,https://example.com/song,dQw4w9WgXcQ,Test';
+  const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
   await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
   assert.equal(await page.locator('#cards option').count(), 6);
@@ -130,4 +130,63 @@ test('home, QR and playback cards stay square on small and wide screens', async 
       }
     }
   }
+});
+
+test('named decks migrate local cards, isolate progress and round-trip a backup', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'myster.test') return route.abort();
+    const type = url.pathname.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
+  });
+  const base = 'https://myster.test/';
+  await page.goto(base + 'manage.html');
+  await page.evaluate(() => localStorage.setItem('myster.shared.deck', JSON.stringify([
+    { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
+  ])));
+  await page.reload();
+  await page.getByLabel('Title', { exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
+
+  await page.getByRole('button', { name: 'Add starter songs' }).click();
+  assert.ok(await page.locator('#cards option').count() >= 20);
+  await page.getByLabel('Deck name').fill('Party');
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  assert.equal(await page.getByLabel('Deck name').inputValue(), 'Party copy');
+  await page.getByLabel('Find cards').fill('Wonderwall');
+  assert.ok(await page.locator('#cards option').count() < 5);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  const backup = await (await downloadPromise).path();
+  await page.locator('#backup-file').setInputFiles(backup);
+  await page.getByText('Restore as copies', { exact: true }).click();
+  await page.getByText('Restored 3 decks as copies.').waitFor();
+  assert.equal(await page.locator('#active-deck option').count(), 6);
+
+  await page.goto(base + 'deck.html');
+  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await page.getByRole('button', { name: 'Next card' }).click();
+  await page.getByText('Card 2 of 21').waitFor();
+  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
+  await page.getByText('Card 1 of 1').waitFor();
+  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await page.getByText('Card 2 of 21').waitFor();
+
+  await page.goto(base + 'youtube.html');
+  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
+  await page.waitForURL(base + 'youtube.html');
+  assert.equal(await page.locator('#next-song').isDisabled(), true);
+  await page.goto(base + 'print.html');
+  await page.getByLabel('QR type').selectOption('youtube');
+  assert.equal(await page.locator('.sheet svg').count(), 1);
+  assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
+  await page.getByText('Select cards', { exact: true }).click();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isDisabled(), true);
 });

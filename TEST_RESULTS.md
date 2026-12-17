@@ -1,5 +1,20 @@
 # Myster test results
 
+## Beta evidence
+
+| Check | Result |
+| --- | --- |
+| Standard playback on Android | Recorded post-countdown first flip at 11,832 ms and PLAYING at 14,679 ms, a 2,847 ms interval. Player initialization to ready took about 1,016 ms. Ready to PLAYING took 1,818 ms. |
+| Standard resume on Android | Recorded about 1,202 ms from gate to PLAYING. Displayed timing reported 520 ms from initialization to play request and 672 ms from request to PLAYING. The stop event followed pickup detection by 1 ms. |
+| PR #9 first phone trial | The owner reported quicker first play and similarly long resume. No new numeric result was supplied. |
+| PR #10 resume preparation | CI and local simulated motion/player checks passed. The improved resume has no confirmed phone measurement yet. |
+| Beta Chromium suite | 12 of 12 passed locally. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
+| Beta catalog | 21 YouTube links with song metadata. Live embedding and playback need verification. Cloud's network proxy denied the YouTube probe. |
+| Beta scan and QRSong | Browser fixtures verify QR decoding and routing. A successful second-device QRSong scan that plays the expected song remains unconfirmed. |
+| Beta print and PWA | Headless Chromium verifies mirrored card order and cached navigation. Printer alignment, Android PWA install and actual camera permission remain pending. |
+
+YouTube's PLAYING event and the speaker's first audible sound can occur at different times. The recorded trace excludes the three-second countdown. See [playback diagnosis](PLAYBACK_DIAGNOSIS.md) for controlled delay tests and [handoff](HANDOFF.md) for the next physical checks.
+
 ## Physical device reports
 
 | Build or flow | Report |

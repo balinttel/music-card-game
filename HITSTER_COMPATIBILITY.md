@@ -9,7 +9,7 @@ Research checkpoint, 13 December 2026. Preserve exact edition and payload proven
 | Bingo | The official Hungarian Bingo rules explicitly use QR scanning in the Hitster app. The cards are grouped by category. | Test one card per category. Verify whether card IDs are edition-specific. |
 | Christmas | The Hungarian publisher search for “karácsony” returned no results during this check. Availability and compatibility of the owner's printing remain unverified. | Identify the physical edition and test its QR destination and matching track. |
 
-QRSong publicly states that its app reads Hitster cards. Its FAQ does not promise coverage for particular printings. Myster only prefills Spotify track URLs or the tested QRSong URL format from scans. It does not interpret Hitster IDs, fetch an unofficial mapping, or open a scanned URL.
+QRSong publicly states that its app reads Hitster cards. Its FAQ does not promise coverage for particular printings. Myster can copy an unmapped HTTPS code into the deck editor. Enter the verified song and YouTube ID, then scan again with that deck active. CSV supports the same exact-payload mapping across a full named deck. Built-in edition recognition and catalog coverage are unverified.
 
 For each physical sample, record the box or barcode, exact decoded URL, connectivity, scanner app and version, displayed answer, playback result and verified song. Test several distinct cards before claiming edition-wide compatibility. A photographed code is enough to start payload research. The owner can compare playback in the official app and QRSong on the same phone.
 
