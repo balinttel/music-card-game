@@ -8,7 +8,7 @@
 | Standard resume on Android | Recorded about 1,202 ms from gate to PLAYING. Displayed timing reported 520 ms from initialization to play request and 672 ms from request to PLAYING. The stop event followed pickup detection by 1 ms. |
 | PR #9 first phone trial | The owner reported quicker first play and similarly long resume. No new numeric result was supplied. |
 | PR #10 resume preparation | CI and local simulated motion/player checks passed. The improved resume has no confirmed phone measurement yet. |
-| Beta Chromium suite | 12 of 12 passed locally. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
+| Beta Chromium suite | 12 of 12 passed locally for the app at `5f35c94`. All seven beta routes loaded in Chromium at 393 px without page errors or horizontal overflow. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
 | Beta catalog | 21 YouTube links with song metadata. Live embedding and playback need verification. Cloud's network proxy denied the YouTube probe. |
 | Beta scan and QRSong | Browser fixtures verify QR decoding and routing. A successful second-device QRSong scan that plays the expected song remains unconfirmed. |
 | Beta print and PWA | Headless Chromium verifies mirrored card order and cached navigation. Printer alignment, Android PWA install and actual camera permission remain pending. |

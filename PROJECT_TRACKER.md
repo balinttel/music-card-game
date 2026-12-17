@@ -1,6 +1,6 @@
 # Myster beta tracker
 
-The beta candidate is on `release/myster-beta`. Drafts #4 through #10 record the individual feature checkpoints. The beta review collects the complete candidate. The original countdown prototype is available on Pages.
+The beta candidate is on `release/myster-beta`. Drafts #4 through #10 record the individual feature checkpoints. [Draft PR #11](https://github.com/balinttel/music-card-game/pull/11) collects the complete candidate. The preview serves app revision `5f35c94`. The original countdown prototype is available on Pages.
 
 | Feature | Beta capability | Evidence still needed |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Myster beta handoff
 
-The full beta review uses the `release/myster-beta` branch against `main`. The app builds on draft PRs #4–#10. The early player experiment comes from [PR #10 at 6077e1a](https://github.com/balinttel/music-card-game/pull/10). It is exercised with `?prepare=1`. The standard playback path remains the default while Android timing is pending.
+[Draft PR #11](https://github.com/balinttel/music-card-game/pull/11) collects the beta against `main`. The app in the temporary preview is from `5f35c94`. The app builds on draft PRs #4–#10. The early player experiment comes from [PR #10 at 6077e1a](https://github.com/balinttel/music-card-game/pull/10). It is exercised with `?prepare=1`. The standard playback path remains the default while Android timing is pending.
 
 The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the balinttel GitHub connection. The [live Pages countdown](https://balinttel.github.io/music-card-game/countdown-test.html) is the baseline from [PR #1](https://github.com/balinttel/music-card-game/pull/1) at `114defe`. PR #2 was rejected after slow, stuttering resume. Preserve the baseline behavior and the rejected experiment's status. Review the [tracker](PROJECT_TRACKER.md), [decision log](DECISIONS.md), [known issues](BUGS.md) and [test results](TEST_RESULTS.md) before further work.
 
