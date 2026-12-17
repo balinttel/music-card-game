@@ -1,5 +1,20 @@
 # Myster test results
 
+## Beta evidence
+
+| Check | Result |
+| --- | --- |
+| Standard playback on Android | Recorded post-countdown first flip at 11,832 ms and PLAYING at 14,679 ms, a 2,847 ms interval. Player initialization to ready took about 1,016 ms. Ready to PLAYING took 1,818 ms. |
+| Standard resume on Android | Recorded about 1,202 ms from gate to PLAYING. Displayed timing reported 520 ms from initialization to play request and 672 ms from request to PLAYING. The stop event followed pickup detection by 1 ms. |
+| PR #9 first phone trial | The owner reported quicker first play and similarly long resume. No new numeric result was supplied. |
+| PR #10 resume preparation | CI and local simulated motion/player checks passed. The improved resume has no confirmed phone measurement yet. |
+| Beta Chromium suite | 12 of 12 passed locally for the app at `5f35c94`. All seven beta routes loaded in Chromium at 393 px without page errors or horizontal overflow. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
+| Beta catalog | 21 YouTube links with song metadata. Live embedding and playback need verification. Cloud's network proxy denied the YouTube probe. |
+| Beta scan and QRSong | Browser fixtures verify QR decoding and routing. A successful second-device QRSong scan that plays the expected song remains unconfirmed. |
+| Beta print and PWA | Headless Chromium verifies mirrored card order and cached navigation. Printer alignment, Android PWA install and actual camera permission remain pending. |
+
+YouTube's PLAYING event and the speaker's first audible sound can occur at different times. The recorded trace excludes the three-second countdown. See [playback diagnosis](PLAYBACK_DIAGNOSIS.md) for controlled delay tests and [handoff](HANDOFF.md) for the next physical checks.
+
 ## Physical device reports
 
 | Build or flow | Report |
@@ -16,3 +31,13 @@ Device is a Xiaomi 17T Pro with Chrome on Android. Exact browser and OS versions
 Prior headless Chromium testing used simulated motion and YouTube events. PR #1 reported five passing checks covering manual start face up, silence at zero, face-down start, pickup stop and resume at the bookmark. PR #2 also passed its simulation before the phone reported a regression. These simulations cover application logic. Real sensors, actual audible latency, platform media controls, account behavior and lock transitions require the phone.
 
 The regression suite is `tests/countdown.test.cjs`. On Linux with Chromium available at this path, run `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium node --test tests/countdown.test.cjs`. The documentation PR records previous results. It does not add a new playback run.
+
+## First PWA checkpoint
+
+Chromium passed the unchanged countdown suite against the baseline. The live countdown page matched the repository file byte for byte. The QR deck test covers answer concealment, reveal, reload, completion and shuffle. The provider sample QR URLs decoded from its published PDF and returned its onboarding page over HTTPS. Xiaomi playback and lock screen behavior are pending.
+
+The integrated YouTube page passed the same mock-player and motion regression as the unchanged baseline. It also emitted the expected diagnostic events. Time to audible playback, ads, account behavior and real screen-lock recovery remain phone checks.
+
+## Morning feature branch
+
+Five Chromium tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. They cover the unchanged and integrated YouTube pages with mocked player and motion events, QR deck progress and reveal, generated QR decoding from an image, atomic CSV import and CSV export, service-worker offline navigation, and mirrored print columns. The print test verifies DOM layout order. Phone camera, streaming and actual printer alignment remain open.

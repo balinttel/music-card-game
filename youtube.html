@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f4ec">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/register.mjs"></script>
+  <title>Myster · YouTube</title>
+  <link rel="stylesheet" href="assets/youtube.css">
+  <link rel="preconnect" href="https://www.youtube.com">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Myster</a>
+    <nav aria-label="Play modes">
+      <a href="deck.html">QR deck</a>
+      <a href="youtube.html" aria-current="page">YouTube</a>
+      <a href="manage.html">Manage deck</a>
+      <a href="scan.html">Scan QR</a>
+    </nav>
+  </header>
+  <main class="youtube">
+    <small id="experiment" hidden>Early player test</small>
+    <label class="play-deck-select">Active deck <select id="active-deck"></select></label>
+    <div class="card sleeve" id="cover" aria-hidden="true">
+      <span class="star">✦</span>
+      <div class="record"><div id="count" hidden></div></div>
+      <span class="star">✦</span>
+    </div>
+    <section class="card revealed" id="song-answer" aria-live="polite" hidden>
+      <div class="answer-copy">
+        <strong class="answer-year" id="song-year"></strong>
+        <h2 id="song-title"></h2>
+        <p id="song-artist"></p>
+      </div>
+    </section>
+    <div class="stage">
+      <div id="screen"></div>
+      <section class="status" aria-live="polite" aria-atomic="true">
+        <div>
+          <h1 id="title">Ready to play?</h1>
+          <p id="detail">Start the countdown, then turn your phone face down.</p>
+        </div>
+      </section>
+    </div>
+    <button id="action" type="button">Play in 3 seconds</button>
+    <div class="actions">
+      <button id="answer-button" type="button" disabled>Reveal song</button>
+      <button id="next-song" type="button" disabled>Next song</button>
+    </div>
+    <details class="panel">
+      <summary>Playback diagnostics</summary>
+      <p class="small">Timestamps are relative to the page opening. A YouTube playing event does not measure when sound reaches the speaker.</p>
+      <output id="timing"></output>
+      <pre id="diagnostics"></pre>
+      <button id="copy-diagnostics" type="button">Copy diagnostics</button>
+      <span id="copy-status" role="status"></span>
+      <button id="clear-diagnostics" type="button">Clear events</button>
+    </details>
+  </main>
+  <script type="module" src="assets/youtube.mjs"></script>
+</body>
+</html>

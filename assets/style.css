@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #281e31;
+  background: #f9f4ec;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+main, .site-header { width: min(100% - 2rem, 62rem); margin: auto }
+.site-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .75rem; padding: 1.25rem 0; border-bottom: 1px solid #d6c9d6 }
+.brand { font: bold 1.8rem Georgia, serif; text-decoration: none }
+nav, .actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center }
+a { color: #592951; text-underline-offset: .2em }
+[aria-current=page] { font-weight: 750 }
+:focus-visible { outline: 3px solid #8b3a68; outline-offset: 4px }
+main { padding-block: 1.6rem 3rem }
+h1, h2 { font-family: Georgia, serif; line-height: 1.04; margin: .25em 0 }
+h1 { font-size: clamp(2.4rem, 8vw, 4.5rem); letter-spacing: -.05em }
+p { max-width: 62ch }
+button, .button, input, select { font: inherit }
+button, .button { border: 1px solid #463048; border-radius: .65rem; background: #fffaf5; color: inherit; padding: .65rem .95rem; min-height: 44px; cursor: pointer; text-decoration: none }
+.primary { background: #3a243e; color: white }
+button:disabled { opacity: .5; cursor: default }
+.deck { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center }
+.card, .panel { border: 1px solid #d3bfd2; border-radius: 1.25rem; padding: clamp(1rem, 4vw, 2rem); background: linear-gradient(150deg,#f3d9e3,#ead9ed,#e1d8ef) }
+.panel { background: #fffaf5; margin-block: 1rem }
+.small { font-size: .9rem; color: #55455b }
+label { display: grid; gap: .3rem; margin-block: .7rem }
+input, select { min-width: 0; max-width: 100%; padding: .55rem; border: 1px solid #a48da4; border-radius: .4rem; background: white; color: inherit }
+[hidden] { display: none !important }
+@media (max-width: 650px) { .deck { grid-template-columns: 1fr } }
+
+
+.card-print .sheet { display: grid; grid-template-columns: repeat(3, 60mm); width: max-content; margin: 1rem auto; }
+.card-print .sheet-view { overflow-x: auto }
+.print-card { display: grid; place-items: center; padding: 3mm; width: 60mm; height: 60mm; border: 1px solid #8e7d8e; text-align: center; overflow-wrap: anywhere }
+.print-card svg { width: 41mm; height: 41mm }
+.print-card strong { display: block; font-size: 1.65rem; line-height: 1.1 }
+@page { size: A4 portrait; margin: 12mm }
+@media print {
+  .card-print { background: white }
+  .card-print main { width: 100%; padding: 0 }
+  .card-print .site-header, .card-print .print-controls { display: none }
+  .card-print .sheet-view { overflow: visible }
+  .card-print .sheet { break-after: page; break-inside: avoid; margin: 0 auto }
+  .card-print .sheet:last-child { break-after: auto }
+}
+
+:root { background: #fffaf4; color: #302439 }
+.site-header { align-items: center; padding-block: .8rem; border-color: #e8ded7 }
+.brand { letter-spacing: -.06em; color: #38263e }
+nav { gap: .25rem; font-size: .9rem; font-weight: 600 }
+nav a { padding: .55rem .7rem; text-decoration: none; border-radius: 2rem }
+nav a:hover, nav [aria-current] { background: #f0e5f1 }
+main { padding-top: 1.25rem }
+h1 { font-size: clamp(2rem, 5vw, 3.6rem) }
+h2 { letter-spacing: -.035em }
+p { color: #635267 }
+button, .button { font-size: .92rem; font-weight: 650; border-color: #c9b8c8; transition: background .15s, transform .15s }
+button:enabled:active, .button:active { transform: scale(.97) }
+.actions { gap: .55rem }
+.panel { background: #fffdfb; border-color: #e5d8de; box-shadow: 0 8px 24px #40253b08 }
+.panel h2 { font-size: 1.65rem }
+input, select { padding: .7rem; border-radius: .6rem; border-color: #ccbbc9 }
+.card, #scan-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  text-align: center;
+  border-radius: 6%;
+  background: linear-gradient(145deg,#f5dce7,#e7d5ef,#d7c6eb);
+  box-shadow: 0 4px 0 #d4bfd4, 0 13px 25px #47334d14;
+}
+.card { padding: 7%; border: 1px solid #bea6c2 }
+.card::before, #scan-view::after { content: ''; position: absolute; inset: 3.5%; border: 1px solid #60476945; border-radius: 5%; pointer-events: none }
+.card::after { content: '✦'; color: #734e71; position: absolute; top: 6%; left: 7%; font-size: 6cqi; line-height: 1 }
+.card.revealed, .play-deck .card:has(#answer:not([hidden])), .choose .card:last-child { background: linear-gradient(140deg,#ffe3d4,#f6d0d7,#ecc3db); box-shadow: 0 4px 0 #dfb4c7, 0 13px 25px #47334d14 }
+.play-deck .card, .choose .card:first-child { background: linear-gradient(150deg,#e3eed9,#d2e5db,#c3dbd6); border-color: #a9c4b5; box-shadow: 0 4px 0 #b7cfc8, 0 13px 25px #47334d14 }
+#qr { width: 84% }
+#qr svg { display: block; width: 100%; height: auto; border-radius: 4%; background: white }
+.answer-copy { width: 95%; max-height: 90cqi; overflow: auto; overflow-wrap: anywhere; padding: 2%; margin: auto }
+.answer-year { display: block; font: bold 27cqi/1 Georgia, serif; letter-spacing: -.06em }
+.answer-year::after { content: ''; display: block; width: 12%; margin: 5% auto; border-top: 1px solid #896176 }
+.answer-copy h2 { font-size: 8cqi; text-wrap: balance }
+.answer-copy p { margin: .6rem auto 0; font-weight: 650; font-size: 5cqi }
+.record { position: relative; display: grid; place-items: center; width: 72cqi; aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(circle,#302339 0 4px,#45334b 5px 6px); box-shadow: 0 10px 20px #44294440 }
+.record::before { content: 'M'; display: grid; place-items: center; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #f1ccdd; font: bold italic 8cqi Georgia,serif }
+.record:has(#count:not([hidden]))::before { color: transparent }
+.choose { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.25rem; margin-top: 2rem }
+.choose .card { text-decoration: none; color: inherit; align-content: center; gap: 4cqi; font-size: .9rem }
+.choose h2 { font-size: 11cqi; margin: .8rem auto .25rem }
+.choose .record { width: 39cqi }
+.lens, .stack { display: block; width: 34cqi; aspect-ratio: 1; border: 3px solid; border-radius: 18%; margin: 2.5cqi }
+.lens { background: radial-gradient(circle,#392c43 22%, transparent 23% 35%,#392c43 36% 40%,transparent 41%) }
+.stack { transform: rotate(-9deg); background: #f5d2db; box-shadow: 5px 5px #49354e, 9px 9px #f5d2db, 11px 11px #49354e }
+.scan-page { width: min(100% - 2rem, 27rem) }
+.scan-page h1 { margin-bottom: 1rem }
+#scan-view { background: #2e2435; border-radius: 6%; color: white }
+#scan-view::after { inset: 12%; border: 2px solid #fffbe5bf; z-index: 1 }
+#scan-video { position: absolute; width: 100%; height: 100%; object-fit: cover }
+#scan-hint { color: white; width: 64% }
+#scan-status { text-align: center; margin: 1.25rem auto }
+.scan-links { display: flex; justify-content: space-between; font-size: .94rem }
+@media (max-width: 720px) {
+  .site-header { justify-content: center; gap: .4rem }
+  nav { width: 100%; justify-content: space-between; font-size: clamp(.75rem, 3.5vw, .9rem) }
+  nav a { padding: .55rem .4rem }
+  .choose { grid-template-columns: 1fr; max-width: 24rem; margin: 1.25rem auto }
+  .play-deck { width: min(100% - 2rem, 26rem); grid-template-columns: 1fr; gap: 1rem }
+  .play-deck .card { grid-row: 1 }
+  .play-deck h1 { font-size: 1.6rem }
+  .play-deck p { font-size: .9rem; margin: .5rem 0 }
+  .play-deck button { padding-inline: .6rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .answer-copy:not([hidden]) { animation: reveal .25s ease-out }
+  @keyframes reveal { from { opacity: .3; transform: perspective(600px) rotateY(-20deg) } }
+  .choose a { transition: transform .18s }
+  .choose a:hover { transform: translateY(-4px) }
+}
+.play-deck .actions { display: grid; grid-template-columns: 1fr 1fr }
+#shuffle { grid-column: 1 / -1; background: transparent; border-color: transparent; color: #664768 }
+@media (max-width: 360px) {
+  nav { gap: 0 }
+  nav a { padding-inline: .25rem }
+}
+
+#library-status:empty, #editor-status:empty { display: none }
+#card-search { min-width: 0 }
+#print-selection { max-height: 15rem; overflow: auto; margin-block: .6rem }
+#print-selection label { display: flex; align-items: baseline; gap: .45rem; margin-block: .35rem }
+#print-selection input { width: auto }
+.play-deck-select { margin-bottom: .85rem }

@@ -1,41 +1,33 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Myster · Hosting check</title>
-    <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #f8f3eb;
-        color: #342733;
-        font: 1rem/1.5 system-ui, sans-serif;
-      }
-
-      main {
-        margin: 1rem;
-        padding: 2rem;
-        border-radius: 1.25rem;
-        background: linear-gradient(145deg, #efd0db, #e5b7cd, #d6a5c1);
-      }
-
-      h1 {
-        margin: 0;
-        font-size: 2.5rem;
-      }
-
-      p {
-        margin: 0.5rem 0 0;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Myster</h1>
-      <p>Hosting check · v0.0.1</p>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f4ec">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/register.mjs"></script>
+  <title>Myster · Music timeline</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Myster</a>
+    <nav aria-label="Play modes">
+      <a href="deck.html">QR deck</a>
+      <a href="youtube.html">YouTube</a>
+      <a href="manage.html">Manage deck</a>
+      <a href="scan.html">Scan QR</a>
+    </nav>
+  </header>
+  <main class="home">
+    <h1>Play the timeline</h1>
+    <p>Listen to the song, guess its year, then turn the card over.</p>
+    <div class="choose">
+      <a class="card" href="scan.html"><span class="lens" aria-hidden="true"></span><h2>Scan a card</h2><span>Play a QR card on this phone</span></a>
+      <a class="card" href="youtube.html"><span class="record" aria-hidden="true"></span><h2>YouTube</h2><span>Play from your deck</span></a>
+      <a class="card" href="deck.html"><span class="stack" aria-hidden="true"></span><h2>QR deck</h2><span>Show cards on this screen</span></a>
+    </div>
+  </main>
+</body>
 </html>

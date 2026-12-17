@@ -1,8 +1,12 @@
 # Myster bugs and rejected experiments
 
+PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. PR #10 at `6077e1a` puts the countdown and official player in one square and prepares the empty player on pickup. Fast flips can still fall back to standard startup. Android timing is pending.
+
 | Scope | Observation | Follow-up |
 | --- | --- | --- |
 | Live main | The owner says resume works satisfactorily. Screen lock can stop playback and reset the round. | Preserve the satisfactory resume. Investigate restoring the round and bookmark after lock and unlock. |
+| Integrated standard YouTube | Device trace measured 2,847 ms from detected first flip to PLAYING and about 1,202 ms on resume. This is post-countdown. | Compare with early preparation. YouTube buffering and actual audible output are separate measurements. |
+| Temporary preview | The owner reported 503s and repeated sign-in. | Track expiry and authentication separately from app behavior. Stable sign-in-free hosting is a deployment decision. |
 | Live main | Start latency after the face-down flip can be noticeable. Earlier timings varied by revision. | Instrument sensor detection, player initialization, ready and playing events before tuning. |
 | PR #2 preview | Resume took about 3.5 seconds and stuttered. No improvement in lock recovery or noticeable benefit from the wake-lock change was reported. | Closed without merging. Keep the branch for reference and avoid rerunning the same patch as a proposed fix. |
 | Earlier motion prototypes | Some builds started while face up or kept playing after pickup. | Retest both directions and zero while face up for every playback change. |

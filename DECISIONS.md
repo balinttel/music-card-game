@@ -7,7 +7,9 @@
 | Build the QRSong deck first | The owner already observed smooth Spotify playback through QRSong. A separate display leaves the scanning and playback on the Xiaomi. |
 | Preserve the manual three-second countdown and motion gate | Reaching zero face up must stay silent. Pickup must stop sound and the next face-down placement should resume from the bookmark. |
 | Use the official YouTube embed for full-song playback | The owner wants full songs and compliant playback. Preserve attribution and player visibility. The owner observed ad-free playback after switching to their Premium account with third-party cookies enabled. Ad behavior can vary by session or origin. |
-| Keep app and deck preferences local | A static PWA can store deck data and game progress on the device. The owner has ruled out local music. |
+| Keep decks local and portable | Named decks share one active selection per browser. The legacy deck loads as My deck. JSON preserves the library and CSV moves an individual deck. Backup restore adds copies. |
+| Keep early preparation optional | The early player has encouraging initial phone feedback. Resume and the integrated square still need an Android check before changing the default. |
+| Link unfamiliar HTTPS codes by exact payload | Users can add a verified video to a card or import a mapping. Guessing an edition or song from an opaque QR ID risks playing the wrong track. |
 | Design original cards | English UI, smooth pastel gradients with two or three related shades, minimal styling, and a subtle retro influence. Verify physical dimensions before matching other decks for duplex printing. |
 
 Spotify PKCE and Web Playback SDK were considered in the original plan. The current playback paths are YouTube and QRSong. Verify current Spotify developer documentation before any future Spotify API work such as playlist import. Verify YouTube rules before making playback changes. Hungarian edition QR formats and mapping coverage still need research.
