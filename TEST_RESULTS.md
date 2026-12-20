@@ -21,7 +21,9 @@ In the prepared run, the second resume spent 3 ms from the gate to the play requ
 
 ## Flip-to-play follow-up
 
-The flip-to-play preview removes the three-second timer. The immediate arm and face-down gate are exercised with simulated orientation and a mock YouTube API. Actual phone start time still needs testing after the change.
+The flip-to-play preview at `b8e281e` removes the three-second timer. All 12 browser regressions passed locally and in CI. Those checks used simulated orientation and a mock YouTube API.
+
+The owner’s first phone trace on that preview showed the manual round armed 7 ms after the start request. The player was ready 1,097 ms before the first face-down gate. Myster requested playback 6 ms after the gate, and YouTube reported PLAYING 1,443 ms later, for 1,449 ms total from the gate. Pickup and player stop shared the same logged millisecond. The replacement player was ready about 720 ms after pickup. This trace ends before a second flip, so it does not measure resume or audible onset.
 
 The browser decoded the first QRSong test card as `https://api.qrsong.io/qr2/19005/1771`. That URL responded with QRSong's onboarding page in a normal browser. Actual QRSong app playback remains unconfirmed.
 

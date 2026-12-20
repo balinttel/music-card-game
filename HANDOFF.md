@@ -14,4 +14,4 @@ The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the bal
 
 The preview links require Cloud authentication and an active environment. They serve the beta branch while the preview is running. Repeated sign-in and previous 503 errors are tracked as preview access issues. Export a deck before changing origins.
 
-The next checkpoint is the first QRSong round and a face-down start on the flip-to-play preview. Quick-flip fallback and lock recovery remain open. Record the revision, browser version, preconditions, timing and result. Keep independently verified results separate from browser simulations.
+The first manual flip-to-play start is verified in the phone trace at `b8e281e`. It reached YouTube PLAYING in 1,449 ms after the detected flip. The next checkpoint is the first audible QRSong round. Resume in this build, quick-flip fallback and lock recovery remain open. Record the revision, browser version, preconditions, timing and result. Keep independently verified results separate from browser simulations.
