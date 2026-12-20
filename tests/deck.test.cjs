@@ -3,6 +3,23 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+test('QRSong uses Spotify tracks or supported provider card codes', async () => {
+  const { cardPayload } = await import('../assets/cards.mjs');
+  const spotify = 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT';
+  const provider = 'https://api.qrsong.io/qr2/19005/1771';
+  const youtube = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  assert.equal(cardPayload({ qrPayload: provider }, 'qrsong'), provider);
+  assert.equal(cardPayload({ qrPayload: spotify + '?si=abc' }, 'qrsong'), spotify);
+  assert.equal(cardPayload({ spotifyUrl: spotify, qrPayload: provider }, 'qrsong'), spotify);
+  assert.equal(cardPayload({ spotifyUrl: spotify, qrPayload: youtube }, 'qrsong'), spotify);
+  for (const qrPayload of [youtube, 'https://youtu.be/dQw4w9WgXcQ', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://example.com/song', provider + '?redirect=' + youtube]) {
+    assert.equal(cardPayload({ qrPayload }, 'qrsong'), '');
+  }
+  assert.equal(cardPayload({ youtubeId: 'dQw4w9WgXcQ' }, 'qrsong'), '');
+  assert.equal(cardPayload({ youtubeId: 'dQw4w9WgXcQ' }, 'youtube'), youtube);
+});
+
 test('QR deck conceals answers, remembers progress and can restart', async t => {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
@@ -88,6 +105,11 @@ test('CSV import is atomic and exports the edited deck', async t => {
   assert.match(csv, /"Title, with comma",Artist,1999/);
   await page.goto('https://myster.test/deck.html');
   await page.getByText('Card 1 of 4').waitFor();
+  await page.getByLabel('Playback mode').selectOption('qrsong');
+  await page.getByText('Card 1 of 3').waitFor();
+  await page.goto('https://myster.test/print.html');
+  await page.locator('.sheet svg').first().waitFor();
+  assert.equal(await page.locator('.sheet svg').count(), 3);
 });
 
 test('PWA works offline and print preview mirrors the answer columns', async t => {

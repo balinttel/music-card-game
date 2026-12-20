@@ -5,7 +5,7 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 ## Play the beta
 
 - **YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
-- **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for provider QR and Spotify track samples. Reveal the answer when ready.
+- **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for Spotify tracks and supported QRSong card codes. Select Spotify as the playback service in QRSong. Reveal the answer when ready.
 - **Manage deck** creates and edits local decks. Add the optional 21-song YouTube starter deck, enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
 - **Print cards** creates 60 mm square A4 duplex sheets for selected cards. Choose the QR source before printing and use long-edge duplex at actual size.
 

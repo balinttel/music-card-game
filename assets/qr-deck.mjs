@@ -34,7 +34,7 @@ function setupDeck() {
   round = loadRound();
   element('scan-instructions').textContent = youtube
     ? 'Open Scan QR on a second device and scan this card, then turn that phone face down.'
-    : 'Open QRSong on a second device and scan this card.';
+    : 'On a second device, select Spotify in QRSong and scan this card.';
   render();
 }
 
@@ -47,7 +47,7 @@ function render() {
   element('empty').hidden = Boolean(card);
   element('empty').textContent = cards.length ? 'Deck complete.' : mode.value === 'youtube'
     ? 'Add a card with a YouTube video ID.'
-    : 'Add a card with a QR payload or Spotify track link.';
+    : 'Add a Spotify track link or a supported QRSong card code.';
   element('next').disabled = !card;
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;

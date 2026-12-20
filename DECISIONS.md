@@ -4,7 +4,7 @@
 | --- | --- |
 | Static HTTPS GitHub Pages deployment from main | Fits the personal project and supports secure browser APIs such as camera access. The Pages settings previously showed main and the repository root. |
 | Share deck data across both modes | One card can hold title, artist, editable original year, Spotify URL or QR payload, optional YouTube ID and edition. |
-| Build the QRSong deck first | The owner already observed smooth Spotify playback through QRSong. A separate display leaves the scanning and playback on the Xiaomi. |
+| Use Spotify for QRSong playback | The owner confirmed the QRSong test worked and prefers Spotify background playback to avoid showing the answer. QRSong mode and printing accept direct Spotify tracks and supported QRSong card IDs. Select Spotify in the QRSong app for provider cards. |
 | Start beta playback on the detected face-down flip | The owner removed the beta countdown after testing early preparation. Manual Start round or a recognized QR arms playback. Face-up silence, pickup stop and bookmark resume still apply. The Pages prototype keeps its countdown. |
 | Use the official YouTube embed for full-song playback | The owner wants full songs and compliant playback. Preserve attribution and player visibility. The owner observed ad-free playback after switching to their Premium account with third-party cookies enabled. Ad behavior can vary by session or origin. |
 | Keep decks local and portable | Named decks share one active selection per browser. The legacy deck loads as My deck. JSON preserves the library and CSV moves an individual deck. Backup restore adds copies. |

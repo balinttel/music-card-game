@@ -76,9 +76,26 @@ export function setupDeckPicker(select, onChange = () => location.reload()) {
   });
 }
 
+function spotifyTrackUrl(value) {
+  const url = new URL(value);
+  if (url.origin !== 'https://open.spotify.com' || url.username || url.password ||
+      !/^\/track\/[A-Za-z0-9]{22}\/?$/.test(url.pathname)) {
+    throw new Error('Enter a Spotify track URL.');
+  }
+  return url.origin + url.pathname.replace(/\/$/, '');
+}
+
 export function cardPayload(card, mode) {
-  return mode === 'youtube' ? (card.youtubeId && 'https://www.youtube.com/watch?v=' + card.youtubeId)
-    : card.qrPayload || card.spotifyUrl;
+  if (mode === 'youtube') return card.youtubeId && 'https://www.youtube.com/watch?v=' + card.youtubeId;
+  if (card.spotifyUrl) return spotifyTrackUrl(card.spotifyUrl);
+  if (!card.qrPayload) return '';
+  // Provider card IDs are handled by the QRSong app with Spotify selected.
+  if (/^https:\/\/api\.qrsong\.io\/qr2\/\d+\/\d+$/.test(card.qrPayload)) return card.qrPayload;
+  try {
+    return spotifyTrackUrl(card.qrPayload);
+  } catch {
+    return '';
+  }
 }
 
 export function shuffled(items) {
@@ -99,14 +116,7 @@ export function normalizeCard(source) {
     throw new Error('Use up to 200 characters for title and artist and 100 for edition.');
   }
   if (!/^\d{4}$/.test(card.year) || Number(card.year) < 1000) throw new Error('Enter a four-digit year.');
-  if (card.spotifyUrl) {
-    const url = new URL(card.spotifyUrl);
-    if (url.origin !== 'https://open.spotify.com' || url.username || url.password ||
-        !/^\/track\/[A-Za-z0-9]{22}\/?$/.test(url.pathname)) {
-      throw new Error('Enter a Spotify track URL.');
-    }
-    card.spotifyUrl = url.origin + url.pathname.replace(/\/$/, '');
-  }
+  if (card.spotifyUrl) card.spotifyUrl = spotifyTrackUrl(card.spotifyUrl);
   if (card.qrPayload) {
     let url;
     try { url = new URL(card.qrPayload); } catch { throw new Error('Enter an HTTPS music card URL.'); }
