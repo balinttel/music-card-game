@@ -1,6 +1,6 @@
 # Myster bugs and rejected experiments
 
-PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. PR #10 at `6077e1a` puts the countdown and official player in one square and prepares the empty player on pickup. Fast flips can still fall back to standard startup. Android timing is pending.
+PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. PR #10 at `6077e1a` puts the countdown and official player in one square and prepares the empty player on pickup. Beta Android traces show prepared resume in 742–772 ms. A flip before the empty player becomes ready can still fall back to standard startup. That case remains untested on Android.
 
 | Scope | Observation | Follow-up |
 | --- | --- | --- |

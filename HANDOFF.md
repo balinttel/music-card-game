@@ -1,6 +1,6 @@
 # Myster beta handoff
 
-[Draft PR #11](https://github.com/balinttel/music-card-game/pull/11) collects the beta against `main`. The app in the temporary preview is from `5f35c94`. The app builds on draft PRs #4–#10. The early player experiment comes from [PR #10 at 6077e1a](https://github.com/balinttel/music-card-game/pull/10). It is exercised with `?prepare=1`. The standard playback path remains the default while Android timing is pending.
+[Draft PR #11](https://github.com/balinttel/music-card-game/pull/11) collects the beta against `main`. The app in the temporary preview is from `5f35c94`. The app builds on draft PRs #4–#10. The early player experiment comes from [PR #10 at 6077e1a](https://github.com/balinttel/music-card-game/pull/10). It is exercised with `?prepare=1`. The first Android trace with early preparation measured 1,182 ms on first play and 742–772 ms on resume after the gate. The standard path remains the default while further device checks are open.
 
 The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the balinttel GitHub connection. The [live Pages countdown](https://balinttel.github.io/music-card-game/countdown-test.html) is the baseline from [PR #1](https://github.com/balinttel/music-card-game/pull/1) at `114defe`. PR #2 was rejected after slow, stuttering resume. Preserve the baseline behavior and the rejected experiment's status. Review the [tracker](PROJECT_TRACKER.md), [decision log](DECISIONS.md), [known issues](BUGS.md) and [test results](TEST_RESULTS.md) before further work.
 
@@ -14,4 +14,4 @@ The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the bal
 
 The preview links require Cloud authentication and an active environment. They serve the beta branch while the preview is running. Repeated sign-in and previous 503 errors are tracked as preview access issues. Export a deck before changing origins.
 
-The next checkpoint is the Xiaomi playback comparison and first QRSong round. Record the revision, browser version, preconditions, timing and result. Keep independently verified results separate from browser simulations.
+The next checkpoint is quick-flip fallback and lock recovery on the Xiaomi, plus the first QRSong round. Record the revision, browser version, preconditions, timing and result. Keep independently verified results separate from browser simulations.
