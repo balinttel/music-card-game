@@ -4,6 +4,7 @@ PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. P
 
 | Scope | Observation | Follow-up |
 | --- | --- | --- |
+| Playlist links | QRSong’s website preview can omit tracks, restrict editorial playlists or change its response. The default QRSong preview returned 14 of 23 on the example. | Request all versions and review the returned count. This returned 23 of 23. Use file import if the preview is incomplete or unavailable. |
 | Live main | The owner says resume works satisfactorily. Screen lock can stop playback and reset the round. | Preserve the satisfactory resume. Investigate restoring the round and bookmark after lock and unlock. |
 | Integrated standard YouTube | Device trace measured 2,847 ms from detected first flip to PLAYING and about 1,202 ms on resume. This is post-countdown. | Compare with early preparation. YouTube buffering and actual audible output are separate measurements. |
 | Temporary preview | The owner reported 503s and repeated sign-in. | Track expiry and authentication separately from app behavior. Stable sign-in-free hosting is a deployment decision. |

@@ -1,5 +1,9 @@
 # Myster test results
 
+## Direct playlist import at `7822857` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+All 20 local checks passed. Fixtures covered link validation, share parameter removal, omitted songs, duplicate controls, original year selection, rate limiting, cancellation and file fallback. The static preview on port 3000 matched the committed app files. In a separate Chromium test with live QRSong responses, `/library/manage.html?import=spotify` loaded [Guess the year](https://open.spotify.com/playlist/5hAC4oIL7LG6TVgaUBVpKs) with 23 of 23 entries, including 12 duplicate candidates. The saved deck contained 23 QRSong sources and zero YouTube IDs. The first QR decoded to Spotify track `10H17JhicnxEQgCTRaYFCQ`. Android import and actual playback of this deck remain unverified.
+
 ## Deck library at `defc826` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 All 17 local Chromium checks passed. Synthetic fixtures covered a 150-track Exportify CSV, a repeat import with all 150 duplicates flagged, Spotify playlist JSON selection, a skipped unsupported row, matching and entering years, QRSong routing, tab-separated data, atomic saves, backup restore and offline navigation via query links. Browser simulations covered camera input and YouTube playback. Checked seven pages at 320, 393, 820 and 1280 px without horizontal page overflow. The temporary server on port 3000 served matching files under `/library/`. The external endpoint requires authentication. Real Android export files, file picker and playback of imported tracks remain unverified.

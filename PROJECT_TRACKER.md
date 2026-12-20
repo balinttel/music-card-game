@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Direct import in review
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `7822857` accepts public Spotify playlist links and URIs through QRSong. The preview keeps playlist order and repeats, shows skipped songs and supports year edits before saving. Local tests passed 20/20 and QRSong returned all 23 entries in the live example. Verify a user-owned playlist and QRSong playback on Android next.
+
 ## In review
 
 [Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `defc826` adds navigation with direct deck shortcuts and a new Deck library. Playlist file import covers Exportify and Myster CSV, tabular paste and Spotify account playlist JSON, with duplicate review and missing-year handling. All 17 local checks passed. Next, verify a real playlist import and QRSong launch on Android. The live beta below remains at `5603b5b`.

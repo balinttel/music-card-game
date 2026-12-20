@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Public Spotify playlist links
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `7822857` supports **Import playlist → Spotify playlist link → Load playlist**. The shortcut is `manage.html?import=spotify`. QRSong receives the playlist ID on submit and may retain or feature the playlist. See the [import guide](README.md#import-a-playlist). Keep direct import Spotify-only. All 20 local tests passed and a real QRSong preview produced 23 cards. The next check is to paste one public user-owned playlist on the Xiaomi, compare the counts and scan one saved card with QRSong on a second device. Pages remains at `5603b5b`.
+
 ## Deck library preview
 
 [Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `defc826` adds the side menu, mobile drawer and local playlist import. Pages was verified on `5603b5b`. The preview is separate from Pages. All 17 automated checks passed locally. The next device check is to open Deck library → Import playlist in Android Chrome, choose one real Exportify CSV and confirm the count and years before saving as a new deck. Test Play deck with QRSong set to Spotify on another device. See the [import guide](README.md#import-a-playlist).
