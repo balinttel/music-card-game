@@ -17,12 +17,14 @@ The [test checklist](HANDOFF.md) records the device checks. The [countdown proto
 
 ## Import a playlist
 
-1. Open **Deck library → Import playlist**. Choose a Myster CSV, an Exportify CSV, or a Spotify account playlist JSON file. You can also paste rows with headers from a spreadsheet. Files are read locally. The file limit is 10 MB.
-2. Choose a playlist if the file contains several. Create a new deck or append to the current one. Duplicate songs and repeated playback links are skipped by default.
+1. Open **Deck library → Import playlist**, paste a public Spotify playlist link and select **Load playlist**. You can also use a Spotify playlist URI. Myster sends the playlist ID to QRSong and discards share parameters. Only submit playlists you have the right to share. QRSong may keep or feature submitted playlists under its [terms](https://www.qrsong.io/en/terms-and-conditions).
+2. Choose a playlist if the file contains several. Create a new deck or append to the current one. Review the returned track count and any skipped songs. Link imports keep repeats in playlist order unless you select **Skip duplicates**. File imports skip duplicates by default.
 3. Check the original release years. Spotify account exports often omit dates. Myster can fill missing years from saved or starter cards with a matching Spotify track or YouTube ID. Use **Review issues** to jump to a missing year or unsupported row. Choose **Import only ready songs** to leave incomplete entries out.
 4. Confirm the song count to save. Open a row to edit it or use **Deck options** to export its deck. Spotify-only imports work with QRSong. YouTube mode requires separate video IDs.
 
-For a spreadsheet, use columns such as `Track Name`, `Artist Name(s)`, `Release Date` and `Track URI`. See the [starter CSV](decks/myster-starter.csv) for the full Myster format. The importer reads playlist files and pasted rows. Spotify playlist URLs are unsupported under the [Spotify Developer Policy](https://developer.spotify.com/policy) restriction on games using its developer platform.
+Link import uses the public [QRSong playlist preview](https://www.qrsong.io/en/generate/playlist). The preview may change, limit results or be unavailable. For Spotify editorial or personalized playlists, copy the songs to your own public playlist first. For private playlists, use a local file.
+
+Local import supports Myster CSV, Exportify CSV, Spotify account playlist JSON and pasted spreadsheet rows with headers. Files up to 10 MB stay on this device. For a spreadsheet, use columns such as `Track Name`, `Artist Name(s)`, `Release Date` and `Track URI`. See the [starter CSV](decks/myster-starter.csv) for the full Myster format.
 
 ## Local development
 

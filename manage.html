@@ -95,8 +95,17 @@
   <dialog id="playlist" aria-labelledby="import-title">
     <div class="page-line"><h2 id="import-title">Import playlist</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
     <div id="pick-source">
-      <p>Choose a playlist export from Exportify, Spotify account data or Myster. Files stay on this device.</p>
+      <form id="link-form">
+        <label>Spotify playlist link
+          <input id="playlist-link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" required>
+        </label>
+        <button class="primary" id="load-link" data-icon="import">Load playlist</button>
+        <p class="small">Use a public playlist you own. Loading sends its ID to QRSong, which may keep a copy or feature it under its <a href="https://www.qrsong.io/en/terms-and-conditions" target="_blank" rel="noopener noreferrer">terms</a>.</p>
+        <p id="link-status" role="status"></p>
+      </form>
+      <div class="import-divider">or import locally</div>
       <label class="file-drop" data-icon="import">Choose a CSV, TSV or JSON file
+        <span class="small">Exportify, Spotify account data or Myster</span>
         <input id="csv-file" type="file" accept=".csv,.tsv,.json,text/csv,application/json,text/tab-separated-values">
       </label>
       <details><summary>Paste rows from a spreadsheet</summary>
@@ -106,15 +115,16 @@
       <p><a href="decks/myster-starter.csv" download>Download starter song list</a></p>
     </div>
     <div id="review" hidden>
+      <p id="provider-summary" hidden></p>
       <label id="playlist-choice">Playlist<select id="list-picker"></select></label>
       <label>Destination<select id="destination"><option value="new">Create a new deck</option><option value="append">Add to current deck</option></select></label>
       <label id="import-name-label">New deck name<input id="import-name" maxlength="80"></label>
       <label class="check"><input type="checkbox" id="skip-duplicates" checked> Skip duplicates</label>
       <label class="check" id="ready-label" hidden><input type="checkbox" id="ready-only"> Import only ready songs</label>
       <div class="review-summary"><p id="review-stats" role="status"></p><button id="jump-to-issue" hidden>Review issues</button></div>
-      <p class="small">Check the years. A reissue date can differ from the original release.</p>
+      <p class="small">Check original years against reissue dates.</p>
       <div id="review-rows"></div>
-      <div class="actions"><button id="import-csv" class="primary">Import songs</button><button id="pick-again">Choose another file</button></div>
+      <div class="actions"><button id="import-csv" class="primary">Import songs</button><button id="pick-again">Change source</button></div>
     </div>
   </dialog>
   <script src="assets/vendor/papaparse.js"></script>

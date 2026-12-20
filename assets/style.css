@@ -264,11 +264,21 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .file-drop .glyph { width: 32px; height: 32px }
 .file-drop input { max-width: 310px; font-size: .83rem; cursor: pointer }
 #playlist { width: min(94%,620px) }
+#load-link { width: 100% }
+#import-title { flex: 1 }
+#link-status:empty { display: none }
+#provider-summary { font-weight: 600; color: var(--ink); margin-top: 0 }
+.import-divider { display: flex; gap: 12px; align-items: center; font-size: .85rem; color: var(--muted); margin: 1.2rem 0 }
+.import-divider::before,.import-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line) }
+.file-drop span { font-weight: 400; color: var(--muted) }
 #playlist details { margin: 18px 0 }
 #playlist textarea { resize: vertical }
 .check { display: flex; align-items: center; gap: 8px }
 .check input { width: 18px; min-height: 18px; accent-color: var(--ink) }
-#review-rows { max-height: 34dvh; overflow: auto; border-block: 1px solid var(--line) }
+#review label { margin-block: 9px }
+.review-summary p { margin-block: .25rem }
+#review .small { margin-block: .45rem }
+#review-rows { max-height: 30dvh; overflow: auto; border-block: 1px solid var(--line) }
 .review-summary { display: flex; gap: 10px; align-items: center; justify-content: space-between }
 .review-summary button { flex: none; font-size: .82rem }
 .review-row { display: grid; grid-template-columns: minmax(0,1fr) 98px; gap: 12px; padding: 10px 2px; align-items: center; font-size: .92rem; overflow-wrap: anywhere }

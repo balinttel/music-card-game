@@ -21,7 +21,7 @@ test('playlist parser handles tabular exports and refuses malformed rows and URL
   assert.equal(conflict.card.year, '');
 });
 
-async function library(t) {
+async function library(t, direct = false) {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
@@ -36,8 +36,8 @@ async function library(t) {
     const type = url.pathname.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
     return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
   });
-  await page.goto(base + 'manage.html');
-  await page.locator('#open-import').click();
+  await page.goto(base + 'manage.html' + (direct ? '?import=spotify' : ''));
+  if (!direct) await page.locator('#open-import').click();
   return page;
 }
 
@@ -99,4 +99,80 @@ test('imports all 150 Exportify records and skips repeats when appending', async
   assert.ok(await page.locator('#import-csv').isEnabled());
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.song-row').count(), 150);
+});
+
+const playlistId = '5hAC4oIL7LG6TVgaUBVpKs';
+const link = 'https://open.spotify.com/playlist/' + playlistId;
+const provider = 'https://api.qrsong.io/spotify/playlists';
+
+test('accepts Spotify playlist links and URIs only, excluding tracks and lookalike domains', async () => {
+  const { spotifyPlaylistId } = await import('../assets/qrsong-playlist.mjs');
+  for (const input of [link, link + '?si=123#foo', 'spotify:playlist:' + playlistId,
+    link.replace('/playlist/', '/intl-hu/playlist/'), link.replace('/playlist/', '/embed/playlist/')]) {
+    assert.equal(spotifyPlaylistId(input), playlistId);
+  }
+  for (const input of [link.replace('open.', 'fake.'), link.replace('open.', 'hello@open.'),
+    link.replace('playlist/', 'track/'), link + 'x', link.replace('https:', 'http:'), 'unrelated']) {
+    assert.equal(spotifyPlaylistId(input), null);
+  }
+});
+
+test('direct link loads all tracks via QRSong, preserves order, and sends no Spotify share tokens', async t => {
+  const page = await library(t, true);
+  const calls = [];
+  const song = { name: 'Song', artist: 'Singer', trueYear: 1981, releaseDate: '2023-01-01', id: known };
+  const tracks = [song, { ...song, id: other }, { name: 'Last', artist: 'Singer', releaseDate: '2021-02-03',
+    spotifyLink: 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT', youtubeId: 'dQw4w9WgXcQ' }];
+  await page.route(provider + '**', route => {
+    const request = route.request();
+    calls.push([request.url(), request.postDataJSON()]);
+    const data = request.url() === provider ? { playlistId, name: 'Public mix', numberOfTracks: 4 } :
+      { tracks, totalTracks: 3, skippedTracks: { total: 1 } };
+    return route.fulfill({ json: { success: true, data } });
+  });
+  await page.locator('#playlist-link').fill(link + '?si=private&pt=secret');
+  await page.locator('#load-link').click();
+  await page.locator('#review').waitFor();
+  assert.deepEqual(calls, [[provider, { cache: 1, slug: 0, playlistId, locale: 'en' }],
+    [provider + '/tracks', { cache: 1, slug: 0, playlistId, allowDuplicates: true }]]);
+  assert.match(await page.locator('#provider-summary').textContent(), /3 of 4 tracks.*Skipped by QRSong: 1/);
+  assert.equal(await page.locator('#review-stats').textContent(), '3 ready · 1 duplicate');
+  assert.equal(await page.locator('#import-name').inputValue(), 'Public mix');
+  assert.equal(await page.evaluate(() => localStorage.getItem('myster.deck.library')), null);
+  await page.locator('#skip-duplicates').check();
+  assert.equal(await page.locator('#import-csv').textContent(), 'Import 2 songs');
+  await page.locator('#skip-duplicates').uncheck();
+  await page.locator('#import-csv').click();
+  const cards = await page.evaluate(() => JSON.parse(localStorage.getItem('myster.deck.library')).decks.at(-1).cards);
+  assert.deepEqual(cards.map(card => card.year), [1981, 1981, 2021]);
+  assert.equal(cards[1].spotifyUrl, 'https://open.spotify.com/track/' + other);
+  assert.ok(cards.every(card => !card.youtubeId && !card.qrPayload));
+  await page.locator('#play-deck').click();
+  await page.getByText('Card 1 of 3').waitFor();
+  assert.equal(await page.locator('#deck-mode').inputValue(), 'qrsong');
+});
+
+test('failed and cancelled QRSong lookups leave the deck untouched and local import available', async t => {
+  const page = await library(t);
+  const field = page.locator('#playlist-link');
+  await field.fill(link);
+  await page.route(provider, route => route.fulfill({ status: 429 }));
+  await page.locator('#load-link').click();
+  await page.locator('#playlist .error').filter({ hasText: 'busy' }).waitFor();
+  await page.unroute(provider);
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  await page.route(provider, async route => {
+    await waiting;
+    await route.fulfill({ json: { success: true, data: { playlistId, name: 'Stale' } } });
+  });
+  await Promise.all([page.waitForRequest(provider), page.locator('#load-link').click()]);
+  await page.keyboard.press('Escape');
+  release();
+  await page.locator('#open-import').click();
+  await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
+  await page.locator('#review').waitFor();
+  assert.equal(await page.locator('#import-name').inputValue(), 'myster-starter');
+  assert.equal(await page.locator('#review-stats').textContent(), '21 ready');
+  assert.equal(await page.evaluate(() => localStorage.getItem('myster.deck.library')), null);
 });

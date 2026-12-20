@@ -1,4 +1,5 @@
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
+import { loadSpotifyPlaylist } from './qrsong-playlist.mjs';
 import { starterSongs } from './starter.mjs';
 import { renderDeckLinks, icon } from './navigation.mjs';
 import { cleanSources, duplicates, parsePlaylists, reviewTracks } from './playlist.mjs';
@@ -205,9 +206,18 @@ element('delete-card').onclick = () => {
 let playlists = [];
 let review = [];
 let readId = 0;
+let pendingLink;
+function cancelRead() {
+  readId++;
+  pendingLink?.abort();
+  pendingLink = undefined;
+  element('load-link').disabled = false;
+  element('link-status').textContent = '';
+}
+
 const append = () => element('destination').value === 'append';
 function pickSource() {
-  readId++;
+  cancelRead();
   element('review').hidden = true;
   element('pick-source').hidden = false;
   element('csv-file').value = '';
@@ -215,11 +225,33 @@ function pickSource() {
   element('playlist').querySelector('.error').textContent = '';
 }
 element('open-import').onclick = () => {
+  element('playlist-link').value = '';
   pickSource();
   show('playlist');
 };
 element('pick-again').onclick = pickSource;
-element('playlist').onclose = () => { readId++; };
+element('playlist').onclose = cancelRead;
+element('playlist-link').oninput = cancelRead;
+element('link-form').onsubmit = async event => {
+  event.preventDefault();
+  cancelRead();
+  const request = readId;
+  const controller = new AbortController();
+  pendingLink = controller;
+  const timer = setTimeout(() => controller.abort(new Error('QRSong timed out. Try again or import a file.')), 45000);
+  element('load-link').disabled = true;
+  element('link-status').textContent = 'Loading tracks from QRSong…';
+  element('playlist').querySelector('.error').textContent = '';
+  try {
+    const list = await loadSpotifyPlaylist(element('playlist-link').value, controller.signal);
+    if (request === readId && element('playlist').open) reviewSource([list]);
+  } catch (error) {
+    if (request === readId && element('playlist').open) report(error);
+  } finally {
+    clearTimeout(timer);
+    if (request === readId) cancelRead();
+  }
+};
 
 function reviewSelection() {
   const valid = review.filter(item => !item.error);
@@ -264,6 +296,8 @@ function showPlaylist() {
   element('ready-only').checked = false;
   const list = playlists[Number(element('list-picker').value)];
   element('import-name').value = list.name.slice(0, 80);
+  element('provider-summary').hidden = !list.summary;
+  element('provider-summary').textContent = list.summary || '';
   const known = [...starterSongs, ...library.decks.flatMap(deck => deck.cards)];
   review = reviewTracks(list.rows, known);
   const lines = review.map((item, i) => {
@@ -305,17 +339,19 @@ function showPlaylist() {
   reviewSelection();
 }
 
-function readSource(text, name) {
-  playlists = parsePlaylists(text, name, Papa);
+function reviewSource(lists) {
+  playlists = lists;
   element('list-picker').replaceChildren(...playlists.map((list, i) => new Option(list.name, i)));
   element('playlist-choice').hidden = playlists.length < 2;
   element('destination').value = 'new';
   element('destination').options[1].textContent = 'Add to ' + activeDeck(library).name;
-  element('skip-duplicates').checked = true;
+  element('skip-duplicates').checked = !lists[0].keepDuplicates;
   element('playlist').querySelector('.error').textContent = '';
   showPlaylist();
   element('review').hidden = false;
   element('pick-source').hidden = true;
+  element('playlist').querySelector('[data-close]').focus({ preventScroll: true });
+  element('playlist').scrollTop = 0;
 }
 
 element('list-picker').onchange = showPlaylist;
@@ -325,17 +361,18 @@ element('skip-duplicates').onchange = reviewSelection;
 element('csv-file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
-  const request = ++readId;
+  cancelRead();
+  const request = readId;
   try {
     if (file.size > 10_000_000) throw new Error('Choose a playlist file smaller than 10 MB.');
     const text = await file.text();
-    if (request === readId) readSource(text, file.name.replace(/\.[^.]+$/, ''));
+    if (request === readId) reviewSource(parsePlaylists(text, file.name.replace(/\.[^.]+$/, ''), Papa));
   } catch (error) { if (request === readId) report(error); }
   event.target.value = '';
 };
 element('read-paste').onclick = () => {
-  readId++;
-  try { readSource(element('paste').value, 'Imported songs'); }
+  cancelRead();
+  try { reviewSource(parsePlaylists(element('paste').value, 'Imported songs', Papa)); }
   catch (error) { report(error); }
 };
 element('import-csv').onclick = () => {
@@ -395,6 +432,7 @@ renderLibrary();
 if (params.has('deck')) switchDeck(params.get('deck'));
 if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
 if (params.has('new')) deckDialog(false);
+else if (params.get('import') === 'spotify' && !params.has('qr')) element('open-import').click();
 const qr = params.get('qr');
 if (qr) {
   const matches = cards.map((card, index) => ({ card, index }))
