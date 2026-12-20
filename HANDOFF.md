@@ -1,5 +1,7 @@
 # Myster beta handoff
 
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` labels the home actions **Scan a card**, **Play a deck** with YouTube, and **Show QR cards**. All 20 local tests passed. On the Xiaomi, check the three choices at the usual display size and confirm that Play a deck opens the YouTube round screen.
+
 ## Public Spotify playlist links
 
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `7822857` supports **Import playlist → Spotify playlist link → Load playlist**. The shortcut is `manage.html?import=spotify`. QRSong receives the playlist ID on submit and may retain or feature the playlist. See the [import guide](README.md#import-a-playlist). Keep direct import Spotify-only. All 20 local tests passed and a real QRSong preview produced 23 cards. The next check is to paste one public user-owned playlist on the Xiaomi, compare the counts and scan one saved card with QRSong on a second device. Pages remains at `5603b5b`.

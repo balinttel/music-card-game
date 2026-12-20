@@ -1,5 +1,7 @@
 # Myster test results
 
+Home actions at `b8023c7` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 20 local tests. The home cards fit at 320, 393, 559, 681, 801, 1024 and 1280 CSS pixels. Chromium touch emulation opened each destination from its icon. All three explanations stayed visible offline. Android hardware remains untested for this change.
+
 ## Direct playlist import at `7822857` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 All 20 local checks passed. Fixtures covered link validation, share parameter removal, omitted songs, duplicate controls, original year selection, rate limiting, cancellation and file fallback. The static preview on port 3000 matched the committed app files. In a separate Chromium test with live QRSong responses, `/library/manage.html?import=spotify` loaded [Guess the year](https://open.spotify.com/playlist/5hAC4oIL7LG6TVgaUBVpKs) with 23 of 23 entries, including 12 duplicate candidates. The saved deck contained 23 QRSong sources and zero YouTube IDs. The first QR decoded to Spotify track `10H17JhicnxEQgCTRaYFCQ`. Android import and actual playback of this deck remain unverified.

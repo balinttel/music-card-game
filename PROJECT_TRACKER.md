@@ -1,5 +1,7 @@
 # Myster beta tracker
 
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` adds matching home icons and always-visible mobile explanations. All 20 local checks passed. Confirm the labels and tap targets on Android.
+
 ## Direct import in review
 
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `7822857` accepts public Spotify playlist links and URIs through QRSong. The preview keeps playlist order and repeats, shows skipped songs and supports year edits before saving. Local tests passed 20/20 and QRSong returned all 23 entries in the live example. Verify a user-owned playlist and QRSong playback on Android next.
