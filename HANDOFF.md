@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Deck library preview
+
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `defc826` adds the side menu, mobile drawer and local playlist import. Pages was verified on `5603b5b`. The preview is separate from Pages. All 17 automated checks passed locally. The next device check is to open Deck library → Import playlist in Android Chrome, choose one real Exportify CSV and confirm the count and years before saving as a new deck. Test Play deck with QRSong set to Spotify on another device. See the [import guide](README.md#import-a-playlist).
+
 [PR #11](https://github.com/balinttel/music-card-game/pull/11) brings the beta to `main`, including the [flip-to-play changes in PR #12](https://github.com/balinttel/music-card-game/pull/12). The live app is published by GitHub Pages from `main`. The 21-song starter deck includes matched Spotify tracks and separate YouTube IDs. The [starter CSV](decks/myster-starter.csv) contains the same cards.
 
 The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the balinttel GitHub connection. The [live Pages countdown](https://balinttel.github.io/music-card-game/countdown-test.html) is the baseline from [PR #1](https://github.com/balinttel/music-card-game/pull/1) at `114defe`. PR #2 was rejected after slow, stuttering resume. Preserve the baseline behavior and the rejected experiment's status. Review the [tracker](PROJECT_TRACKER.md), [decision log](DECISIONS.md), [known issues](BUGS.md) and [test results](TEST_RESULTS.md) before further work.

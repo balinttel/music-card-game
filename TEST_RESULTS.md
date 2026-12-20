@@ -1,5 +1,9 @@
 # Myster test results
 
+## Deck library at `defc826` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+All 17 local Chromium checks passed. Synthetic fixtures covered a 150-track Exportify CSV, a repeat import with all 150 duplicates flagged, Spotify playlist JSON selection, a skipped unsupported row, matching and entering years, QRSong routing, tab-separated data, atomic saves, backup restore and offline navigation via query links. Browser simulations covered camera input and YouTube playback. Checked seven pages at 320, 393, 820 and 1280 px without horizontal page overflow. The temporary server on port 3000 served matching files under `/library/`. The external endpoint requires authentication. Real Android export files, file picker and playback of imported tracks remain unverified.
+
 ## Beta evidence
 
 | Check | Result |

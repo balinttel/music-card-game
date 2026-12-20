@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## In review
+
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `defc826` adds navigation with direct deck shortcuts and a new Deck library. Playlist file import covers Exportify and Myster CSV, tabular paste and Spotify account playlist JSON, with duplicate review and missing-year handling. All 17 local checks passed. Next, verify a real playlist import and QRSong launch on Android. The live beta below remains at `5603b5b`.
+
 [PR #11](https://github.com/balinttel/music-card-game/pull/11) brings the beta to GitHub Pages with [PR #12](https://github.com/balinttel/music-card-game/pull/12) included. Drafts #4 through #10 record the feature checkpoints. The countdown prototype remains available on Pages.
 
 | Feature | Beta capability | Evidence still needed |
