@@ -233,9 +233,13 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.getByText('Card 2 of 21').waitFor();
 
   await page.goto(base + 'youtube.html');
-  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
-  await page.waitForURL(base + 'youtube.html');
-  assert.equal(await page.locator('#next-song').isDisabled(), true);
+  await Promise.all([
+    page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame() }),
+    page.getByLabel('Active deck').selectOption({ label: 'My deck' }),
+  ]);
+  await page.waitForFunction(() => document.getElementById('active-deck')?.value === 'default' &&
+    document.getElementById('next-song')?.disabled);
+  assert.equal(await page.url(), base + 'youtube.html');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
   assert.equal(await page.locator('.sheet svg').count(), 1);
