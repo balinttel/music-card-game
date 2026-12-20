@@ -189,6 +189,20 @@ test('home, QR and playback cards stay square on small and wide screens', async 
         const box = await card.boundingBox();
         assert.ok(Math.abs(box.width - box.height) < 1, name + ' at ' + width);
       }
+      if (name === 'index') {
+        assert.equal(await cards.count(), 3);
+        for (const [href, action, detail] of [
+          ['scan.html', 'Scan a card', 'Open the camera'],
+          ['youtube.html', 'Play a deck', 'With YouTube'],
+          ['deck.html', 'Show QR cards', 'For others to scan'],
+        ]) {
+          const card = page.locator('.choose a[href="' + href + '"]');
+          assert.ok(await card.getByRole('heading', { name: action }).isVisible());
+          assert.ok(await card.getByText(detail, { exact: true }).isVisible());
+          assert.ok(await card.locator('svg[aria-hidden="true"]').isVisible());
+          assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+        }
+      }
       if (name === 'deck') {
         await page.locator('#reveal').click();
         const box = await cards.first().boundingBox();

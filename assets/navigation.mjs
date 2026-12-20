@@ -3,8 +3,9 @@ import { getLibrary } from './cards.mjs';
 const paths = {
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   scan: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m3-3h12',
+  video: 'M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4ZM10 9v6l5-3z',
   play: 'M8 5v14l11-7z',
-  deck: 'M4 5h15v15H4zM7 2h15v15M8 12h7m-3.5-3.5v7',
+  deck: 'M3 6h15v15H3zM7 3h14v14M7 10h1m5 0h1m-7 7h1m5-2v2h1',
   library: 'M4 4v16M9 4v16m5-15 5 15',
   print: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
   menu: 'M3 6h18M3 12h18M3 18h18',
@@ -34,9 +35,9 @@ const header = document.querySelector('.site-header');
 const current = location.pathname.split('/').pop() || 'index.html';
 const pages = [
   ['index.html', 'Home', 'home'],
-  ['scan.html', 'Scan QR', 'scan'],
-  ['youtube.html', 'YouTube', 'play'],
-  ['deck.html', 'QR deck', 'deck'],
+  ['scan.html', 'Scan a card', 'scan'],
+  ['youtube.html', 'Play with YouTube', 'video'],
+  ['deck.html', 'Show QR cards', 'deck'],
   ['manage.html', 'Deck library', 'library'],
   ['print.html', 'Print cards', 'print'],
 ];

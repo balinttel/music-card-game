@@ -33,7 +33,7 @@ function setupDeck() {
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
   element('scan-instructions').textContent = youtube
-    ? 'Open Scan QR on a second device and scan this card, then turn that phone face down.'
+    ? 'On a second device, choose Scan a card. Scan this code, then turn that phone face down.'
     : 'On a second device, select Spotify in QRSong and scan this card.';
   render();
 }

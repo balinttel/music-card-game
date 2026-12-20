@@ -166,12 +166,22 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .record::before { content: 'M'; display: grid; place-items: center; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #f1ccdd; font: bold italic 8cqi Georgia,serif }
 
 .choose { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.25rem; margin-top: 2rem }
-.choose .card { text-decoration: none; color: inherit; align-content: center; gap: 4cqi; font-size: .9rem }
-.choose h2 { font-size: 11cqi; margin: .8rem auto .25rem }
-.choose .record { width: 39cqi }
-.lens, .stack { display: block; width: 34cqi; aspect-ratio: 1; border: 3px solid; border-radius: 18%; margin: 2.5cqi }
-.lens { background: radial-gradient(circle,#392c43 22%, transparent 23% 35%,#392c43 36% 40%,transparent 41%) }
-.stack { transform: rotate(-9deg); background: #f5d2db; box-shadow: 5px 5px #49354e, 9px 9px #f5d2db, 11px 11px #49354e }
+.choose .card { text-decoration: none; color: inherit; align-content: center; grid-template-columns: 100% }
+.choose h2 { font-size: clamp(1rem, 11cqi, 2.1rem); margin: 7cqi 0 2.5cqi }
+.choose span { font-size: clamp(.75rem, 7.5cqi, 1rem); line-height: 1.25; color: #37413e }
+.mode-icon {
+  width: 40cqi;
+  height: 40cqi;
+  fill: #fffaf0;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mode-icon .shadow { fill: var(--ink) }
+.mode-icon .scan-line { stroke: #ff603b; stroke-width: 5 }
+.mode-icon .video-tile { fill: #ff5440 }
+.mode-icon .back-card { fill: #ff875e }
 .scan-page { width: min(100% - 2rem, 27rem) }
 .scan-page h1 { margin-bottom: 1rem }
 #scan-view { background: #2e2435; border-radius: 6%; color: white }
@@ -300,8 +310,8 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 @media (max-width: 680px) {
   .choose { max-width: 23rem; margin-inline: auto; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 18px }
   .choose a:first-child { grid-column: 1 / -1 }
-  .choose a:not(:first-child) span:last-child { display: none }
-  .choose a:not(:first-child) h2 { font-size: 13cqi; margin-top: .45rem }
+  .choose a:not(:first-child) h2 { font-size: max(.875rem, 12cqi) }
+  .choose a:not(:first-child) span { font-size: max(.75rem, 8.6cqi) }
   .play-deck { width: min(100% - 2rem,26rem); grid-template-columns: 1fr; gap: 1rem }
   .play-deck .card { grid-row: 1 }
   .play-deck h1 { font-size: 1.6rem }
