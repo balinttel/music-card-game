@@ -33,8 +33,8 @@ function setupDeck() {
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
   element('scan-instructions').textContent = youtube
-    ? 'Open Scan QR on a second device and scan this card to start the countdown.'
-    : 'Open QRSong on a second device and scan this card.';
+    ? 'Open Scan QR on a second device and scan this card, then turn that phone face down.'
+    : 'On a second device, select Spotify in QRSong and scan this card.';
   render();
 }
 
@@ -47,7 +47,7 @@ function render() {
   element('empty').hidden = Boolean(card);
   element('empty').textContent = cards.length ? 'Deck complete.' : mode.value === 'youtube'
     ? 'Add a card with a YouTube video ID.'
-    : 'Add a card with a QR payload or Spotify track link.';
+    : 'Add a Spotify track link or a supported QRSong card code.';
   element('next').disabled = !card;
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;
@@ -81,9 +81,11 @@ element('shuffle').addEventListener('click', () => {
   round = newRound(shuffled(initialOrder));
   render();
 });
+const modeFromLink = new URL(location.href).searchParams.get('mode');
 try {
   if (localStorage.getItem('myster.qr.mode') === 'qrsong') mode.value = 'qrsong';
 } catch {}
+if (modeFromLink === 'qrsong' || modeFromLink === 'youtube') mode.value = modeFromLink;
 mode.addEventListener('change', () => {
   try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
   setupDeck();

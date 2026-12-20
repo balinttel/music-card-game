@@ -9,14 +9,23 @@
 | PR #9 first phone trial | The owner reported quicker first play and similarly long resume. No new numeric result was supplied. |
 | Standard beta comparison on Android | The later trace measured 3,467 ms from the first face-down gate to PLAYING and 1,390 ms on resume. No early preparation events were recorded. |
 | Early preparation on Android | In the beta preview with `?prepare=1`, first play reached PLAYING in 1,182 ms. Two resumes reached PLAYING in 772 ms and 742 ms. The empty player was ready 1,099 ms and about 702 ms before the resume gates. Pickup stop was logged within 1 ms on all three pickups. |
+| Follow-up Android preload trace on the countdown beta | First play took 2,662 ms after the gate. Resumes took 885 ms and 819 ms. The shorter pickup-to-flip interval was 766 ms, with the empty player ready 35 ms before the gate. Both resumes used preparation. |
 | Beta Chromium suite | 12 of 12 passed locally for the app at `5f35c94`. All seven beta routes loaded in Chromium at 393 px without page errors or horizontal overflow. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
 | Beta catalog | 21 YouTube links with song metadata. Live embedding and playback need verification. Cloud's network proxy denied the YouTube probe. |
-| Beta scan and QRSong | Browser fixtures verify QR decoding and routing. A successful second-device QRSong scan that plays the expected song remains unconfirmed. |
+| Beta scan and QRSong | Browser fixtures verify QR decoding and routing. The owner confirmed that the QRSong playback test worked. Check the direct Spotify sample and lock screen separately. |
 | Beta print and PWA | Headless Chromium verifies mirrored card order and cached navigation. Printer alignment, Android PWA install and actual camera permission remain pending. |
 
 YouTube's PLAYING event and the speaker's first audible sound can occur at different times. The recorded trace excludes the three-second countdown. See [playback diagnosis](PLAYBACK_DIAGNOSIS.md) for controlled delay tests and [handoff](HANDOFF.md) for the next physical checks.
 
 In the prepared run, the second resume spent 3 ms from the gate to the play request and 739 ms from the request to PLAYING. The two tested pauses lasted about 1.8 and 1.5 seconds. This trace does not verify sound onset, bookmark accuracy, lock recovery or the fallback on a faster flip.
+
+## Flip-to-play follow-up
+
+The flip-to-play preview at `b8e281e` removes the three-second timer. All 12 browser regressions passed locally and in CI. Those checks used simulated orientation and a mock YouTube API.
+
+The owner’s first phone trace on that preview showed the manual round armed 7 ms after the start request. The player was ready 1,097 ms before the first face-down gate. Myster requested playback 6 ms after the gate, and YouTube reported PLAYING 1,443 ms later, for 1,449 ms total from the gate. Pickup and player stop shared the same logged millisecond. The replacement player was ready about 720 ms after pickup. This trace ends before a second flip, so it does not measure resume or audible onset.
+
+The browser decoded the first QRSong test card as `https://api.qrsong.io/qr2/19005/1771`. That URL responded with QRSong's onboarding page in a normal browser. The owner confirmed the QRSong test worked and requested Spotify for background playback. QRSong mode filters direct YouTube and unsupported QR links in the virtual deck and print preview.
 
 ## Physical device reports
 

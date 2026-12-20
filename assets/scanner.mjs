@@ -15,11 +15,11 @@ function readImage(source, width, height) {
 }
 
 const linkCard = document.getElementById('link-card');
-const prepare = new URL(location.href).searchParams.get('prepare') === '1';
+const prepare = new URL(location.href).searchParams.get('prepare') !== '0';
 
-if (prepare) {
+if (!prepare) {
   for (const link of document.querySelectorAll('a[href="scan.html"], a[href="scan-image.html"]')) {
-    link.href += '?prepare=1';
+    link.href += '?prepare=0';
   }
 }
 
@@ -44,8 +44,8 @@ function applyScan(payload, result = resolveScan(payload, getCards())) {
   status.textContent = 'Code read. Opening YouTube mode…';
   const destination = new URL('youtube.html', location.href);
   destination.searchParams.set('video', result.videoId);
-  destination.searchParams.set('countdown', '1');
-  if (prepare) destination.searchParams.set('prepare', '1');
+  destination.searchParams.set('arm', '1');
+  if (!prepare) destination.searchParams.set('prepare', '0');
   const key = prepare ? 'myster.early.bookmark.' : 'myster.youtube.bookmark.';
   try { sessionStorage.removeItem(key + result.videoId); } catch {}
   location.assign(destination);

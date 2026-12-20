@@ -55,10 +55,10 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await upload('https://api.qrsong.io/qr2/19005/1771');
   await page.waitForURL('**/youtube.html?video=QH2-TGUlwu4');
   await page.getByRole('button', { name: 'Cancel' }).waitFor();
-  await page.locator('#count').waitFor();
-  assert.equal(await page.locator('#screen iframe').count(), 0);
   await page.getByRole('heading', { name: 'Waiting for the flip' }).waitFor();
-  assert.equal(await page.locator('#screen iframe').count(), 0);
+  const empty = new URL(await page.locator('#screen iframe').getAttribute('src'));
+  assert.equal(empty.pathname, '/embed/');
+  assert.equal(await page.locator('#count').count(), 0);
   await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
   await page.locator('iframe[src*="/embed/QH2-TGUlwu4"]').waitFor();
 
@@ -107,7 +107,7 @@ test('image and camera scans route to the selected video while unmapped codes ge
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');
   await page.getByRole('button', { name: 'Cancel' }).waitFor();
   await page.reload();
-  await page.getByRole('button', { name: 'Play in 3 seconds' }).waitFor();
+  await page.getByRole('button', { name: 'Start round' }).waitFor();
 });
 
 test('opening image upload stops the camera and leaves a picker', async t => {

@@ -1,7 +1,7 @@
 # Working on Myster
 
 - Verify the actual branch, commit, PR, and deployed revision before editing or linking a build. Read [HANDOFF.md](HANDOFF.md) and the linked project records.
-- Keep the working countdown behavior intact. The user starts the countdown manually. Sound requires both a completed countdown and a face-down phone. Picking up the phone stops playback. Returning it face down resumes from the saved position.
+- Keep the working countdown prototype intact. In the beta, Start round or a recognized QR scan arms playback immediately. Sound requires a face-down phone. Picking up the phone stops playback. Returning it face down resumes from the saved position.
 - Isolate playback experiments on branches. Preserve both the YouTube and QRSong development paths. Merge only with explicit authorization.
 - Report simulated checks and physical-device observations separately. Log the exact revision or preview for each result when available. Keep failed approaches and regressions in [BUGS.md](BUGS.md).
 - For each updated app build, give a clickable HTTPS phone-test URL and links to the updated files. Label live Pages, temporary previews, and PR branches accurately. Verify what the test URL serves. Confirm a preview is accessible before relying on it.

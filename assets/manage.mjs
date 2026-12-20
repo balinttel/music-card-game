@@ -1,4 +1,4 @@
-import { activeDeck, cardFields, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
+import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
 import { starterSongs } from './starter.mjs';
 
 const element = id => document.getElementById(id);
@@ -20,7 +20,7 @@ function renderCards() {
   const shown = entries.filter(({ card, index }) => {
     if (index === selected) return true;
     const matchesText = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
-    const hasQr = Boolean(card.qrPayload || card.spotifyUrl);
+    const hasQr = Boolean(cardPayload(card, 'qrsong'));
     const matchesSource = {
       '': true, youtube: Boolean(card.youtubeId), qr: hasQr,
       'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr
