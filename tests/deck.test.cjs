@@ -20,6 +20,21 @@ test('QRSong uses Spotify tracks or supported provider card codes', async () => 
   assert.equal(cardPayload({ youtubeId: 'dQw4w9WgXcQ' }, 'youtube'), youtube);
 });
 
+test('the starter CSV matches the in-app deck and includes both playback sources', async () => {
+  const { readFile } = require('node:fs/promises');
+  const { normalizeCard, cardPayload } = await import('../assets/cards.mjs');
+  const { starterSongs } = await import('../assets/starter.mjs');
+  const { parse } = require('../assets/vendor/papaparse.js');
+  const csv = await readFile(path.join(__dirname, '../decks/myster-starter.csv'), 'utf8');
+  const parsed = parse(csv, { header: true, skipEmptyLines: true });
+  assert.deepEqual(parsed.errors, []);
+  const cards = parsed.data.map(normalizeCard);
+  assert.deepEqual(cards, starterSongs.map(normalizeCard));
+  assert.equal(cards.length, 21);
+  assert.equal(new Set(cards.map(card => card.spotifyUrl)).size, cards.length);
+  assert.ok(cards.every(card => cardPayload(card, 'qrsong') === card.spotifyUrl && card.youtubeId));
+});
+
 test('QR deck conceals answers, remembers progress and can restart', async t => {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });

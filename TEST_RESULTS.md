@@ -11,7 +11,7 @@
 | Early preparation on Android | In the beta preview with `?prepare=1`, first play reached PLAYING in 1,182 ms. Two resumes reached PLAYING in 772 ms and 742 ms. The empty player was ready 1,099 ms and about 702 ms before the resume gates. Pickup stop was logged within 1 ms on all three pickups. |
 | Follow-up Android preload trace on the countdown beta | First play took 2,662 ms after the gate. Resumes took 885 ms and 819 ms. The shorter pickup-to-flip interval was 766 ms, with the empty player ready 35 ms before the gate. Both resumes used preparation. |
 | Beta Chromium suite | 12 of 12 passed locally for the app at `5f35c94`. All seven beta routes loaded in Chromium at 393 px without page errors or horizontal overflow. Coverage includes legacy deck migration, named decks, backup round-trip, selected printing, exact QR linking and the standard and early playback paths. Camera and playback use simulated inputs. |
-| Beta catalog | 21 YouTube links with song metadata. Live embedding and playback need verification. Cloud's network proxy denied the YouTube probe. |
+| Beta catalog | 21 Spotify catalog tracks matched by song and artist, with corresponding YouTube IDs. Spotify returned playable catalog results. Per-track Android scanning, Spotify playback and YouTube embedding still need spot checks. |
 | Beta scan and QRSong | Browser fixtures verify QR decoding and routing. The owner confirmed that the QRSong playback test worked. Check the direct Spotify sample and lock screen separately. |
 | Beta print and PWA | Headless Chromium verifies mirrored card order and cached navigation. Printer alignment, Android PWA install and actual camera permission remain pending. |
 

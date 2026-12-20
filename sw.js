@@ -1,5 +1,5 @@
-const cacheName = 'myster-shell-v12';
-const shell = ['./', './deck.html', './manifest.webmanifest', './assets/icon-192.png',
+const cacheName = 'myster-shell-v13';
+const shell = ['./', './deck.html', './decks/myster-starter.csv', './manifest.webmanifest', './assets/icon-192.png',
   './assets/icon-512.png', './assets/style.css', './assets/register.mjs',
   './youtube.html', './assets/youtube.mjs', './assets/youtube.css', './manage.html', './print.html', './assets/print.mjs', './assets/manage.mjs', './scan.html', './scan-image.html', './assets/scanner.mjs', './assets/scan-target.mjs', './assets/vendor/jsqr.min.js', './assets/vendor/papaparse.js', './assets/cards.mjs', './assets/starter.mjs', './assets/qr-deck.mjs', './assets/vendor/qrcode.mjs'];
 const urls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
