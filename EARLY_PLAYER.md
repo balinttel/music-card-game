@@ -1,4 +1,8 @@
-# Early player experiment
+# Early player preparation
+
+The flip-to-play beta prepares the empty player when a round is armed or after pickup. Playback can start as soon as the phone is detected face down. Use `?prepare=0` for the cold-start comparison. The original countdown prototype keeps its timer.
+
+## Historical countdown experiment
 
 Based on PR #8 at 43c28af. Add `?prepare=1` to youtube.html or scan.html to enable this experiment. The camera scanner carries that flag into the player. Ordinary visits keep the control behavior. The experiment has a separate session bookmark.
 

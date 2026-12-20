@@ -16,7 +16,7 @@ test('separate sensor, API, player readiness and buffering delays', async t => {
       return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
     });
     await page.route('https://www.youtube.com/**', route => route.fulfill({ body: '' }));
-    await page.goto('https://myster.test/youtube.html?video=dQw4w9WgXcQ&countdown=1');
+    await page.goto('https://myster.test/youtube.html?video=dQw4w9WgXcQ&arm=1&prepare=0');
     await page.evaluate(phase => {
       window.installPlayer = () => {
         window.YT = {

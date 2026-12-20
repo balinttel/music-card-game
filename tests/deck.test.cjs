@@ -20,7 +20,24 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
   await page.locator('#qr svg').waitFor();
   assert.equal(await page.locator('#song').textContent(), '');
   await page.getByText('Card 1 of 3').waitFor();
-  await page.getByLabel('Playback mode').selectOption('qrsong');
+  await page.goto(url + '?mode=qrsong');
+  await page.locator('#qr svg').waitFor();
+  assert.equal(await page.getByLabel('Playback mode').inputValue(), 'qrsong');
+  await page.addScriptTag({ path: path.join(__dirname, '../assets/vendor/jsqr.min.js') });
+  const decoded = await page.locator('#qr svg').evaluate(async svg => {
+    const image = new Image();
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 480;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, 480, 480);
+    context.drawImage(image, 0, 0, 480, 480);
+    const pixels = context.getImageData(0, 0, 480, 480);
+    return window.jsQR(pixels.data, 480, 480)?.data;
+  });
+  assert.equal(decoded, 'https://api.qrsong.io/qr2/19005/1771');
   await page.getByRole('button', { name: 'Reveal' }).click();
   assert.equal(await page.locator('#song').textContent(), 'Let It Be');
   await page.reload();

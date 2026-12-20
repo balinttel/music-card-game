@@ -3,7 +3,7 @@ import { activeDeck, setupDeckPicker } from './cards.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
-const earlyPlayer = pageUrl.searchParams.get('prepare') === '1';
+const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const deck = activeDeck();
@@ -63,11 +63,10 @@ nextSong.addEventListener('click', () => {
   currentSong = (currentSong + 1) % songs.length;
   hideAnswer();
   answerButton.disabled = true;
-  message('Ready to play?', 'Start the countdown, then turn your phone face down.');
+  message('Ready to play?', 'Start the round, then turn your phone face down.');
 });
 
 const cover = document.querySelector('#cover');
-const count = document.querySelector('#count');
 const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
@@ -87,12 +86,10 @@ function finish(heading, description) {
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
-  clearInterval(previous.countdown);
   removeVideo(previous);
   try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
-  count.hidden = true;
   message(heading, description);
-  action.textContent = 'Play in 3 seconds';
+  action.textContent = 'Start round';
 }
 
 function removeVideo(test) {
@@ -107,7 +104,6 @@ function removeVideo(test) {
     player?.destroy();
   } finally {
     screenArea.replaceChildren();
-    cover.querySelector('.record').append(count);
     cover.hidden = false;
   }
 }
@@ -154,7 +150,7 @@ function connect(test) {
           logEvent('Empty player ready');
           return;
         }
-        if (!test.faceDown || test.seconds !== 0 || document.hidden) return;
+        if (!test.faceDown || !test.armed || document.hidden) return;
         if (!inView(test.frame)) return manualPlay(test);
         logEvent('Player ready and visible');
         test.playAt = performance.now();
@@ -198,7 +194,7 @@ function connect(test) {
         } else if (data === YT.PlayerState.PAUSED && test.started) {
           message('Paused', 'Tap Play in the video to resume.');
         } else if (data === YT.PlayerState.ENDED) {
-          finish('Song finished', 'You can run the countdown again.');
+          finish('Song finished', 'Start another round or choose the next song.');
         }
       },
       onError({data}) {
@@ -241,7 +237,6 @@ function createFrame(test, preparing) {
 function preparePlayer(test) {
   if (!earlyPlayer || document.hidden) return;
   cover.hidden = true;
-  document.querySelector('.status').prepend(count);
   logEvent('Preparing empty player');
   createFrame(test, true);
   connect(test);
@@ -253,7 +248,6 @@ function openVideo(test) {
     removeVideo(test);
   }
   cover.hidden = true;
-  count.hidden = true;
   action.textContent = 'Stop';
   message('Opening YouTube…', 'The music may take a moment to load.');
   if (!test.frame) createFrame(test, false);
@@ -262,7 +256,7 @@ function openVideo(test) {
   test.timeout = setTimeout(() => manualPlay(test), 12000);
   if (!test.preparing) return connect(test);
 
-  // No video is selected until both conditions hold. Keep the official player visible.
+  // Keep the prepared player empty until the face-down gate opens.
   if (!inView(frame) || typeof test.player?.loadVideoById !== 'function') {
     logEvent('Prepared player unavailable, using standard startup');
     removeVideo(test);
@@ -276,10 +270,10 @@ function openVideo(test) {
 }
 
 function openIfReady(test) {
-  if (round !== test || test.seconds !== 0 || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
+  if (round !== test || !test.armed || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
   test.resuming = !!test.hasPlayed || test.position > 0;
   test.gateAt = performance.now();
-  logEvent('Countdown complete and face down');
+  logEvent('Face-down playback gate opened');
   openVideo(test);
 }
 
@@ -306,8 +300,8 @@ async function start() {
   hideAnswer();
   answerButton.disabled = true;
   nextSong.disabled = true;
-  logEvent('Countdown requested');
-  const test = {id: song.youtubeId, seconds: 3, faceDown: false, position: 0};
+  logEvent('Round requested');
+  const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
   round = test;
   deckPicker.disabled = true;
   action.textContent = 'Cancel';
@@ -322,26 +316,12 @@ async function start() {
     return;
   }
   if (round !== test) return;
-  message('Flip your phone', 'Keep this page open and the screen awake.');
-  count.textContent = test.seconds;
-  count.hidden = false;
+  test.armed = true;
+  logEvent('Round armed');
+  message('Waiting for the flip', 'Turn your phone face down to start playback.');
   document.getElementById('timing').textContent = '';
   preparePlayer(test);
-  test.countdown = setInterval(() => {
-    if (round !== test) return;
-    test.seconds -= 1;
-    if (test.seconds > 0) {
-      count.textContent = test.seconds;
-      return;
-    }
-    clearInterval(test.countdown);
-    logEvent('Countdown zero');
-    if (!test.faceDown) {
-      count.textContent = '0';
-      message('Waiting for the flip', 'Turn your phone face down to start playback.');
-    }
-    openIfReady(test);
-  }, 1000);
+  openIfReady(test);
 }
 
 function suspendPlayback() {
@@ -353,7 +333,7 @@ function suspendPlayback() {
 
 action.addEventListener('click', () => {
   if (!round) start();
-  else finish(round.seconds === 0 ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+  else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspendPlayback();
@@ -367,7 +347,7 @@ try {
     currentSong = index;
     deckPicker.disabled = true;
     nextSong.disabled = true;
-    round = {id: saved.id, seconds: 0, faceDown: false, position: saved.position};
+    round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
     action.textContent = 'End round';
     message('Paused', 'Turn your phone face down to continue.');
   }
@@ -385,12 +365,11 @@ const api = document.createElement('script');
 api.src = 'https://www.youtube.com/iframe_api';
 document.head.append(api);
 
-if (earlyPlayer) {
-  document.getElementById('experiment').hidden = false;
-  document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=1';
-}
+if (!earlyPlayer) document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=0';
 
-if (scannedId && pageUrl.searchParams.get('countdown') === '1') {
+const armFromScan = ['arm', 'countdown'].some(key => pageUrl.searchParams.get(key) === '1');
+if (scannedId && armFromScan) {
+  pageUrl.searchParams.delete('arm');
   // The scan starts one round. Reloads keep the selected video and bookmark.
   pageUrl.searchParams.delete('countdown');
   history.replaceState(history.state, '', pageUrl);

@@ -33,7 +33,7 @@ function setupDeck() {
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
   element('scan-instructions').textContent = youtube
-    ? 'Open Scan QR on a second device and scan this card to start the countdown.'
+    ? 'Open Scan QR on a second device and scan this card, then turn that phone face down.'
     : 'Open QRSong on a second device and scan this card.';
   render();
 }
@@ -81,9 +81,11 @@ element('shuffle').addEventListener('click', () => {
   round = newRound(shuffled(initialOrder));
   render();
 });
+const modeFromLink = new URL(location.href).searchParams.get('mode');
 try {
   if (localStorage.getItem('myster.qr.mode') === 'qrsong') mode.value = 'qrsong';
 } catch {}
+if (modeFromLink === 'qrsong' || modeFromLink === 'youtube') mode.value = modeFromLink;
 mode.addEventListener('change', () => {
   try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
   setupDeck();

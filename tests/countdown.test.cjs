@@ -31,13 +31,14 @@ function fakeYouTube() {
 }
 
 for (const filename of ['countdown-test.html', 'youtube.html']) {
-  test(filename + ' manual countdown, pickup, screen lock and resume', async t => {
+  const prototype = filename === 'countdown-test.html';
+  test(filename + ' face-down gate, pickup, screen lock and resume', async t => {
     const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
     const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 393, height: 851 }, isMobile: true });
     page.setDefaultTimeout(6000);
-    const url = 'https://myster.test/' + filename;
+    const url = 'https://myster.test/' + filename + (prototype ? '' : '?prepare=0');
     const embeds = [];
     await page.route('**/*', route => {
       const request = route.request().url();
@@ -65,18 +66,22 @@ for (const filename of ['countdown-test.html', 'youtube.html']) {
     const count = page.locator('#count');
 
     await tilt(0);
-    await page.getByRole('button', { name: 'Play in 3 seconds' }).click();
+    await page.getByRole('button', { name: prototype ? 'Play in 3 seconds' : 'Start round' }).click();
     await tilt(0);
-    for (const digit of ['3', '2', '1', '0']) {
-      await count.getByText(digit, { exact: true }).waitFor();
+    if (prototype) {
+      for (const digit of ['3', '2', '1', '0']) {
+        await count.getByText(digit, { exact: true }).waitFor();
+      }
+      t.diagnostic('Prototype countdown ran face up from 3 to 0');
+    } else {
+      assert.equal(await count.count(), 0);
     }
-    t.diagnostic('Manual countdown ran face up from 3 to 0');
     await heading('Waiting for the flip');
     await tilt(0);
     assert.equal(await frames.count(), 0);
     assert.equal(await page.evaluate(() => players.length), 0);
     assert.equal(embeds.length, 0);
-    t.diagnostic('No embed or playback at zero');
+    t.diagnostic('No video selected while face up');
 
     await tilt(179);
     await heading('Playing');

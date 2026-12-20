@@ -5,10 +5,10 @@
 | Static HTTPS GitHub Pages deployment from main | Fits the personal project and supports secure browser APIs such as camera access. The Pages settings previously showed main and the repository root. |
 | Share deck data across both modes | One card can hold title, artist, editable original year, Spotify URL or QR payload, optional YouTube ID and edition. |
 | Build the QRSong deck first | The owner already observed smooth Spotify playback through QRSong. A separate display leaves the scanning and playback on the Xiaomi. |
-| Preserve the manual three-second countdown and motion gate | Reaching zero face up must stay silent. Pickup must stop sound and the next face-down placement should resume from the bookmark. |
+| Start beta playback on the detected face-down flip | The owner removed the beta countdown after testing early preparation. Manual Start round or a recognized QR arms playback. Face-up silence, pickup stop and bookmark resume still apply. The Pages prototype keeps its countdown. |
 | Use the official YouTube embed for full-song playback | The owner wants full songs and compliant playback. Preserve attribution and player visibility. The owner observed ad-free playback after switching to their Premium account with third-party cookies enabled. Ad behavior can vary by session or origin. |
 | Keep decks local and portable | Named decks share one active selection per browser. The legacy deck loads as My deck. JSON preserves the library and CSV moves an individual deck. Backup restore adds copies. |
-| Keep early preparation optional | The beta phone trace shows faster first play and resume with preparation. Keep the opt-in while checking immediate pickup and flip, lock recovery and actual sound onset. |
+| Prepare the empty player by default in the flip-to-play beta | The phone traces showed reduced setup time. Use `?prepare=0` to compare the cold path. The song is requested only after the face-down gate. |
 | Link unfamiliar HTTPS codes by exact payload | Users can add a verified video to a card or import a mapping. Guessing an edition or song from an opaque QR ID risks playing the wrong track. |
 | Design original cards | English UI, smooth pastel gradients with two or three related shades, minimal styling, and a subtle retro influence. Verify physical dimensions before matching other decks for duplex printing. |
 
