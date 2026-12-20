@@ -206,7 +206,7 @@ function connect(test) {
         }
         logEvent('YouTube error ' + data);
         const description = data === 100 ? 'This video was removed or made private. Try another song.' :
-          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Manage deck.' :
+          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Deck library.' :
           'YouTube could not play this song. Try again or choose another song.';
         finish('Song unavailable', description);
       }

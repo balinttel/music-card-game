@@ -101,7 +101,7 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await page.addInitScript(data => { window.unknownCode = data; }, await qrImage('https://example.com/unknown'));
   await page.goto(base + '/scan.html');
   await page.getByText(/Code read/).waitFor();
-  assert.equal(await page.getByRole('button').count(), 0);
+  assert.equal(await page.locator('.scanner button').count(), 0);
   await page.evaluate(() => { window.showValidCode = true; });
   await page.waitForURL('**/youtube.html?video=dQw4w9WgXcQ');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');

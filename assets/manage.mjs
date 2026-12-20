@@ -1,180 +1,356 @@
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
 import { starterSongs } from './starter.mjs';
+import { renderDeckLinks, icon } from './navigation.mjs';
+import { cleanSources, duplicates, parsePlaylists, reviewTracks } from './playlist.mjs';
 
 const element = id => document.getElementById(id);
 const form = element('card-form');
-const select = element('cards');
-const status = element('editor-status');
 const deckPicker = element('active-deck');
-const deckName = element('deck-name');
 const libraryStatus = element('library-status');
+const params = new URLSearchParams(location.search);
 let library = getLibrary();
 let cards = activeDeck(library).cards;
-let selected = cards.length ? 0 : -1;
+let selected = -1;
+
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function report(error) {
+  const dialog = document.querySelector('dialog[open]');
+  if (!dialog) {
+    libraryStatus.textContent = error.message;
+    return;
+  }
+  const message = dialog.querySelector('.error');
+  message.textContent = error.message;
+  message.scrollIntoView({ block: 'nearest' });
+}
+
+function show(id) {
+  document.querySelector('dialog[open]')?.close();
+  const dialog = element(id);
+  dialog.querySelector('.error').textContent = '';
+  dialog.showModal();
+}
+for (const dialog of document.querySelectorAll('dialog:not(.drawer)')) {
+  const error = node('p', 'error');
+  error.setAttribute('role', 'alert');
+  dialog.append(error);
+  dialog.querySelector('[data-close]').onclick = () => dialog.close();
+}
+
+function songRow(card, index) {
+  const button = node('button', 'track-grid song-row');
+  const info = node('span', 'song-info');
+  const artwork = node('span', 'mini art-' + (index % 5));
+  const text = node('span', 'song-text');
+  text.append(node('strong', '', card.title), node('small', '', card.artist));
+  info.append(artwork, text);
+  const sources = node('span', 'sources');
+  if (cardPayload(card, 'qrsong')) sources.append(node('span', 'source qr-source', 'QRSong'));
+  if (card.youtubeId) sources.append(node('span', 'source yt-source', 'YouTube'));
+  if (!sources.children.length) sources.append(node('span', 'source', 'Unlinked'));
+  button.append(node('span', 'number', index + 1), info, node('span', 'year', card.year), sources, icon('edit'));
+  button.onclick = () => edit(index);
+  return button;
+}
 
 function renderCards() {
   const keyword = element('card-search').value.trim().toLocaleLowerCase();
   const filter = element('card-filter').value;
   const sort = element('card-sort').value;
   const entries = cards.map((card, index) => ({ card, index }));
-  const shown = entries.filter(({ card, index }) => {
-    if (index === selected) return true;
+  const shown = entries.filter(({ card }) => {
     const matchesText = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
     const hasQr = Boolean(cardPayload(card, 'qrsong'));
     const matchesSource = {
       '': true, youtube: Boolean(card.youtubeId), qr: hasQr,
-      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr
+      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr,
     }[filter];
     return matchesText && matchesSource;
   });
   if (sort) shown.sort((a, b) => sort === 'year' ? a.card.year - b.card.year :
     a.card[sort].localeCompare(b.card[sort]));
-  select.replaceChildren(new Option('New card', -1), ...shown.map(({ card, index }) =>
-    new Option(card.title + ' — ' + card.artist, index)));
-  select.value = String(selected);
-}
-
-function render() {
-  renderCards();
-  element('editor-title').textContent = selected === -1 ? 'New card' : 'Edit card';
-  element('delete-card').disabled = selected === -1;
-  for (const field of cardFields) form.elements.namedItem(field).value = cards[selected]?.[field] ?? '';
-}
-
-function commit(next) {
-  if (JSON.stringify(getLibrary()) !== JSON.stringify(library)) {
-    throw new Error('The deck library changed in another tab. Reload this page before saving.');
-  }
-  saveLibrary(next);
-  library = getLibrary();
-  cards = activeDeck(library).cards;
+  element('cards').replaceChildren(...shown.map(({ card, index }) => songRow(card, index)));
+  element('track-count').textContent = shown.length;
+  element('no-songs').hidden = shown.length > 0;
+  element('no-songs').textContent = cards.length ? 'No matching songs. Try another search or source.' : 'Import a playlist or add your first song.';
 }
 
 function renderLibrary() {
   deckPicker.replaceChildren(...library.decks.map(deck => new Option(deck.name, deck.id)));
   deckPicker.value = library.active;
-  deckName.value = activeDeck(library).name;
+  element('deck-title').textContent = activeDeck(library).name;
+  const years = cards.map(card => card.year);
+  const range = years.length ? [...new Set([Math.min(...years), Math.max(...years)])].join('–') : '';
+  const qr = cards.filter(card => cardPayload(card, 'qrsong')).length;
+  const yt = cards.filter(card => card.youtubeId).length;
+  element('deck-stats').textContent = [range, qr + ' QRSong', yt + ' YouTube'].filter(Boolean).join('  ·  ');
+  element('play-deck').hidden = !qr && !yt;
+  element('play-deck').href = qr ? 'deck.html?mode=qrsong' : 'youtube.html';
   element('delete-deck').disabled = library.decks.length < 2;
+  renderDeckLinks(library);
+  renderCards();
 }
 
-function update(next, index, message) {
+function commit(next, message) {
+  if (JSON.stringify(getLibrary()) !== JSON.stringify(library)) {
+    throw new Error('The deck library changed in another tab. Reload this page before saving.');
+  }
+  saveLibrary(next);
+  const switched = next.active !== library.active;
+  library = getLibrary();
+  cards = activeDeck(library).cards;
+  document.querySelector('dialog[open]')?.close();
+  if (switched) {
+    element('card-search').value = '';
+    element('card-filter').value = '';
+    element('card-sort').value = '';
+  }
+  renderLibrary();
+  libraryStatus.textContent = message;
+}
+
+function update(next, message) {
   const decks = library.decks.map(deck => deck.id === library.active ? { ...deck, cards: next } : deck);
-  commit({ ...library, decks });
-  selected = index;
-  render();
-  status.textContent = message;
+  commit({ ...library, decks }, message);
 }
 
-function changeLibrary(next, message) {
-  try {
-    commit(next);
-    selected = cards.length ? 0 : -1;
-    renderLibrary();
-    render();
-    status.textContent = '';
-    libraryStatus.textContent = message;
-  } catch (error) {
+function addDeck(name, songs = [], message = 'Deck added.') {
+  const deck = { name, cards: songs, id: crypto.randomUUID() };
+  commit({ active: deck.id, decks: [...library.decks, deck] }, message);
+}
+
+function switchDeck(id) {
+  if (!library.decks.some(deck => deck.id === id)) return;
+  try { commit({ ...library, active: id }, ''); }
+  catch (error) {
     deckPicker.value = library.active;
-    libraryStatus.textContent = error.message;
+    report(error);
   }
 }
 
-function addDeck(name, cards = []) {
-  const deck = { name, cards, id: crypto.randomUUID() };
-  changeLibrary({ active: deck.id, decks: [...library.decks, deck] }, 'Deck added.');
+function deckDialog(rename) {
+  element('deck-dialog-title').textContent = rename ? 'Rename deck' : 'New deck';
+  element('save-deck').textContent = rename ? 'Rename' : 'Create';
+  element('deck-name').value = rename ? activeDeck(library).name : '';
+  element('deck-form').onsubmit = event => {
+    event.preventDefault();
+    const name = element('deck-name').value.trim();
+    try {
+      if (!name) throw new Error('Enter a deck name.');
+      if (!rename) return addDeck(name);
+      const decks = library.decks.map(deck => deck.id === library.active ? { ...deck, name } : deck);
+      commit({ ...library, decks }, 'Deck renamed.');
+    } catch (error) { report(error); }
+  };
+  show('deck-dialog');
 }
 
-deckPicker.addEventListener('change', () => changeLibrary({ ...library, active: deckPicker.value }, 'Deck selected.'));
-element('create-deck').addEventListener('click', () => addDeck(deckName.value));
-element('duplicate-deck').addEventListener('click', () => addDeck(activeDeck(library).name.slice(0, 75) + ' copy', cards));
-element('starter-deck').addEventListener('click', () => addDeck('Myster starter songs', starterSongs));
-element('rename-deck').addEventListener('click', () => {
-  const decks = library.decks.map(deck => deck.id === library.active ? { ...deck, name: deckName.value } : deck);
-  changeLibrary({ ...library, decks }, 'Deck renamed.');
-});
-element('delete-deck').addEventListener('click', () => {
+deckPicker.onchange = () => switchDeck(deckPicker.value);
+element('new-deck').onclick = () => deckDialog(false);
+element('deck-tools').onclick = () => show('options');
+element('rename-deck').onclick = () => deckDialog(true);
+element('duplicate-deck').onclick = () => {
+  try { addDeck(activeDeck(library).name.slice(0, 75) + ' copy', cards); }
+  catch (error) { report(error); }
+};
+element('starter-deck').onclick = () => {
+  try { addDeck('Myster starter songs', starterSongs); }
+  catch (error) { report(error); }
+};
+element('delete-deck').onclick = () => {
   if (library.decks.length < 2 || !confirm('Delete the selected deck and all its cards?')) return;
   const decks = library.decks.filter(deck => deck.id !== library.active);
-  changeLibrary({ active: decks[0].id, decks }, 'Deck deleted.');
-});
-element('card-search').addEventListener('input', renderCards);
-element('card-filter').addEventListener('change', renderCards);
-element('card-sort').addEventListener('change', renderCards);
+  try { commit({ active: decks[0].id, decks }, 'Deck deleted.'); }
+  catch (error) { report(error); }
+};
+element('card-search').oninput = renderCards;
+element('card-filter').onchange = renderCards;
+element('card-sort').onchange = renderCards;
 
-function sameCard(first, second) {
-  return ['title', 'artist', 'year'].every(field =>
-    String(first[field]).toLocaleLowerCase() === String(second[field]).toLocaleLowerCase()) ||
-    ['youtubeId', 'spotifyUrl', 'qrPayload'].some(field => first[field] && first[field] === second[field]);
+function edit(index, qr = '') {
+  selected = index;
+  element('editor-title').textContent = index === -1 ? 'Add song' : 'Edit song';
+  element('delete-card').hidden = index === -1;
+  for (const field of cardFields) form.elements.namedItem(field).value = cards[index]?.[field] ?? '';
+  if (index === -1) form.elements.namedItem('qrPayload').value = qr;
+  show('editor');
 }
 
-select.addEventListener('change', () => {
-  selected = Number(select.value);
-  render();
-  status.textContent = '';
-});
-
-element('new-card').addEventListener('click', () => {
-  selected = -1;
-  render();
-  form.elements.namedItem('title').focus();
-});
-
-form.addEventListener('submit', event => {
+element('new-card').onclick = () => edit(-1);
+form.onsubmit = event => {
   event.preventDefault();
   try {
-    const card = normalizeCard(Object.fromEntries(new FormData(form)));
+    const card = normalizeCard(cleanSources(Object.fromEntries(new FormData(form))));
     const next = [...cards];
     const index = selected === -1 ? next.length : selected;
-    const duplicate = cards.some((existing, i) => i !== selected && sameCard(existing, card));
+    const duplicate = duplicates([card], cards.filter((_, i) => i !== index))[0];
     if (duplicate && !confirm('A card with this song or playback link already exists. Save anyway?')) return;
     next[index] = card;
-    update(next, index, 'Card saved.');
-  } catch (error) {
-    status.textContent = error.message;
-  }
-});
+    update(next, 'Card saved.');
+  } catch (error) { report(error); }
+};
 
-element('delete-card').addEventListener('click', () => {
+element('delete-card').onclick = () => {
   if (selected < 0 || !confirm('Delete this card from your local deck?')) return;
-  try {
-    const next = cards.filter((_, index) => index !== selected);
-    update(next, Math.min(selected, next.length - 1), 'Card deleted.');
-  } catch (error) {
-    status.textContent = error.message;
-  }
-});
+  try { update(cards.filter((_, index) => index !== selected), 'Card deleted.'); }
+  catch (error) { report(error); }
+};
 
-element('import-csv').addEventListener('click', async () => {
-  const picker = element('csv-file');
-  try {
-    const before = library;
-    const file = picker.files[0];
-    if (!file) throw new Error('Choose a CSV file first.');
-    if (file.size > 2_000_000) throw new Error('Choose a CSV smaller than 2 MB.');
-    const { data, errors, meta } = Papa.parse(await file.text(), { header: true, skipEmptyLines: 'greedy' });
-    if (errors.length || meta.renamedHeaders || !['title', 'artist', 'year'].every(field => meta.fields.includes(field))) {
-      throw new Error('Check the CSV format. Use the exported header as a template.');
-    }
-    if (!data.length) throw new Error('The CSV has no cards.');
-    const imported = data.map((row, index) => {
-      try { return normalizeCard(row); }
-      catch (error) { throw new Error(`Card ${index + 1} in the CSV. ${error.message}`); }
-    });
-    if (before !== library) throw new Error('The deck changed while reading the CSV. Import it again.');
-    const compared = [...cards];
-    let duplicates = 0;
-    for (const card of imported) {
-      if (compared.some(existing => sameCard(existing, card))) duplicates++;
-      compared.push(card);
-    }
-    if (duplicates && !confirm(duplicates + ' imported cards match songs or playback links already in this deck. Import anyway?')) return;
-    update(compared, cards.length, `Imported ${imported.length} cards.`);
-    picker.value = '';
-  } catch (error) {
-    status.textContent = error.message;
-  }
-});
+let playlists = [];
+let review = [];
+let readId = 0;
+const append = () => element('destination').value === 'append';
+function pickSource() {
+  readId++;
+  element('review').hidden = true;
+  element('pick-source').hidden = false;
+  element('csv-file').value = '';
+  element('paste').value = '';
+  element('playlist').querySelector('.error').textContent = '';
+}
+element('open-import').onclick = () => {
+  pickSource();
+  show('playlist');
+};
+element('pick-again').onclick = pickSource;
+element('playlist').onclose = () => { readId++; };
 
+function reviewSelection() {
+  const valid = review.filter(item => !item.error);
+  const repeats = duplicates(valid.map(item => item.card), append() ? cards : []);
+  const skip = element('skip-duplicates').checked;
+  const chosen = [];
+  for (const [i, item] of valid.entries()) {
+    const skipped = skip && repeats[i];
+    item.line.classList.toggle('skipped', skipped);
+    const note = repeats[i] ? (skip ? 'Duplicate skipped' : 'Duplicate') :
+      item.matched ? 'Year from library' : '';
+    if (item.note.textContent !== note) item.note.textContent = note;
+    if (!skipped) chosen.push(item.card);
+  }
+  const missing = chosen.filter(card => !card.year).length;
+  const unsupported = review.length - valid.length;
+  const ready = chosen.length - missing;
+  const incomplete = missing + unsupported > 0;
+  element('ready-label').hidden = !incomplete;
+  element('jump-to-issue').hidden = !incomplete;
+  const onlyReady = element('ready-only').checked;
+  const summary = [ready + ' ready'];
+  if (missing) summary.push(missing + (missing === 1 ? ' needs a year' : ' need a year'));
+  if (unsupported) summary.push(unsupported + ' invalid');
+  const count = repeats.filter(Boolean).length;
+  if (count) summary.push(count + (count === 1 ? ' duplicate' : ' duplicates'));
+  element('review-stats').textContent = summary.join(' · ');
+  element('import-csv').disabled = !ready || (incomplete && !onlyReady);
+  element('import-csv').textContent = ready === 1 ? 'Import 1 song' : 'Import ' + ready + ' songs';
+  element('import-name-label').hidden = append();
+  return onlyReady ? chosen.filter(card => card.year) : chosen;
+}
+
+element('jump-to-issue').onclick = () => {
+  const issue = review.find(item => item.error || (!item.card.year && !item.line.classList.contains('skipped')));
+  const control = issue?.line.querySelector('input,button');
+  control?.focus();
+  control?.scrollIntoView({ block: 'center' });
+};
+
+function showPlaylist() {
+  element('ready-only').checked = false;
+  const list = playlists[Number(element('list-picker').value)];
+  element('import-name').value = list.name.slice(0, 80);
+  const known = [...starterSongs, ...library.decks.flatMap(deck => deck.cards)];
+  review = reviewTracks(list.rows, known);
+  const lines = review.map((item, i) => {
+    const { card, error } = item;
+    const line = node('div', 'review-row');
+    const copy = node('div', '');
+    copy.append(node('strong', '', card.title || 'Unknown track'), node('small', '', card.artist || ''));
+    item.line = line;
+    item.note = node('small', 'reason', error ? 'Row ' + (i + 1) + ' · ' + error : '');
+    copy.append(item.note);
+    line.append(copy);
+    if (error) {
+      const remove = node('button', '', 'Exclude');
+      remove.onclick = () => {
+        review = review.filter(other => other !== item);
+        line.remove();
+        reviewSelection();
+      };
+      line.append(remove);
+    } else {
+      const year = node('input', '');
+      year.type = 'number';
+      year.min = 1000;
+      year.max = 9999;
+      year.placeholder = 'Year';
+      year.setAttribute('aria-label', 'Year for ' + card.title);
+      year.value = card.year;
+      year.oninput = () => {
+        card.year = year.validity.valid && year.value ? Number(year.value) : '';
+        item.matched = false;
+        reviewSelection();
+      };
+      line.append(year);
+    }
+    return line;
+  });
+  element('review-rows').replaceChildren(...lines);
+  element('review-rows').scrollTop = 0;
+  reviewSelection();
+}
+
+function readSource(text, name) {
+  playlists = parsePlaylists(text, name, Papa);
+  element('list-picker').replaceChildren(...playlists.map((list, i) => new Option(list.name, i)));
+  element('playlist-choice').hidden = playlists.length < 2;
+  element('destination').value = 'new';
+  element('destination').options[1].textContent = 'Add to ' + activeDeck(library).name;
+  element('skip-duplicates').checked = true;
+  element('playlist').querySelector('.error').textContent = '';
+  showPlaylist();
+  element('review').hidden = false;
+  element('pick-source').hidden = true;
+}
+
+element('list-picker').onchange = showPlaylist;
+element('destination').onchange = reviewSelection;
+element('ready-only').onchange = reviewSelection;
+element('skip-duplicates').onchange = reviewSelection;
+element('csv-file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const request = ++readId;
+  try {
+    if (file.size > 10_000_000) throw new Error('Choose a playlist file smaller than 10 MB.');
+    const text = await file.text();
+    if (request === readId) readSource(text, file.name.replace(/\.[^.]+$/, ''));
+  } catch (error) { if (request === readId) report(error); }
+  event.target.value = '';
+};
+element('read-paste').onclick = () => {
+  readId++;
+  try { readSource(element('paste').value, 'Imported songs'); }
+  catch (error) { report(error); }
+};
+element('import-csv').onclick = () => {
+  try {
+    const chosen = reviewSelection().map(normalizeCard);
+    if (!chosen.length || element('import-csv').disabled) return;
+    const message = 'Imported ' + chosen.length + (chosen.length === 1 ? ' song.' : ' songs.');
+    if (append()) update([...cards, ...chosen], message);
+    else {
+      const name = element('import-name').value.trim();
+      if (!name) throw new Error('Enter a name for the imported deck.');
+      addDeck(name, chosen, message);
+    }
+  } catch (error) { report(error); }
+};
 function download(content, name, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
@@ -187,11 +363,13 @@ function download(content, name, type) {
 element('export-csv').addEventListener('click', () => {
   const csv = Papa.unparse({ fields: cardFields, data: cards }, { escapeFormulae: true });
   download(csv, 'myster-deck.csv', 'text/csv;charset=utf-8');
-  status.textContent = 'CSV exported.';
+  element('options').close();
+  libraryStatus.textContent = 'CSV exported.';
 });
 
 element('export-backup').addEventListener('click', () => {
   download(JSON.stringify({ version: 1, ...library }, null, 2), 'myster-library.json', 'application/json');
+  element('backup-dialog').close();
   libraryStatus.textContent = 'Library backup downloaded.';
 });
 
@@ -205,20 +383,21 @@ element('import-backup').addEventListener('click', async () => {
     const restored = normalizeLibrary(backup);
     const copies = restored.decks.map(deck => ({ ...deck, id: crypto.randomUUID(), name: deck.name.slice(0, 75) + ' copy' }));
     picker.value = '';
-    changeLibrary({ active: copies[0].id, decks: [...library.decks, ...copies] },
+    commit({ active: copies[0].id, decks: [...library.decks, ...copies] },
       'Restored ' + copies.length + ' decks as copies.');
   } catch (error) {
-    libraryStatus.textContent = error.message;
+    report(error);
   }
 });
 
-const params = new URLSearchParams(location.search);
+element('backup').onclick = () => show('backup-dialog');
+renderLibrary();
+if (params.has('deck')) switchDeck(params.get('deck'));
+if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
+if (params.has('new')) deckDialog(false);
 const qr = params.get('qr');
 if (qr) {
   const matches = cards.map((card, index) => ({ card, index }))
     .filter(({ card }) => card.qrPayload === qr || card.spotifyUrl === qr);
-  selected = matches.length === 1 ? matches[0].index : -1;
+  edit(matches.length === 1 ? matches[0].index : -1, qr);
 }
-renderLibrary();
-render();
-if (qr && selected === -1) form.elements.namedItem('qrPayload').value = qr;

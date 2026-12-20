@@ -4,7 +4,7 @@
 .youtube .actions button { flex: 1 }
 .star { display: none }
 #screen iframe { display: block; border: 0; width: 100%; height: max(200px, min(56vw, 250px)) }
-#action { background: #38263e; color: white; width: 100% }
+#action { background: var(--ink); color: white; width: 100% }
 #detail { margin: .4rem auto 1rem; font-size: .94rem }
 .youtube details { text-align: left; padding: .8rem 0; border: none; background: none; font-size: .88rem }
 summary { cursor: pointer }

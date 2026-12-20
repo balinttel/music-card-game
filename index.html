@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f9f4ec">
+  <meta name="theme-color" content="#faf9f6">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="assets/style.css">
@@ -11,23 +11,15 @@
   <title>Myster · Music timeline</title>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="./">Myster</a>
-    <nav aria-label="Play modes">
-      <a href="deck.html">QR deck</a>
-      <a href="youtube.html">YouTube</a>
-      <a href="manage.html">Manage deck</a>
-      <a href="scan.html">Scan QR</a>
-    </nav>
-  </header>
+  <header class="site-header"></header>
   <main class="home">
-    <h1>Play the timeline</h1>
-    <p>Listen to the song, guess its year, then turn the card over.</p>
+    <h1>Let’s play</h1>
     <div class="choose">
       <a class="card" href="scan.html"><span class="lens" aria-hidden="true"></span><h2>Scan a card</h2><span>Play a QR card on this phone</span></a>
       <a class="card" href="youtube.html"><span class="record" aria-hidden="true"></span><h2>YouTube</h2><span>Play from your deck</span></a>
       <a class="card" href="deck.html"><span class="stack" aria-hidden="true"></span><h2>QR deck</h2><span>Show cards on this screen</span></a>
     </div>
+    <a href="manage.html" class="library-entry"><span data-icon="library">Deck library</span><span data-icon="arrow">Import playlists and edit cards</span></a>
   </main>
 </body>
 </html>

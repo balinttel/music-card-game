@@ -99,19 +99,26 @@ test('CSV import is atomic and exports the edited deck', async t => {
   const picker = page.locator('#csv-file');
   const importCsv = async data => {
     await picker.setInputFiles({ name: 'deck.csv', mimeType: 'text/csv', buffer: Buffer.from(data) });
-    await page.getByRole('button', { name: 'Import CSV' }).click();
+    await page.locator('#review').waitFor();
   };
   const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
+  await page.locator('#open-import').click();
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
-  await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
-  assert.equal(await page.locator('#cards option').count(), 6);
+  assert.match(await page.locator('#review-stats').textContent(), /1 invalid/);
+  assert.ok(await page.locator('#import-csv').isDisabled());
+  assert.equal(await page.locator('.song-row').count(), 5);
+  await page.locator('#pick-again').click();
   await importCsv(header + record);
-  await page.getByText('Imported 1 cards.').waitFor();
+  await page.locator('#destination').selectOption('append');
+  await page.locator('#import-csv').click();
+  await page.getByText('Imported 1 song.').waitFor();
+  await page.locator('.song-row').filter({ hasText: 'Title, with comma' }).click();
   assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');
   await page.getByLabel('Original year').fill('1999');
   await page.getByRole('button', { name: 'Save card' }).click();
   await page.getByText('Card saved.').waitFor();
+  await page.locator('#deck-tools').click();
   const exportEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   const exported = await exportEvent;
@@ -147,6 +154,11 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   await page.locator('#qr svg').waitFor();
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await context.setOffline(true);
+  await page.goto(base + '/manage.html?deck=default');
+  await page.locator('.song-row').first().waitFor();
+  await page.locator('#play-deck').click();
+  await page.locator('#qr svg').waitFor();
+  await page.goto(base + '/deck.html');
   await page.reload();
   await page.locator('#qr svg').waitFor();
   await page.goto(base + '/print.html');
@@ -203,21 +215,27 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
     { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
   ])));
   await page.reload();
-  await page.getByLabel('Title', { exact: true }).waitFor();
+  await page.locator('.song-row').filter({ hasText: 'Legacy track' }).click();
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
 
+  await page.locator('#editor [data-close]').click();
   await page.getByRole('button', { name: 'Add starter songs' }).click();
-  assert.ok(await page.locator('#cards option').count() >= 20);
-  await page.getByLabel('Deck name').fill('Party');
-  await page.getByRole('button', { name: 'Rename', exact: true }).click();
-  await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
-  assert.equal(await page.getByLabel('Deck name').inputValue(), 'Party copy');
+  assert.equal(await page.locator('.song-row').count(), 21);
+  await page.locator('#deck-tools').click();
+  await page.locator('#rename-deck').click();
+  await page.locator('#deck-name').fill('Party');
+  await page.locator('#save-deck').click();
+  await page.locator('#deck-tools').click();
+  await page.locator('#duplicate-deck').click();
+  assert.equal(await page.locator('#deck-title').textContent(), 'Party copy');
   await page.getByLabel('Find cards').fill('Wonderwall');
-  assert.ok(await page.locator('#cards option').count() < 5);
+  assert.equal(await page.locator('.song-row').count(), 1);
 
+  await page.locator('#backup').click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backup = await (await downloadPromise).path();
+  await page.locator('#backup').click();
   await page.locator('#backup-file').setInputFiles(backup);
   await page.getByText('Restore as copies', { exact: true }).click();
   await page.getByText('Restored 3 decks as copies.').waitFor();
