@@ -1,0 +1,250 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+test('QRSong uses Spotify tracks or supported provider card codes', async () => {
+  const { cardPayload } = await import('../assets/cards.mjs');
+  const spotify = 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT';
+  const provider = 'https://api.qrsong.io/qr2/19005/1771';
+  const youtube = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  assert.equal(cardPayload({ qrPayload: provider }, 'qrsong'), provider);
+  assert.equal(cardPayload({ qrPayload: spotify + '?si=abc' }, 'qrsong'), spotify);
+  assert.equal(cardPayload({ spotifyUrl: spotify, qrPayload: provider }, 'qrsong'), spotify);
+  assert.equal(cardPayload({ spotifyUrl: spotify, qrPayload: youtube }, 'qrsong'), spotify);
+  for (const qrPayload of [youtube, 'https://youtu.be/dQw4w9WgXcQ', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://example.com/song', provider + '?redirect=' + youtube]) {
+    assert.equal(cardPayload({ qrPayload }, 'qrsong'), '');
+  }
+  assert.equal(cardPayload({ youtubeId: 'dQw4w9WgXcQ' }, 'qrsong'), '');
+  assert.equal(cardPayload({ youtubeId: 'dQw4w9WgXcQ' }, 'youtube'), youtube);
+});
+
+test('the starter CSV matches the in-app deck and includes both playback sources', async () => {
+  const { readFile } = require('node:fs/promises');
+  const { normalizeCard, cardPayload } = await import('../assets/cards.mjs');
+  const { starterSongs } = await import('../assets/starter.mjs');
+  const { parse } = require('../assets/vendor/papaparse.js');
+  const csv = await readFile(path.join(__dirname, '../decks/myster-starter.csv'), 'utf8');
+  const parsed = parse(csv, { header: true, skipEmptyLines: true });
+  assert.deepEqual(parsed.errors, []);
+  const cards = parsed.data.map(normalizeCard);
+  assert.deepEqual(cards, starterSongs.map(normalizeCard));
+  assert.equal(cards.length, 21);
+  assert.equal(new Set(cards.map(card => card.spotifyUrl)).size, cards.length);
+  assert.ok(cards.every(card => cardPayload(card, 'qrsong') === card.spotifyUrl && card.youtubeId));
+});
+
+test('QR deck conceals answers, remembers progress and can restart', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 393, height: 851 }, serviceWorkers: 'block' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const url = 'https://myster.test/deck.html';
+  await page.route('https://myster.test/**', route => {
+    const file = new URL(route.request().url()).pathname;
+    const type = file.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  await page.goto(url);
+  await page.locator('#qr svg').waitFor();
+  assert.equal(await page.locator('#song').textContent(), '');
+  await page.getByText('Card 1 of 3').waitFor();
+  await page.goto(url + '?mode=qrsong');
+  await page.locator('#qr svg').waitFor();
+  assert.equal(await page.getByLabel('Playback mode').inputValue(), 'qrsong');
+  await page.addScriptTag({ path: path.join(__dirname, '../assets/vendor/jsqr.min.js') });
+  const decoded = await page.locator('#qr svg').evaluate(async svg => {
+    const image = new Image();
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 480;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, 480, 480);
+    context.drawImage(image, 0, 0, 480, 480);
+    const pixels = context.getImageData(0, 0, 480, 480);
+    return window.jsQR(pixels.data, 480, 480)?.data;
+  });
+  assert.equal(decoded, 'https://api.qrsong.io/qr2/19005/1771');
+  await page.getByRole('button', { name: 'Reveal' }).click();
+  assert.equal(await page.locator('#song').textContent(), 'Let It Be');
+  await page.reload();
+  await page.getByRole('heading', { name: 'Let It Be' }).waitFor();
+  await page.getByRole('button', { name: 'Show QR again' }).click();
+  await page.locator('#qr svg').waitFor();
+  const next = page.getByRole('button', { name: 'Next card' });
+  while (await next.isEnabled()) await next.click();
+  await page.getByText('Deck complete.').waitFor();
+  await page.getByRole('button', { name: 'Shuffle and restart' }).click();
+  await page.getByText(/^Card 1 of /).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('CSV import is atomic and exports the edited deck', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('https://myster.test/**', route => {
+    const file = new URL(route.request().url()).pathname;
+    const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  await page.goto('https://myster.test/manage.html');
+  assert.equal(await page.locator('#scan-file').count(), 0);
+  const picker = page.locator('#csv-file');
+  const importCsv = async data => {
+    await picker.setInputFiles({ name: 'deck.csv', mimeType: 'text/csv', buffer: Buffer.from(data) });
+    await page.getByRole('button', { name: 'Import CSV' }).click();
+  };
+  const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
+  const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
+  await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
+  await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
+  assert.equal(await page.locator('#cards option').count(), 6);
+  await importCsv(header + record);
+  await page.getByText('Imported 1 cards.').waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');
+  await page.getByLabel('Original year').fill('1999');
+  await page.getByRole('button', { name: 'Save card' }).click();
+  await page.getByText('Card saved.').waitFor();
+  const exportEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const exported = await exportEvent;
+  assert.equal(exported.suggestedFilename(), 'myster-deck.csv');
+  const csv = await require('node:fs/promises').readFile(await exported.path(), 'utf8');
+  assert.match(csv, /"Title, with comma",Artist,1999/);
+  await page.goto('https://myster.test/deck.html');
+  await page.getByText('Card 1 of 4').waitFor();
+  await page.getByLabel('Playback mode').selectOption('qrsong');
+  await page.getByText('Card 1 of 3').waitFor();
+  await page.goto('https://myster.test/print.html');
+  await page.locator('.sheet svg').first().waitFor();
+  assert.equal(await page.locator('.sheet svg').count(), 3);
+});
+
+test('PWA works offline and print preview mirrors the answer columns', async t => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], {
+    cwd: path.join(__dirname, '..'),
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  t.after(() => server.kill());
+  const [line] = await once(server.stdout, 'data');
+  const port = /port (\d+)/.exec(line.toString())[1];
+  const base = 'http://127.0.0.1:' + port;
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(base + '/deck.html');
+  await page.locator('#qr svg').waitFor();
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#qr svg').waitFor();
+  await page.goto(base + '/print.html');
+  const back = page.getByRole('region', { name: 'Answer side' }).locator('.print-card');
+  assert.match(await back.nth(2).textContent(), /Let It Be/);
+  assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
+});
+
+test('home, QR and playback cards stay square on small and wide screens', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'myster.test') return route.abort();
+    const file = url.pathname;
+    const type = file.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
+  });
+  for (const width of [320, 393, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const name of ['index', 'deck', 'youtube']) {
+      await page.goto('https://myster.test/' + name + '.html');
+      const cards = page.locator('.card:visible');
+      await cards.first().waitFor();
+      for (const card of await cards.all()) {
+        const box = await card.boundingBox();
+        assert.ok(Math.abs(box.width - box.height) < 1, name + ' at ' + width);
+      }
+      if (name === 'deck') {
+        await page.locator('#reveal').click();
+        const box = await cards.first().boundingBox();
+        assert.ok(Math.abs(box.width - box.height) < 1);
+      }
+    }
+  }
+});
+
+test('named decks migrate local cards, isolate progress and round-trip a backup', async t => {
+  const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'myster.test') return route.abort();
+    const type = url.pathname.endsWith('.mjs') ? { contentType: 'text/javascript' } : {};
+    return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
+  });
+  const base = 'https://myster.test/';
+  await page.goto(base + 'manage.html');
+  await page.evaluate(() => localStorage.setItem('myster.shared.deck', JSON.stringify([
+    { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
+  ])));
+  await page.reload();
+  await page.getByLabel('Title', { exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
+
+  await page.getByRole('button', { name: 'Add starter songs' }).click();
+  assert.ok(await page.locator('#cards option').count() >= 20);
+  await page.getByLabel('Deck name').fill('Party');
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  assert.equal(await page.getByLabel('Deck name').inputValue(), 'Party copy');
+  await page.getByLabel('Find cards').fill('Wonderwall');
+  assert.ok(await page.locator('#cards option').count() < 5);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  const backup = await (await downloadPromise).path();
+  await page.locator('#backup-file').setInputFiles(backup);
+  await page.getByText('Restore as copies', { exact: true }).click();
+  await page.getByText('Restored 3 decks as copies.').waitFor();
+  assert.equal(await page.locator('#active-deck option').count(), 6);
+
+  await page.goto(base + 'deck.html');
+  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await page.getByRole('button', { name: 'Next card' }).click();
+  await page.getByText('Card 2 of 21').waitFor();
+  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
+  await page.getByText('Card 1 of 1').waitFor();
+  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await page.getByText('Card 2 of 21').waitFor();
+
+  await page.goto(base + 'youtube.html');
+  await Promise.all([
+    page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame() }),
+    page.getByLabel('Active deck').selectOption({ label: 'My deck' }),
+  ]);
+  await page.waitForFunction(() => document.getElementById('active-deck')?.value === 'default' &&
+    document.getElementById('next-song')?.disabled);
+  assert.equal(await page.url(), base + 'youtube.html');
+  await page.goto(base + 'print.html');
+  await page.getByLabel('QR type').selectOption('youtube');
+  assert.equal(await page.locator('.sheet svg').count(), 1);
+  assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
+  await page.getByText('Select cards', { exact: true }).click();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isDisabled(), true);
+});

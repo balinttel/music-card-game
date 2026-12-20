@@ -1,0 +1,377 @@
+// Derived from the working countdown-test.html prototype.
+import { activeDeck, setupDeckPicker } from './cards.mjs';
+import { isYouTubeId } from './scan-target.mjs';
+
+const pageUrl = new URL(location.href);
+const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
+const requestedId = pageUrl.searchParams.get('video');
+const scannedId = isYouTubeId(requestedId) ? requestedId : null;
+const deck = activeDeck();
+const deckPicker = document.getElementById('active-deck');
+setupDeckPicker(deckPicker);
+const songs = deck.cards.filter(card => card.youtubeId);
+const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
+if (selected === -1) songs.unshift({ youtubeId: scannedId });
+const answer = document.getElementById('song-answer');
+const answerButton = document.getElementById('answer-button');
+const nextSong = document.getElementById('next-song');
+const diagnosticOutput = document.getElementById('diagnostics');
+const events = [];
+document.getElementById('copy-diagnostics').addEventListener('click', async () => {
+  const status = document.getElementById('copy-status');
+  const timing = document.getElementById('timing').textContent;
+  try {
+    await navigator.clipboard.writeText([timing, ...events].filter(Boolean).join('\n'));
+    status.textContent = 'Copied.';
+  } catch {
+    status.textContent = 'Clipboard unavailable. Select the diagnostic text to copy it.';
+  }
+});
+
+function logEvent(name) {
+  events.push(`${Math.round(performance.now())} ms  ${name}`);
+  if (events.length > 100) events.shift();
+  diagnosticOutput.textContent = events.join('\n');
+}
+
+document.getElementById('clear-diagnostics').addEventListener('click', () => {
+  events.length = 0;
+  diagnosticOutput.textContent = '';
+  document.getElementById('timing').textContent = '';
+});
+
+let currentSong = selected > 0 ? selected : 0;
+answerButton.addEventListener('click', () => {
+  const song = songs[currentSong];
+  document.getElementById('song-year').textContent = song.year;
+  document.getElementById('song-title').textContent = song.title;
+  document.getElementById('song-artist').textContent = song.artist;
+  answer.hidden = !answer.hidden;
+  cover.hidden = !answer.hidden;
+  answerButton.textContent = answer.hidden ? 'Reveal song' : 'Hide song';
+});
+
+function hideAnswer() {
+  answer.hidden = true;
+  cover.hidden = false;
+  answerButton.textContent = 'Reveal song';
+}
+
+nextSong.disabled = songs.length < 2;
+nextSong.addEventListener('click', () => {
+  if (round || !songs.length) return;
+  currentSong = (currentSong + 1) % songs.length;
+  hideAnswer();
+  answerButton.disabled = true;
+  message('Ready to play?', 'Start the round, then turn your phone face down.');
+});
+
+const cover = document.querySelector('#cover');
+const screenArea = document.querySelector('#screen');
+const title = document.querySelector('#title');
+const detail = document.querySelector('#detail');
+const action = document.querySelector('#action');
+const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deck.id === 'default' ? '' : '.deck.' + deck.id);
+let round = null;
+
+function message(heading, description) {
+  title.textContent = heading;
+  detail.textContent = description;
+}
+
+function finish(heading, description) {
+  const previous = round;
+  round = null;
+  deckPicker.disabled = false;
+  logEvent('Round ended');
+  nextSong.disabled = songs.length < 2;
+  answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
+  removeVideo(previous);
+  try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
+  message(heading, description);
+  action.textContent = 'Start round';
+}
+
+function removeVideo(test) {
+  const player = test.player;
+  test.preparing = false;
+  test.readyAt = null;
+  test.usedPrepared = false;
+  test.frame = null;
+  test.player = null;
+  clearTimeout(test.timeout);
+  try {
+    player?.destroy();
+  } finally {
+    screenArea.replaceChildren();
+    cover.hidden = false;
+  }
+}
+
+function pauseOnPickup(test, prepareResume = true) {
+  logEvent('Player stopped');
+  const seconds = test.player?.getCurrentTime?.();
+  if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
+  removeVideo(test);
+  test.started = false;
+  test.manual = false;
+  try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position })); } catch { /* Keep the in-memory position. */ }
+  action.textContent = 'End round';
+  message('Paused', 'Turn your phone face down to continue.');
+  if (prepareResume) preparePlayer(test);
+}
+
+function inView(frame) {
+  const box = frame.getBoundingClientRect();
+  const visibleHeight = Math.min(innerHeight, box.bottom) - Math.max(0, box.top);
+  const visibleWidth = Math.min(innerWidth, box.right) - Math.max(0, box.left);
+  return !document.hidden && visibleWidth > 0 && visibleHeight > 0 &&
+    visibleHeight * visibleWidth > box.width * box.height / 2;
+}
+
+function manualPlay(test) {
+  if (round !== test || test.started) return;
+  clearTimeout(test.timeout);
+  test.manual = true;
+  message('Tap Play in the video', 'Automatic playback didn’t start. Use YouTube’s Play button to continue.');
+}
+
+function connect(test) {
+  if (round !== test || test.player || test.manual || !test.frame || !window.YT?.Player) return;
+  const frame = test.frame;
+  test.initAt = performance.now();
+  logEvent('Player initialization');
+  test.player = new YT.Player(frame, {
+    events: {
+      onReady({target}) {
+        if (round !== test || test.frame !== frame || test.started || test.manual) return;
+        if (test.preparing) {
+          test.readyAt = performance.now();
+          logEvent('Empty player ready');
+          return;
+        }
+        if (!test.faceDown || !test.armed || document.hidden) return;
+        if (!inView(test.frame)) return manualPlay(test);
+        logEvent('Player ready and visible');
+        test.playAt = performance.now();
+        target.playVideo();
+      },
+      onAutoplayBlocked() {
+        if (test.frame === frame && !test.preparing) {
+          logEvent('Autoplay blocked');
+          manualPlay(test);
+        }
+      },
+      onStateChange({data}) {
+        if (round !== test || test.frame !== frame || test.preparing) return;
+        if (data === YT.PlayerState.PLAYING) {
+          clearTimeout(test.timeout);
+          test.started = true;
+          test.hasPlayed = true;
+          logEvent('YouTube playing event');
+          if (test.playAt && !test.reported) {
+            test.reported = true;
+            const end = performance.now();
+            const ms = duration => Math.round(duration) + ' ms';
+            const setup = test.usedPrepared ? [
+              'Early player ready before gate ' + ms(test.gateAt - test.readyAt),
+              'Gate to play request ' + ms(test.playAt - test.gateAt),
+            ] : [
+              'Gate to iframe ' + ms(test.frameAt - test.gateAt),
+              'Iframe to API initialization ' + ms(test.initAt - test.frameAt),
+              'Initialization to play request ' + ms(test.playAt - test.initAt),
+            ];
+            document.getElementById('timing').textContent = [
+              test.resuming ? 'Resume' : 'First play',
+              ...setup,
+              'Request to PLAYING ' + ms(end - test.playAt),
+              'Total after gate ' + ms(end - test.gateAt),
+            ].join('\n');
+          }
+          message('Playing', 'Pick up your phone to pause.');
+        } else if (data === YT.PlayerState.BUFFERING) {
+          logEvent('YouTube buffering');
+        } else if (data === YT.PlayerState.PAUSED && test.started) {
+          message('Paused', 'Tap Play in the video to resume.');
+        } else if (data === YT.PlayerState.ENDED) {
+          finish('Song finished', 'Start another round or choose the next song.');
+        }
+      },
+      onError({data}) {
+        if (round !== test || test.frame !== frame) return;
+        if (test.preparing) {
+          logEvent('Preparation failed, using standard startup');
+          removeVideo(test);
+          return;
+        }
+        logEvent('YouTube error ' + data);
+        const description = data === 100 ? 'This video was removed or made private. Try another song.' :
+          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Manage deck.' :
+          'YouTube could not play this song. Try again or choose another song.';
+        finish('Song unavailable', description);
+      }
+    }
+  });
+}
+
+function createFrame(test, preparing) {
+  test.preparing = preparing;
+  const frame = document.createElement('iframe');
+  test.frameAt = performance.now();
+  test.playAt = null;
+  test.reported = false;
+  logEvent('Iframe created');
+  const url = new URL('https://www.youtube.com/embed/' + (preparing ? '' : test.id));
+  url.searchParams.set('origin', location.origin);
+  url.searchParams.set('enablejsapi', '1');
+  url.searchParams.set('playsinline', '1');
+  if (!preparing && test.position > 0) url.searchParams.set('start', String(test.position));
+  frame.title = 'YouTube music video';
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.src = url.href;
+  test.frame = frame;
+  screenArea.append(frame);
+}
+
+function preparePlayer(test) {
+  if (!earlyPlayer || document.hidden) return;
+  cover.hidden = true;
+  logEvent('Preparing empty player');
+  createFrame(test, true);
+  connect(test);
+}
+
+function openVideo(test) {
+  if (test.preparing && !test.readyAt) {
+    logEvent('Preparation incomplete, using standard startup');
+    removeVideo(test);
+  }
+  cover.hidden = true;
+  action.textContent = 'Stop';
+  message('Opening YouTube…', 'The music may take a moment to load.');
+  if (!test.frame) createFrame(test, false);
+  const frame = test.frame;
+  frame.scrollIntoView({block: 'nearest'});
+  test.timeout = setTimeout(() => manualPlay(test), 12000);
+  if (!test.preparing) return connect(test);
+
+  // Keep the prepared player empty until the face-down gate opens.
+  if (!inView(frame) || typeof test.player?.loadVideoById !== 'function') {
+    logEvent('Prepared player unavailable, using standard startup');
+    removeVideo(test);
+    return openVideo(test);
+  }
+  test.preparing = false;
+  test.usedPrepared = true;
+  test.playAt = performance.now();
+  logEvent('Loading song in prepared player');
+  test.player.loadVideoById(test.id, test.position);
+}
+
+function openIfReady(test) {
+  if (round !== test || !test.armed || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
+  test.resuming = !!test.hasPlayed || test.position > 0;
+  test.gateAt = performance.now();
+  logEvent('Face-down playback gate opened');
+  openVideo(test);
+}
+
+function handleOrientation({beta, gamma}) {
+  const test = round;
+  if (!test || document.hidden) return;
+  if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+  const radians = Math.PI / 180;
+  const normal = Math.cos(beta * radians) * Math.cos(gamma * radians);
+  const wasFaceDown = test.faceDown;
+  const activeFrame = test.frame && !test.preparing;
+  test.faceDown = normal < (activeFrame ? -0.65 : -0.85);
+  if (test.faceDown !== wasFaceDown) logEvent(test.faceDown ? 'Face down detected' : 'Face up detected');
+  if (activeFrame && !test.faceDown) {
+    pauseOnPickup(test);
+  } else {
+    openIfReady(test);
+  }
+}
+
+async function start() {
+  const song = songs[currentSong];
+  if (!song) return;
+  hideAnswer();
+  answerButton.disabled = true;
+  nextSong.disabled = true;
+  logEvent('Round requested');
+  const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
+  round = test;
+  deckPicker.disabled = true;
+  action.textContent = 'Cancel';
+  try {
+    if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
+        await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
+      if (round === test) finish('Motion permission needed', 'Allow motion access to start playback face down.');
+      return;
+    }
+  } catch {
+    if (round === test) finish('Motion unavailable', 'Check motion permissions in your browser.');
+    return;
+  }
+  if (round !== test) return;
+  test.armed = true;
+  logEvent('Round armed');
+  message('Waiting for the flip', 'Turn your phone face down to start playback.');
+  document.getElementById('timing').textContent = '';
+  preparePlayer(test);
+  openIfReady(test);
+}
+
+function suspendPlayback() {
+  if (!round) return;
+  round.faceDown = false;
+  if (round.preparing) removeVideo(round);
+  else if (round.frame) pauseOnPickup(round, false);
+}
+
+action.addEventListener('click', () => {
+  if (!round) start();
+  else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendPlayback();
+});
+window.addEventListener('deviceorientation', handleOrientation);
+window.addEventListener('pagehide', suspendPlayback);
+try {
+  const saved = JSON.parse(sessionStorage.getItem(bookmarkKey));
+  const index = songs.findIndex(song => song.youtubeId === saved?.id);
+  if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
+    currentSong = index;
+    deckPicker.disabled = true;
+    nextSong.disabled = true;
+    round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
+    action.textContent = 'End round';
+    message('Paused', 'Turn your phone face down to continue.');
+  }
+} catch { /* Start normally if storage is unavailable. */ }
+if (!songs.length) {
+  action.disabled = true;
+  message('No YouTube songs', 'Add a card with a YouTube video ID in your deck.');
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  logEvent('Iframe API available');
+  if (round) connect(round);
+};
+const api = document.createElement('script');
+api.src = 'https://www.youtube.com/iframe_api';
+document.head.append(api);
+
+if (!earlyPlayer) document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=0';
+
+const armFromScan = ['arm', 'countdown'].some(key => pageUrl.searchParams.get(key) === '1');
+if (scannedId && armFromScan) {
+  pageUrl.searchParams.delete('arm');
+  // The scan starts one round. Reloads keep the selected video and bookmark.
+  pageUrl.searchParams.delete('countdown');
+  history.replaceState(history.state, '', pageUrl);
+  if (!round) start();
+}
