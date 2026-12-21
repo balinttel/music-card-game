@@ -1,3 +1,5 @@
+import { isLocked } from './library-lock.mjs';
+
 // Sample payloads come from the public QRSong example PDF. Use the center
 // column so the answer still lines up when the reverse is mirrored.
 export const sampleCards = [
@@ -45,7 +47,12 @@ export function normalizeLibrary(source) {
 }
 
 export function saveLibrary(library) {
-  localStorage.setItem(libraryKey, JSON.stringify(normalizeLibrary(library)));
+  const normalized = normalizeLibrary(library);
+  // Guests can switch the active deck, but every content change needs edit access.
+  if (isLocked() && JSON.stringify(normalized.decks) !== JSON.stringify(normalizeLibrary(getLibrary()).decks)) {
+    throw new Error('Unlock the library to make changes.');
+  }
+  localStorage.setItem(libraryKey, JSON.stringify(normalized));
 }
 
 export function activeDeck(library = getLibrary()) {

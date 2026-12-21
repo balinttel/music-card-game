@@ -1,6 +1,7 @@
 import { getLibrary } from './cards.mjs';
 
 const paths = {
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   scan: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m3-3h12',
   video: 'M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4ZM10 9v6l5-3z',

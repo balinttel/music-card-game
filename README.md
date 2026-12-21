@@ -6,14 +6,26 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 - **Play with YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
 - **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for Spotify tracks and supported QRSong card codes. Select Spotify as the playback service in QRSong. Reveal the answer when ready.
-- **Deck library** creates and edits local decks. The **Add starter songs** button creates and selects a separate 21-song deck with Spotify and YouTube sources. Your other decks stay intact. You can also enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
+- **Deck library** creates and edits local decks. Enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
 - **Print cards** creates 60 mm square A4 duplex sheets for selected cards. Choose the QR source before printing and use long-edge duplex at actual size.
 
 Decks live in this browser on this origin. Export a backup before moving between the preview and Pages. Internet is required for streaming. The offline app shell supports deck browsing and local editing.
 
-Download the [starter song list CSV](decks/myster-starter.csv) to import the same 21 cards. The year uses the original game answer, which may predate the Spotify edition. Select Spotify in QRSong for background playback.
+Download the [starter song list CSV](decks/myster-starter.csv) to import 21 optional examples with both playback sources. The year uses the original game answer, which may predate the Spotify edition. Select Spotify in QRSong for background playback.
 
 The [test checklist](HANDOFF.md) records the device checks. The [countdown prototype](https://balinttel.github.io/music-card-game/countdown-test.html) is the original motion-controlled countdown.
+
+## Protect edits on a shared phone
+
+Choose **Deck library → Set edit PIN** and enter 6–12 digits twice. The PIN locks changes to all decks in this browser, including deletion, imports and backup restores. Everyone can still play, switch decks and export. Unlocking applies to one tab. Tap **Lock edits** before handing over the phone. Leaving the library, reloading or five minutes without interaction also locks it. To remove protection, unlock and use **Deck options → Remove edit PIN**.
+
+This beta stores decks on each device with no shared account or remote library. The PIN guards against casual changes through this interface. Anyone with access to browser storage can still change or clear it. Keep a JSON backup. The PIN cannot be recovered and is excluded from exports.
+
+## Match Spotify songs to YouTube
+
+After import, choose **Match YouTube** on a deck with Spotify tracks missing videos. Myster checks your other cards and the 21 example songs locally. **Find more matches** optionally sends unresolved track IDs and then unresolved song titles to [Wikidata](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service). No developer key is required. An exact track match can preselect a video. Review suggestions with **Open video**, choose or skip each video, or search YouTube and paste a link. Save the selections to add videos to the active deck. Existing videos stay intact and QRSong still uses Spotify links.
+
+Wikidata coverage varies by artist and recording. A suggested video may be a different version or unavailable for embedded playback. If lookup stops, save completed matches and retry the remaining songs later.
 
 ## Import a playlist
 

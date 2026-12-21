@@ -2,6 +2,9 @@
 
 | Decision | Rationale |
 | --- | --- |
+| Offer a library edit PIN for shared devices | The beta has local decks and no accounts. A salted verifier stays in browser storage. One tab can unlock temporarily without granting edit access to other tabs. Backups exclude the PIN. |
+| Reuse known pairings and offer optional Wikidata lookup | Spotify imports remain Spotify-only until the user saves YouTube suggestions. Local matching works offline and the public lookup needs no YouTube Data API credentials. The official IFrame player still handles playback. |
+| Keep example songs available as CSV and matching data | Remove the extra starter deck action from the library while preserving existing decks. |
 | Static HTTPS GitHub Pages deployment from main | Fits the personal project and supports secure browser APIs such as camera access. The Pages settings previously showed main and the repository root. |
 | Share deck data across both modes | One card can hold title, artist, editable original year, Spotify URL or QR payload, optional YouTube ID and edition. |
 | Use Spotify for QRSong playback | The owner confirmed the QRSong test worked and prefers Spotify background playback to avoid showing the answer. QRSong mode and printing accept direct Spotify tracks and supported QRSong card IDs. Select Spotify in the QRSong app for provider cards. |

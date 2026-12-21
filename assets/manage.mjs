@@ -1,3 +1,5 @@
+import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from './library-lock.mjs';
+import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
 import { loadSpotifyPlaylist } from './qrsong-playlist.mjs';
 import { starterSongs } from './starter.mjs';
@@ -56,7 +58,10 @@ function songRow(card, index) {
   if (card.youtubeId) sources.append(node('span', 'source yt-source', 'YouTube'));
   if (!sources.children.length) sources.append(node('span', 'source', 'Unlinked'));
   button.append(node('span', 'number', index + 1), info, node('span', 'year', card.year), sources, icon('edit'));
-  button.onclick = () => edit(index);
+  if (isLocked()) {
+    button.disabled = true;
+    button.lastChild.replaceWith(icon('lock'));
+  } else button.onclick = () => edit(index);
   return button;
 }
 
@@ -93,7 +98,18 @@ function renderLibrary() {
   element('deck-stats').textContent = [range, qr + ' QRSong', yt + ' YouTube'].filter(Boolean).join('  ·  ');
   element('play-deck').hidden = !qr && !yt;
   element('play-deck').href = qr ? 'deck.html?mode=qrsong' : 'youtube.html';
-  element('delete-deck').disabled = library.decks.length < 2;
+  const locked = isLocked();
+  const unavailable = locked && !hasPin();
+  element('pin-button').hidden = unavailable;
+  if (unavailable) libraryStatus.textContent = 'Allow site storage in your browser to edit decks.';
+  element('pin-button').querySelector('span').textContent = locked ? 'Unlock edits' : hasPin() ? 'Lock edits' : 'Set edit PIN';
+  element('remove-pin').hidden = !hasPin() || locked;
+  for (const id of ['new-deck', 'open-import', 'new-card', 'rename-deck', 'duplicate-deck', 'delete-deck', 'import-backup', 'backup-file']) {
+    element(id).disabled = locked;
+  }
+  element('delete-deck').disabled = locked || library.decks.length < 2;
+  element('pair').hidden = locked || !cards.some(card => card.spotifyUrl && !card.youtubeId);
+  document.querySelector('.library').classList.toggle('locked', locked);
   renderDeckLinks(library);
   renderCards();
 }
@@ -158,10 +174,6 @@ element('deck-tools').onclick = () => show('options');
 element('rename-deck').onclick = () => deckDialog(true);
 element('duplicate-deck').onclick = () => {
   try { addDeck(activeDeck(library).name.slice(0, 75) + ' copy', cards); }
-  catch (error) { report(error); }
-};
-element('starter-deck').onclick = () => {
-  try { addDeck('Myster starter songs', starterSongs); }
   catch (error) { report(error); }
 };
 element('delete-deck').onclick = () => {
@@ -427,15 +439,113 @@ element('import-backup').addEventListener('click', async () => {
   }
 });
 
+setupPairing({
+  getCards: () => cards,
+  knownCards: () => [...starterSongs, ...library.decks.flatMap(deck => deck.cards)],
+  show, update, report,
+});
+
 element('backup').onclick = () => show('backup-dialog');
+
+let pinOperation;
+let idleTimer;
+function refreshAccess(message) {
+  document.querySelector('dialog[open]')?.close();
+  renderLibrary();
+  libraryStatus.textContent = message;
+}
+
+function relock() {
+  clearTimeout(idleTimer);
+  lock();
+  refreshAccess('Edits locked. You can still play and switch decks.');
+}
+
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  extendSession();
+  idleTimer = setTimeout(relock, 5 * 60_000);
+}
+
+function pinDialog(operation) {
+  pinOperation = operation;
+  const setup = operation === 'setup';
+  const remove = operation === 'remove';
+  element('pin-form').reset();
+  element('pin-title').textContent = setup ? 'Set edit PIN' : remove ? 'Remove edit PIN' : 'Unlock edits';
+  element('pin-description').textContent = setup
+    ? 'Use 6–12 digits to prevent changes in this browser. Anyone can still play and export. Keep a backup. The PIN cannot be recovered.'
+    : remove ? 'Enter your PIN to allow changes without unlocking.' : 'Edits lock again after five minutes of inactivity or when you leave the library.';
+  element('pin').autocomplete = setup ? 'new-password' : 'current-password';
+  element('pin-repeat').hidden = !setup;
+  element('pin-confirm').required = setup;
+  element('pin-submit').textContent = setup ? 'Set PIN and lock' : remove ? 'Remove PIN' : 'Unlock';
+  show('pin-dialog');
+}
+
+element('pin-button').onclick = () => {
+  if (!hasPin()) pinDialog('setup');
+  else if (isLocked()) pinDialog('unlock');
+  else relock();
+};
+element('remove-pin').onclick = () => pinDialog('remove');
+element('pin-dialog').onclose = () => element('pin-form').reset();
+element('pin-form').onsubmit = async event => {
+  event.preventDefault();
+  const pin = element('pin').value;
+  const operation = pinOperation;
+  element('pin-submit').disabled = true;
+  try {
+    if (operation === 'setup') {
+      if (pin !== element('pin-confirm').value) throw new Error('The PINs do not match.');
+      await setPin(pin);
+      relock();
+    } else {
+      await checkPin(pin, operation === 'remove');
+      if (operation === 'unlock' && (!element('pin-dialog').open || document.hidden)) return relock();
+      clearTimeout(idleTimer);
+      if (operation === 'unlock') resetIdleTimer();
+      refreshAccess(operation === 'remove' ? 'Edit PIN removed.' : 'Edits unlocked.');
+      if (operation === 'unlock') openRequestedEditor();
+    }
+  } catch (error) {
+    element('pin-form').reset();
+    report(error);
+  } finally {
+    element('pin-submit').disabled = false;
+  }
+};
+for (const name of ['pointerdown', 'keydown', 'input']) {
+  document.addEventListener(name, () => {
+    if (idleTimer && !isLocked() && hasPin()) resetIdleTimer();
+  });
+}
+window.addEventListener('storage', event => {
+  if (event.key === lockKey || event.key === null) {
+    lock();
+    clearTimeout(idleTimer);
+    refreshAccess('Library protection changed in another tab.');
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (hasPin()) relock();
+});
+
 renderLibrary();
 if (params.has('deck')) switchDeck(params.get('deck'));
 if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
-if (params.has('new')) deckDialog(false);
-else if (params.get('import') === 'spotify' && !params.has('qr')) element('open-import').click();
-const qr = params.get('qr');
-if (qr) {
-  const matches = cards.map((card, index) => ({ card, index }))
-    .filter(({ card }) => card.qrPayload === qr || card.spotifyUrl === qr);
-  edit(matches.length === 1 ? matches[0].index : -1, qr);
+function openRequestedEditor() {
+  if (params.has('new')) deckDialog(false);
+  else if (params.get('import') === 'spotify' && !params.has('qr')) element('open-import').click();
+  params.delete('new');
+  params.delete('import');
+  const qr = params.get('qr');
+  params.delete('qr');
+  if (qr) {
+    const matches = cards.map((card, index) => ({ card, index }))
+      .filter(({ card }) => card.qrPayload === qr || card.spotifyUrl === qr);
+    edit(matches.length === 1 ? matches[0].index : -1, qr);
+  }
 }
+if (!isLocked()) openRequestedEditor();
+else if (hasPin() && (params.has('new') || params.has('qr') || params.get('import') === 'spotify')) pinDialog('unlock');

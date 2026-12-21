@@ -337,3 +337,33 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   dialog { padding: 18px }
 }
 @media print { .rail,.site-header,.drawer { display: none } }
+
+/* Deck access and YouTube matching */
+.library-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+#pin-button { background: transparent; font-size: .82rem; border-color: transparent; color: #455549; padding-inline: 4px }
+#pin-button:hover { background: #efeee9 }
+#pin-button .glyph { width: 16px }
+.locked .song-row:disabled { opacity: 1; cursor: default }
+.locked .page-line .actions,.locked #new-card { display: none }
+.track-line { flex-wrap: wrap }
+.track-line .actions { flex-wrap: wrap }
+#pair { color: #904026 }
+#pair-dialog { width: min(94%, 610px) }
+#pair-rows { overflow-y: auto; max-height: 45dvh; border-block: 1px solid var(--line) }
+#pair-rows > div { padding: 14px 3px; display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; overflow-wrap: anywhere }
+#pair-rows > div + div { border-top: 1px solid var(--line) }
+#pair-rows summary { color: var(--muted); font-size: .85rem }
+#pair-rows details input { margin-top: 6px }
+#pair-rows .actions { margin-top: 2px; font-size: .86rem; gap: 18px }
+#pair-rows small { color: var(--muted) }
+#pair-rows :is(input,select) { font-size: .9rem }
+#pair-rows [aria-invalid=true] { border-color: #ad3818 }
+#pair-online p { margin-top: 6px }
+@media (max-width: 680px) {
+  .library-heading { width: 100%; justify-content: space-between; gap: 4px }
+  .library-heading h1 { font-size: clamp(1.5rem, 7vw, 2rem) }
+  .library-heading #pin-button { font-size: .78rem }
+  #pair-rows { max-height: 39dvh }
+  .track-line .actions { gap: 6px }
+  .track-line .actions button { font-size: .82rem; padding-inline: 8px }
+}

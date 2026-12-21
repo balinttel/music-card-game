@@ -233,7 +233,10 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
 
   await page.locator('#editor [data-close]').click();
-  await page.getByRole('button', { name: 'Add starter songs' }).click();
+  assert.equal(await page.locator('#starter-deck').count(), 0);
+  await page.locator('#open-import').click();
+  await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
+  await page.locator('#import-csv').click();
   assert.equal(await page.locator('.song-row').count(), 21);
   await page.locator('#deck-tools').click();
   await page.locator('#rename-deck').click();
