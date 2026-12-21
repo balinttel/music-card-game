@@ -1,5 +1,7 @@
 # Myster beta handoff
 
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `efbede9` updates the YouTube round screen, controls and square reveal. Playback diagnostics are opt-in for developers. All 21 local browser checks passed. On the Xiaomi, check a normal round, pickup, resume and reveal before testing the same route with `?diagnostics=1` if needed.
+
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` labels the home actions **Scan a card**, **Play a deck** with YouTube, and **Show QR cards**. All 20 local tests passed. On the Xiaomi, check the three choices at the usual display size and confirm that Play a deck opens the YouTube round screen.
 
 ## Public Spotify playlist links
@@ -16,7 +18,7 @@ The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the bal
 
 ## Phone checks
 
-1. Open the [beta YouTube preview](https://balinttel.github.io/music-card-game/youtube.html?video=dQw4w9WgXcQ). Tap Start round and confirm silence while face up. Flip immediately, listen, pick up and flip again. Run the [cold-start comparison](https://balinttel.github.io/music-card-game/youtube.html?prepare=0&video=dQw4w9WgXcQ) with the same song. Compare a quick pickup with a three-second pause. Copy diagnostics after each start or resume and note when sound becomes audible. Try lock and unlock separately.
+1. Open the [beta YouTube preview](https://balinttel.github.io/music-card-game/youtube.html?diagnostics=1&video=dQw4w9WgXcQ). Tap Start round and confirm silence while face up. Flip immediately, listen, pick up and flip again. Run the [cold-start comparison](https://balinttel.github.io/music-card-game/youtube.html?prepare=0&diagnostics=1&video=dQw4w9WgXcQ) with the same song. Compare a quick pickup with a three-second pause. Copy diagnostics after each start or resume and note when sound becomes audible. Try lock and unlock separately.
 2. On another screen, show the [QR deck in QRSong mode](https://balinttel.github.io/music-card-game/deck.html?mode=qrsong). Select Spotify in QRSong, then scan a sample. The owner confirmed the QRSong test worked. Check the direct Spotify-track example and the Android lock screen separately.
 3. In the [camera scanner](https://balinttel.github.io/music-card-game/scan.html), scan a direct YouTube card. Confirm that the camera opens on entry and the round arms without tapping. Try an unmapped code, then a valid one. Open Scan an image and verify camera release and photo selection. Measure scan-to-sound time and post-flip time separately.
 4. Save a card, export CSV and JSON, restore a copy, then switch decks and check both play modes. Install the PWA and check cached navigation offline. Print a single duplex sheet at actual size and scan the cards.

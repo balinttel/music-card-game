@@ -1,5 +1,7 @@
 # Myster test results
 
+YouTube round design at `efbede9` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 21 local tests. Chromium with simulated motion and a fake YouTube player covered normal and diagnostic sessions, a square reveal, advancing to another song and a Spotify-only deck. Checked layouts at 320, 393, 681, 801, 950 and 1280 CSS pixels. The smallest embedded viewport measured 284 × 200. Real phone playback remains unverified for this change. An independent local check resolved all 21 known Spotify URLs against the starter deck and rejected conflicting mappings. It did not discover any new pairings.
+
 Home actions at `b8023c7` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 20 local tests. The home cards fit at 320, 393, 559, 681, 801, 1024 and 1280 CSS pixels. Chromium touch emulation opened each destination from its icon. All three explanations stayed visible offline. Android hardware remains untested for this change.
 
 ## Direct playlist import at `7822857` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
