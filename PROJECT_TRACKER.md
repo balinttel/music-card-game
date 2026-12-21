@@ -1,5 +1,7 @@
 # Myster beta tracker
 
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `17ba98a` adds reviewable YouTube matches, optional Wikidata lookup and local PIN protection. The 21-song catalog remains available as CSV and local matching data. All 26 local regressions passed. Next, verify one matched track in both playback modes and guest access on Xiaomi.
+
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `efbede9` brings the YouTube mode in line with the home cards and removes diagnostics from normal play. All 21 local checks passed. Verify the new controls on the Xiaomi.
 
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` adds matching home icons and always-visible mobile explanations. All 20 local checks passed. Confirm the labels and tap targets on Android.

@@ -1,5 +1,13 @@
 # Myster beta handoff
 
+## Matching and shared-phone edits
+
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `17ba98a` adds optional Spotify-to-YouTube suggestions and a local library edit PIN. The starter action is gone. Existing decks stay intact. The CSV and 21 example pairs remain available. No release tag or SSO was introduced. Pages was last verified at `5603b5b`.
+
+All 26 local tests passed. Live Wikidata returned the expected video among candidates for 20 of 21 examples on a completed run. An earlier run timed out. The [temporary Cloud library](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/library/manage.html) requires sign-in and a running server. Its files matched the tested build on port 3000. Android access and these new features on physical hardware are unconfirmed.
+
+Next on Xiaomi, import a short playlist, open **Match YouTube**, review a suggestion and save it. Check the same card in both modes, including the original Spotify QR. Then set a PIN on a test library, reload, verify guests can play and cannot delete a deck, and unlock to remove the PIN. Keep a JSON backup.
+
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `efbede9` updates the YouTube round screen, controls and square reveal. Playback diagnostics are opt-in for developers. All 21 local browser checks passed. On the Xiaomi, check a normal round, pickup, resume and reveal before testing the same route with `?diagnostics=1` if needed.
 
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` labels the home actions **Scan a card**, **Play a deck** with YouTube, and **Show QR cards**. All 20 local tests passed. On the Xiaomi, check the three choices at the usual display size and confirm that Play a deck opens the YouTube round screen.

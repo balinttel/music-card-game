@@ -4,6 +4,8 @@ PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. P
 
 | Scope | Observation | Follow-up |
 | --- | --- | --- |
+| PR #13 `17ba98a` online matching | A live lookup timed out once. A retry missed Uptown Funk and two songs had more than one choice. Video IDs alone cannot confirm playback. | Save partial results, review the recording and paste a link for missing songs. Retest with a Hungarian playlist. |
+| PR #13 `17ba98a` local edit PIN | The PIN only guards edits through this build in the current browser. Older builds, direct storage changes and clearing site data can bypass it. | Keep backups. Account-based permissions would require server-side enforcement if shared storage is introduced. |
 | Playlist links | QRSong’s website preview can omit tracks, restrict editorial playlists or change its response. The default QRSong preview returned 14 of 23 on the example. | Request all versions and review the returned count. This returned 23 of 23. Use file import if the preview is incomplete or unavailable. |
 | Live main | The owner says resume works satisfactorily. Screen lock can stop playback and reset the round. | Preserve the satisfactory resume. Investigate restoring the round and bookmark after lock and unlock. |
 | Integrated standard YouTube | Device trace measured 2,847 ms from detected first flip to PLAYING and about 1,202 ms on resume. This is post-countdown. | Compare with early preparation. YouTube buffering and actual audible output are separate measurements. |

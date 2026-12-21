@@ -1,5 +1,11 @@
 # Myster test results
 
+## Deck protection and video matching at `17ba98a` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+- All 26 tests passed locally with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Cases include exact and conflicting pairings, manual choices, unchanged Spotify links and existing videos, partial results on HTTP 429, PIN setup and removal, a wrong PIN, another tab, reload, QR editor entry, a simulated five-minute idle period and locked deck switching. Player and motion checks are simulated.
+- Live Chromium lookup used the 21 example cards with videos stripped and local matching disabled. One run timed out. On retry four Wikidata requests succeeded. Five tracks preselected their expected video, 15 included it among the review choices and Uptown Funk had no match. This checks video IDs only. Availability and accuracy on other playlists remain open. A separate local lookup saved all three selected examples.
+- Checked the library dialogs at 393 × 851 in Chromium. Files served on port 3000 under `/library/` matched the workspace build. The external HTTPS preview returned HTTP 401 without authentication. A signed-in Xiaomi test is pending.
+
 YouTube round design at `efbede9` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 21 local tests. Chromium with simulated motion and a fake YouTube player covered normal and diagnostic sessions, a square reveal, advancing to another song and a Spotify-only deck. Checked layouts at 320, 393, 681, 801, 950 and 1280 CSS pixels. The smallest embedded viewport measured 284 × 200. Real phone playback remains unverified for this change. An independent local check resolved all 21 known Spotify URLs against the starter deck and rejected conflicting mappings. It did not discover any new pairings.
 
 Home actions at `b8023c7` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 20 local tests. The home cards fit at 320, 393, 559, 681, 801, 1024 and 1280 CSS pixels. Chromium touch emulation opened each destination from its icon. All three explanations stayed visible offline. Android hardware remains untested for this change.
