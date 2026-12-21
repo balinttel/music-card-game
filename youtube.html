@@ -8,41 +8,53 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/register.mjs"></script>
-  <title>Myster · YouTube</title>
+  <title>Myster · Play with YouTube</title>
   <link rel="stylesheet" href="assets/youtube.css">
   <link rel="preconnect" href="https://www.youtube.com">
 </head>
 <body>
   <header class="site-header"></header>
   <main class="youtube">
-    <label class="play-deck-select">Active deck <select id="active-deck"></select></label>
-    <div class="card sleeve" id="cover" aria-hidden="true">
-      <span class="star">✦</span>
-      <div class="record"></div>
-      <span class="star">✦</span>
-    </div>
-    <section class="card revealed" id="song-answer" aria-live="polite" hidden>
-      <div class="answer-copy">
-        <strong class="answer-year" id="song-year"></strong>
-        <h2 id="song-title"></h2>
-        <p id="song-artist"></p>
-      </div>
-    </section>
-    <div class="stage">
-      <div id="screen"></div>
-      <section class="status" aria-live="polite" aria-atomic="true">
-        <div>
-          <h1 id="title">Ready to play?</h1>
-          <p id="detail">Start the round, then turn your phone face down.</p>
+    <h1>Play with YouTube</h1>
+    <div class="round-layout">
+      <div class="round-art">
+        <div class="card stage">
+          <div id="cover" aria-hidden="true">
+            <svg class="mode-icon" viewBox="0 0 96 96">
+              <rect class="shadow" x="8" y="22" width="84" height="58" rx="15"/>
+              <rect class="video-tile" x="5" y="17" width="84" height="58" rx="15"/>
+              <path d="M37 31v30l26-15z"/>
+            </svg>
+          </div>
+          <div id="screen"></div>
+          <section class="status" aria-live="polite" aria-atomic="true">
+            <h2 id="title">Ready to play?</h2>
+            <p id="detail">Start the round, then turn your phone face down.</p>
+          </section>
         </div>
-      </section>
+        <section class="card revealed" id="song-answer" aria-live="polite" hidden>
+          <div class="answer-copy">
+            <strong class="answer-year" id="song-year"></strong>
+            <h2 id="song-title"></h2>
+            <p id="song-artist"></p>
+          </div>
+        </section>
+      </div>
+      <div class="round-controls">
+        <div class="deck-caption">
+          <label for="active-deck">Active deck</label>
+          <span id="song-count"></span>
+        </div>
+        <select id="active-deck"></select>
+        <a class="button" id="edit-links" href="manage.html" data-icon="library" hidden>Open deck library</a>
+        <button id="action" type="button" class="primary" data-icon="play"><span>Start round</span></button>
+        <div class="actions">
+          <button id="answer-button" type="button" data-icon="eye" disabled><span>Reveal song</span></button>
+          <button id="next-song" type="button" data-icon="next" disabled>Next song</button>
+        </div>
+      </div>
     </div>
-    <button id="action" type="button">Start round</button>
-    <div class="actions">
-      <button id="answer-button" type="button" disabled>Reveal song</button>
-      <button id="next-song" type="button" disabled>Next song</button>
-    </div>
-    <details class="panel">
+    <details id="debug-panel" hidden>
       <summary>Playback diagnostics</summary>
       <p class="small">Timestamps are relative to the page opening. A YouTube playing event does not measure when sound reaches the speaker.</p>
       <output id="timing"></output>

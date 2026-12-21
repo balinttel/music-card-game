@@ -4,9 +4,9 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 ## Play Myster
 
-- **YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
+- **Play with YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
 - **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for Spotify tracks and supported QRSong card codes. Select Spotify as the playback service in QRSong. Reveal the answer when ready.
-- **Deck library** creates and edits local decks. Add the 21-song starter deck with Spotify and YouTube sources, enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
+- **Deck library** creates and edits local decks. The **Add starter songs** button creates and selects a separate 21-song deck with Spotify and YouTube sources. Your other decks stay intact. You can also enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
 - **Print cards** creates 60 mm square A4 duplex sheets for selected cards. Choose the QR source before printing and use long-edge duplex at actual size.
 
 Decks live in this browser on this origin. Export a backup before moving between the preview and Pages. Internet is required for streaming. The offline app shell supports deck browsing and local editing.
@@ -27,6 +27,8 @@ Link import uses the public [QRSong playlist preview](https://www.qrsong.io/en/g
 Local import supports Myster CSV, Exportify CSV, Spotify account playlist JSON and pasted spreadsheet rows with headers. Files up to 10 MB stay on this device. For a spreadsheet, use columns such as `Track Name`, `Artist Name(s)`, `Release Date` and `Track URI`. See the [starter CSV](decks/myster-starter.csv) for the full Myster format.
 
 ## Local development
+
+Open `youtube.html?diagnostics=1` to enable the playback timing panel for a test session. Normal rounds omit the panel and event log.
 
 Run `python3 -m http.server 3000` from the repository root and open [Myster on localhost](http://localhost:3000). A device accessing the server over the network needs HTTPS for camera access.
 

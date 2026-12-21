@@ -1,4 +1,4 @@
-const cacheName = 'myster-shell-v16';
+const cacheName = 'myster-shell-v17';
 const shell = ['./', './index.html', './assets/icon.svg', './deck.html', './decks/myster-starter.csv', './manifest.webmanifest', './assets/icon-192.png',
   './assets/icon-512.png', './assets/style.css', './assets/register.mjs', './assets/navigation.mjs', './assets/playlist.mjs', './assets/qrsong-playlist.mjs',
   './youtube.html', './assets/youtube.mjs', './assets/youtube.css', './manage.html', './print.html', './assets/print.mjs', './assets/manage.mjs', './scan.html', './scan-image.html', './assets/scanner.mjs', './assets/scan-target.mjs', './assets/vendor/jsqr.min.js', './assets/vendor/papaparse.js', './assets/cards.mjs', './assets/starter.mjs', './assets/qr-deck.mjs', './assets/vendor/qrcode.mjs'];
