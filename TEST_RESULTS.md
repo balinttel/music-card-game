@@ -4,6 +4,7 @@
 
 - A simulated TV and three guest browsers completed a round sequence with a touch drag, Lock in, on-turn tips, a quiet tip, a year-wheel selection, an overtime steal and a host override. The test checks that neither placement arrow is rendered.
 - Captured the phone timeline, guest steal sheet, TV turn and reveal, and scanner image fallback in desktop Chromium. The scanner action now has visible text on the light button.
+- GitHub's Chromium regression passed after the PIN menu was restored to locked libraries. Mobile and desktop room and join entry scored 100 in all five Lighthouse categories. The library header reserves space for playback controls so saved counts can appear without moving the song list.
 - Physical Android drag, keyboard layout, long timeline and TV distance checks remain open. The draft branch has no new public release.
 
 
