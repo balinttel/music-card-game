@@ -51,9 +51,9 @@ Recording sources include [100 of the most famous classical music pieces](https:
 
 The catalogue was checked against Wikidata by exact Spotify track ID. Tracks with a usable audio candidate from an artist Topic channel or an official audio upload get a YouTube ID. A metadata match is not an opening audio check. The editor keeps **Unreviewed**, **No added intro**, and **Long video-only intro** separate. Existing library copies can still be edited independently.
 
-The current review CSV has 1,308 distinct tracks, including 19 working link
-assignments based on official-audio metadata and 241 tracks with leads to
-review. The 1,048 tracks with no lead need a deeper search. Metadata alone
+The current review CSV has 1,308 distinct tracks, including 19 link
+assignments based on official-audio metadata and 418 tracks with leads to
+review. A [public cross-reference](https://www.kaggle.com/datasets/salvatorerastelli/spotify-and-youtube) added leads for 177 previously unmatched tracks. The 871 tracks with no lead need a deeper search. Metadata alone
 does not verify the opening of a video.
 
 Run the [candidate search script](scripts/find-youtube-candidates.mjs) from
@@ -63,7 +63,7 @@ official YouTube Data API and writes a separate review copy. Set
 Data API v3 enabled. Do not put credentials in the CSV or the repository.
 
 ```sh
-node scripts/find-youtube-candidates.mjs ../Myster-YouTube-Review.csv ../Myster-YouTube-API-Review.csv 100
+node scripts/find-youtube-candidates.mjs ../Myster-YouTube-Review-v2.csv ../Myster-YouTube-API-Review.csv 100
 ```
 
 The last argument caps requests per run. Review the project's current

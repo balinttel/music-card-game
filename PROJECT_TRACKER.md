@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Party beta release · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+App snapshot `af5ac66` includes the deck library, 20 standard packs, mixed decks, TV rooms, solo practice, hidden points, host review and Pages routing. See [release checks](TEST_RESULTS.md) and [handoff](HANDOFF.md). Next deliver a UI and UX audit on a separate branch for owner review before implementation. Earlier entries below describe historical builds.
+
 ## TV timelines and phone controls at `84026e6`
 
 [Public beta](https://myster-phone-beta.balynth.chatgpt.site/) serves Sites commit `312a1c3`. Released collapsible deck groups with covers, year-only touch placement, TV artist timelines, all three answer fields and the scrollable year picker. Automated room and Worker checks passed. Next verify touch placement and year selection on a physical phone during one TV round.

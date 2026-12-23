@@ -2,6 +2,7 @@
 
 | Decision | Rationale |
 | --- | --- |
+| Keep QR scanning and manual timer start | QRSong confirmed there is no supported API for custom links, playback confirmation or automatic return. Keep the experimental Android handoff optional. No Spotify Web API integration. |
 | Preserve possible covers and deduplicate recordings in combined games | A playback identifier or matching title, artist and year can identify repeated cards. A shared title or version label is a review hint. A mixed game keeps one copy of exact repeats without rewriting either deck. |
 | Separate a room number from its invitation | The code identifies the room. Private rooms grant entry with a random invitation or host approval. Strict rooms require approval even when a guest has the invitation. Host and player credentials remain scoped to one room. |
 | Use adjustable spelling rules and a reversible host decision | A short name or a year is easy to confuse with a different answer. Keep those exact and allow small edits in longer names. On review, replay the current song from the scores after submissions so changing the winner cannot charge twice or alter previous cards. |

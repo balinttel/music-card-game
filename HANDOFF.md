@@ -1,5 +1,11 @@
 # Myster beta handoff
 
+## Release checkpoint · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+GitHub app snapshot `af5ac66` consolidates the local party work through `c339a20` plus the Pages routing fix. GitHub Pages serves the static app. Host, Join and Solo on Pages open the separate [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) at Sites revision `312a1c3`. Its Worker and database are maintained separately. A GitHub merge does not redeploy them. Browser storage is per origin. Export a backup to move personal decks.
+
+Next review the UI and UX plan with the owner before implementing changes. Physical Xiaomi and TV checks remain open, including the timer handoff, year wheel, long timelines and reconnecting. Preserve the no-countdown face-down gate, pickup stop, bookmark and visible player. Keep QRSong on Spotify. The provider confirmed no supported custom link generator, playback callback or automatic return. Host or music phone starts the timer by ear.
+
 ## TV timelines and phone controls at `84026e6`
 
 [Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join on a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1)
@@ -8,11 +14,11 @@ Public release `appgdep_6b2bb92c7d60819193c13f5a0ab30d3c` uses Sites commit `312
 
 The active player can draft the artist, title and year immediately and submit after locking the placement. Optional fields have a different background and a label. Guests open a form with Tip or Steal. A quiet tip remains available even to players holding steals. It scores independently. Steal still opens during overtime and uses the room's selected scoring rules. The year can be typed or chosen through the scroll control.
 
-All 55 app tests and five hosted Worker tests passed. A separate three-guest test used simulated touch to drag the mystery card, checked draft preservation and selected a year with the scroll control. Verify the controls on a real phone and TV next. The YouTube matching backlog is tracked separately above.
+All 55 app tests and five hosted Worker tests passed. A separate three-guest test used simulated touch to drag the mystery card, checked draft preservation and selected a year with the scroll control. Verify the controls on a real phone and TV next. The YouTube matching backlog is tracked separately below.
 
 ## YouTube candidate search
 
-The review sheet contains 1,048 tracks without a candidate, 241 tracks with
+The v2 workspace review sheet contains 871 tracks without a candidate, 418 tracks with
 candidates to review and 19 selected official-audio or Topic links. A further
 parallel search did not yield a bulk source for the remaining rows. Direct
 YouTube search returned 403 and public Songlink pages did not include YouTube
@@ -22,8 +28,7 @@ The [candidate search script](scripts/find-youtube-candidates.mjs) uses the
 official YouTube Data API when a key is available through the runner's
 environment. A fixture confirmed ranking, resuming, and retaining prior results
 when quota stops the run. Live requests without credentials returned
-`PERMISSION_DENIED`. The next step is a small live batch with an enabled key,
-followed by quota-limited runs against the full list. Keep intro judgments
+`PERMISSION_DENIED`. The full 871-row Gemini input was prepared. No returned results have been verified. Reconcile by Spotify URL when available. Keep intro judgments
 separate from candidate metadata.
 
 ## Classical decks and two-step room setup at `c7c6b71`

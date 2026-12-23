@@ -2,6 +2,10 @@
 
 Myster is an installable music timeline card game. Listen, guess the year, and reveal the answer. Play with printed cards or build your timeline on a phone.
 
+## Where to play
+
+[GitHub Pages](https://balinttel.github.io/music-card-game/) serves the scanner, YouTube player, QR cards and library. Party rooms and solo practice need the separate hosted service. Pages opens it automatically for those modes. Personal decks are saved separately on each site. Export a JSON backup to move decks. The [catalogue](DECK_CATALOG.md) lists all 20 standard decks and current YouTube coverage.
+
 ## Play the public beta
 
 [Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join from a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)

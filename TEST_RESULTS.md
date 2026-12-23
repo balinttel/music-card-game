@@ -1,5 +1,11 @@
 # Myster test results
 
+## PR #13 · party release at `af5ac66`
+
+- 55/55 baseline and 56/56 final tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Default Chrome was absent on the runner. The added Chromium check intercepts the Pages entry URLs and confirms Host, Join and Solo practice route to the hosted origin without forwarding private fragments.
+- Hosted checkout `312a1c3` passed 5/5 Worker tests. Public `assets/room.mjs` matched the source byte for byte. No Worker deployment in this merge.
+- These checks use simulated devices and mocked playback. Previous Lighthouse results cover initial loads only. Physical Android gestures, real TV readability, streaming time and video intros still require observation.
+
 ## Classical catalogue and deck workflow at `c7c6b71`
 
 - Passed 47 targeted Chromium app regressions and five Worker tests. The new flows cover mixed selection across Back and Continue, classical counts, and track deletion cancellation and confirmation.
