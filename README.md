@@ -1,6 +1,41 @@
 # Myster
 
-Myster is an installable music timeline card game. Listen, guess the year, and reveal the answer. Keep your timeline on the table.
+Myster is an installable music timeline card game. Listen, guess the year, and reveal the answer. Play with printed cards or build your timeline on a phone.
+
+## Play the public beta
+
+[Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join from a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)
+
+The hosted beta accepts guests without a login. Keep the invitation within your group. Choose Strict to approve every player. Only the host can close the room. The room service stores the selected songs, names, guesses and game state until closure or expiry. Rooms expire after four hours and the service clears expired records on room creation.
+
+Choose **Solo practice** for one screen or add computer players to a party for a TV and one human phone. Each computer uses the same deadlines and scoring as a guest. In the lobby, **Set music phone** gives a seated player the current cue and permission to start the clock. A spare phone can also scan the TV without taking a seat.
+
+In QRSong, select Spotify and Hidden Mode. The owner verified playback to a background Spotify Web Player tab with an ordinary Spotify track and with a provider-issued card. **Try QRSong on Android** asks Chrome to hand a plain Spotify URL to the installed QRSong app. This is experimental. If Chrome stays on the page, scan the same song on the TV with QRSong. A spare phone using its regular camera can open the Spotify track if QRSong rejects the code. Keep that display out of view to avoid spoilers. Press **Start timer** when audio starts, and pause in the playback app at reveal.
+
+
+## Base decks
+
+[See the catalog](DECK_CATALOG.md) for the international, Hungarian, classical, genre and decade decks. Use **Choose decks** after the rules in room setup. QR deck also lists the base packs. Add packs in the library to edit a personal copy.
+
+## Play together on Wi-Fi
+
+Use [the private room guide](PLAY-ON-WIFI.md) to launch the local game with Node.js LTS. Start the host with `npm start` and open the printed address on a TV or laptop. Guests join from their phone browsers. This mode needs its LAN server. GitHub Pages alone cannot synchronize rooms.
+
+To audit page loads in a development checkout with Node 24, install Lighthouse with `npm install --no-save --package-lock=false lighthouse@13.9.1` and run `npm run audit:pages` using a local Chrome installation. The command writes mobile and desktop reports to `lighthouse-reports/` and fails on any score below 100. Specify individual routes with `npm run audit:pages -- room join`. Run separately from the browser regression suite to minimize CPU contention.
+
+### Configure an HTTPS room host
+
+For a future hosted test, run `MYSTER_PUBLIC_ORIGIN=https://room.example.com npm start` on the proxy machine. The backend listens on loopback in this mode and checks the configured host and browser origin. A same-machine TLS reverse proxy must preserve `Host` and overwrite `X-Real-IP` with the client's actual address. For example, use this Caddy configuration with your own domain.
+
+```caddyfile
+room.example.com {
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+```
+
+If another proxy sits in front of Caddy, configure trusted client addresses at that proxy before relying on per-address rate limits. Keep all requests for a room on the same Node process. Game data is held in memory and disappears when the server restarts. A hosted test requires a configured domain and a working HTTPS proxy.
 
 ## Play Myster
 

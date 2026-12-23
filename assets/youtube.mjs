@@ -1,5 +1,6 @@
 // Derived from the working countdown-test.html prototype.
-import { activeDeck, setupDeckPicker } from './cards.mjs';
+import { mixId, setupGameDeckPicker } from './deck-picker.mjs';
+import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
@@ -7,10 +8,12 @@ const pageUrl = new URL(location.href);
 const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
-const deck = activeDeck();
 const deckPicker = document.getElementById('active-deck');
-setupDeckPicker(deckPicker);
-const songs = deck.cards.filter(card => card.youtubeId);
+const mixPicker = document.getElementById('mix-decks');
+const gameDecks = setupGameDeckPicker(deckPicker, mixPicker)();
+const deckId = mixId(gameDecks);
+const songs = playableMix(gameDecks, 'youtube');
+if (scannedId) mixPicker.closest('details').hidden = true;
 const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
 const hasExtraScan = selected === -1;
 if (hasExtraScan) songs.unshift({ youtubeId: scannedId });
@@ -85,7 +88,7 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deck.id === 'default' ? '' : '.deck.' + deck.id);
+const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
 let round = null;
 
 function setAction(label, symbol) {
@@ -102,7 +105,7 @@ function message(heading, description) {
 function finish(heading, description) {
   const previous = round;
   round = null;
-  deckPicker.disabled = false;
+  mixPicker.disabled = deckPicker.disabled = false;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
@@ -317,13 +320,14 @@ function handleOrientation({beta, gamma}) {
 async function start() {
   const song = songs[currentSong];
   if (!song) return;
+  warmApi();
   hideAnswer();
   answerButton.disabled = true;
   nextSong.disabled = true;
   logEvent('Round requested');
   const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
   round = test;
-  deckPicker.disabled = true;
+  mixPicker.disabled = deckPicker.disabled = true;
   setAction('Cancel', 'close');
   try {
     if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
@@ -365,7 +369,7 @@ try {
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
-    deckPicker.disabled = true;
+    mixPicker.disabled = deckPicker.disabled = true;
     nextSong.disabled = true;
     round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
     setAction('End round', 'stop');
@@ -386,9 +390,17 @@ window.onYouTubeIframeAPIReady = () => {
   logEvent('Iframe API available');
   if (round) connect(round);
 };
-const api = document.createElement('script');
-api.src = 'https://www.youtube.com/iframe_api';
-document.head.append(api);
+// Fetch the API on play intent. Scans and restored rounds warm it immediately.
+let api;
+function warmApi() {
+  if (api || window.YT?.Player) return;
+  api = document.createElement('script');
+  api.src = 'https://www.youtube.com/iframe_api';
+  api.onerror = () => { api.remove(); api = null; };
+  document.head.append(api);
+}
+for (const event of ['focus', 'pointerenter', 'pointerdown']) action.addEventListener(event, warmApi);
+if (round || new URL(document.referrer || location.href).origin === location.origin && document.referrer) warmApi();
 
 if (!earlyPlayer) document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=0';
 

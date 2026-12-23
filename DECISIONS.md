@@ -2,6 +2,14 @@
 
 | Decision | Rationale |
 | --- | --- |
+| Preserve possible covers and deduplicate recordings in combined games | A playback identifier or matching title, artist and year can identify repeated cards. A shared title or version label is a review hint. A mixed game keeps one copy of exact repeats without rewriting either deck. |
+| Separate a room number from its invitation | The code identifies the room. Private rooms grant entry with a random invitation or host approval. Strict rooms require approval even when a guest has the invitation. Host and player credentials remain scoped to one room. |
+| Use adjustable spelling rules and a reversible host decision | A short name or a year is easy to confuse with a different answer. Keep those exact and allow small edits in longer names. On review, replay the current song from the scores after submissions so changing the winner cannot charge twice or alter previous cards. |
+| Host a private game in one Node process | The TV and guest browsers share a clock and ordered answer submissions. Only the chosen tracks enter volatile server memory. No login, public relay or hosting change. |
+| Separate placement, naming, steals and quiet guesses | A locked placement is independent of the tip. Only the current song can change hands. The default transfer requires a missed placement and the exact year. The final scoreboard alone receives the hidden totals. |
+| Allow signed-out guests and protect each room | Public beta access was authorized. Private admissions require the secret invite or host approval. Strict admission always requires approval. GitHub Pages still hosts a separate static version. |
+| Allow one seated music phone or a spare scanner | The host can delegate the current song and timer start to a player. Use provider card links when available, test the Android handoff for plain Spotify links and keep a TV QR for the same track. The host retains timer control. No direct Spotify playback API. |
+| Use server-side computer players | Scheduled actions run through the regular game rules on the first request after their due time. Solo uses the host screen to play and score, and party games can mix human and computer players. |
 | Offer a library edit PIN for shared devices | The beta has local decks and no accounts. A salted verifier stays in browser storage. One tab can unlock temporarily without granting edit access to other tabs. Backups exclude the PIN. |
 | Reuse known pairings and offer optional Wikidata lookup | Spotify imports remain Spotify-only until the user saves YouTube suggestions. Local matching works offline and the public lookup needs no YouTube Data API credentials. The official IFrame player still handles playback. |
 | Keep example songs available as CSV and matching data | Remove the extra starter deck action from the library while preserving existing decks. |

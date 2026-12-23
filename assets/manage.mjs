@@ -1,6 +1,8 @@
 import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from './library-lock.mjs';
 import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
+import { duplicateFlags, duplicateLabel } from './deck-mix.mjs';
+import { loadBaseDecks } from './deck-picker.mjs';
 import { loadSpotifyPlaylist } from './qrsong-playlist.mjs';
 import { starterSongs } from './starter.mjs';
 import { renderDeckLinks, icon } from './navigation.mjs';
@@ -46,42 +48,55 @@ for (const dialog of document.querySelectorAll('dialog:not(.drawer)')) {
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
 }
 
-function songRow(card, index) {
-  const button = node('button', 'track-grid song-row');
+function songRow(card, index, flag) {
+  const row = node('div', 'track-grid song-row');
   const info = node('span', 'song-info');
   const artwork = node('span', 'mini art-' + (index % 5));
   const text = node('span', 'song-text');
   text.append(node('strong', '', card.title), node('small', '', card.artist));
+  if (flag) {
+    const badge = node('small', 'duplicate-note', duplicateLabel[flag.type]);
+    badge.title = flag.match.title + ' · ' + flag.match.artist + ' · ' + flag.match.year;
+    text.append(badge);
+  }
   info.append(artwork, text);
   const sources = node('span', 'sources');
   if (cardPayload(card, 'qrsong')) sources.append(node('span', 'source qr-source', 'QRSong'));
   if (card.youtubeId) sources.append(node('span', 'source yt-source', 'YouTube'));
   if (!sources.children.length) sources.append(node('span', 'source', 'Unlinked'));
-  button.append(node('span', 'number', index + 1), info, node('span', 'year', card.year), sources, icon('edit'));
-  if (isLocked()) {
-    button.disabled = true;
-    button.lastChild.replaceWith(icon('lock'));
-  } else button.onclick = () => edit(index);
-  return button;
+  const actions = node('div', 'track-actions');
+  for (const [label, action] of [['Edit', () => edit(index)], ['Delete', () => removeCard(index)]]) {
+    const button = node('button', label === 'Delete' ? 'danger' : '', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', label + ' ' + card.title);
+    button.disabled = isLocked();
+    button.onclick = action;
+    actions.append(button);
+  }
+  if (card.youtubeIntro === 'video-intro') sources.append(node('span', 'source duplicate-note', 'Video-only intro'));
+  if (card.youtubeId && !card.youtubeIntro) sources.append(node('span', 'source', 'Intro unreviewed'));
+  row.append(node('span', 'number', index + 1), info, node('span', 'year', card.year), sources, actions);
+  return row;
 }
 
 function renderCards() {
   const keyword = element('card-search').value.trim().toLocaleLowerCase();
   const filter = element('card-filter').value;
   const sort = element('card-sort').value;
-  const entries = cards.map((card, index) => ({ card, index }));
-  const shown = entries.filter(({ card }) => {
+  const flags = duplicateFlags(cards);
+  const entries = cards.map((card, index) => ({ card, index, flag: flags[index] }));
+  const shown = entries.filter(({ card, flag }) => {
     const matchesText = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
     const hasQr = Boolean(cardPayload(card, 'qrsong'));
     const matchesSource = {
       '': true, youtube: Boolean(card.youtubeId), qr: hasQr,
-      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr,
+      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr, duplicates: Boolean(flag), 'video-intro': card.youtubeIntro === 'video-intro',
     }[filter];
     return matchesText && matchesSource;
   });
   if (sort) shown.sort((a, b) => sort === 'year' ? a.card.year - b.card.year :
     a.card[sort].localeCompare(b.card[sort]));
-  element('cards').replaceChildren(...shown.map(({ card, index }) => songRow(card, index)));
+  element('cards').replaceChildren(...shown.map(({ card, index, flag }) => songRow(card, index, flag)));
   element('track-count').textContent = shown.length;
   element('no-songs').hidden = shown.length > 0;
   element('no-songs').textContent = cards.length ? 'No matching songs. Try another search or source.' : 'Import a playlist or add your first song.';
@@ -112,6 +127,7 @@ function renderLibrary() {
   document.querySelector('.library').classList.toggle('locked', locked);
   renderDeckLinks(library);
   renderCards();
+  element('cards').removeAttribute('aria-busy');
 }
 
 function commit(next, message) {
@@ -137,8 +153,13 @@ function update(next, message) {
   commit({ ...library, decks }, message);
 }
 
+// Plain HTTP on a private LAN lacks randomUUID. Deck IDs only need uniqueness.
+function deckId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
+}
+
 function addDeck(name, songs = [], message = 'Deck added.') {
-  const deck = { name, cards: songs, id: crypto.randomUUID() };
+  const deck = { name, cards: songs, id: deckId() };
   commit({ active: deck.id, decks: [...library.decks, deck] }, message);
 }
 
@@ -189,7 +210,6 @@ element('card-sort').onchange = renderCards;
 function edit(index, qr = '') {
   selected = index;
   element('editor-title').textContent = index === -1 ? 'Add song' : 'Edit song';
-  element('delete-card').hidden = index === -1;
   for (const field of cardFields) form.elements.namedItem(field).value = cards[index]?.[field] ?? '';
   if (index === -1) form.elements.namedItem('qrPayload').value = qr;
   show('editor');
@@ -200,18 +220,30 @@ form.onsubmit = event => {
   event.preventDefault();
   try {
     const card = normalizeCard(cleanSources(Object.fromEntries(new FormData(form))));
+    if (selected >= 0 && cards[selected].youtubeId !== card.youtubeId && cards[selected].youtubeIntro === card.youtubeIntro) delete card.youtubeIntro;
     const next = [...cards];
     const index = selected === -1 ? next.length : selected;
-    const duplicate = duplicates([card], cards.filter((_, i) => i !== index))[0];
-    if (duplicate && !confirm('A card with this song or playback link already exists. Save anyway?')) return;
+    const duplicate = duplicateFlags([card], cards.filter((_, i) => i !== index))[0];
+    if (duplicate && !confirm(duplicateLabel[duplicate.type] + ' of ' + duplicate.match.title +
+      ' by ' + duplicate.match.artist + '. Save both cards?')) return;
     next[index] = card;
     update(next, 'Card saved.');
   } catch (error) { report(error); }
 };
 
-element('delete-card').onclick = () => {
-  if (selected < 0 || !confirm('Delete this card from your local deck?')) return;
-  try { update(cards.filter((_, index) => index !== selected), 'Card deleted.'); }
+let deletion;
+function removeCard(index) {
+  if (isLocked()) return;
+  deletion = { deck: library.active, card: cards[index], index };
+  element('delete-track-name').textContent = cards[index].title + ' · ' + cards[index].artist;
+  show('delete-track');
+}
+
+element('confirm-delete-track').onclick = () => {
+  if (!deletion || isLocked() || deletion.deck !== library.active || cards[deletion.index] !== deletion.card) {
+    return report(new Error('The deck changed. Close this dialog and select the track again.'));
+  }
+  try { update(cards.filter((_, index) => index !== deletion.index), 'Card deleted.'); }
   catch (error) { report(error); }
 };
 
@@ -268,13 +300,14 @@ element('link-form').onsubmit = async event => {
 function reviewSelection() {
   const valid = review.filter(item => !item.error);
   const repeats = duplicates(valid.map(item => item.card), append() ? cards : []);
+  const flags = duplicateFlags(valid.map(item => item.card), append() ? cards : [], { earlierOnly: true });
   const skip = element('skip-duplicates').checked;
   const chosen = [];
   for (const [i, item] of valid.entries()) {
     const skipped = skip && repeats[i];
     item.line.classList.toggle('skipped', skipped);
     const note = repeats[i] ? (skip ? 'Duplicate skipped' : 'Duplicate') :
-      item.matched ? 'Year from library' : '';
+      flags[i] ? duplicateLabel[flags[i].type] : item.matched ? 'Year from library' : '';
     if (item.note.textContent !== note) item.note.textContent = note;
     if (!skipped) chosen.push(item.card);
   }
@@ -290,6 +323,8 @@ function reviewSelection() {
   if (unsupported) summary.push(unsupported + ' invalid');
   const count = repeats.filter(Boolean).length;
   if (count) summary.push(count + (count === 1 ? ' duplicate' : ' duplicates'));
+  const potential = flags.filter((flag, i) => flag && !repeats[i]).length;
+  if (potential) summary.push(potential + (potential === 1 ? ' possible cover/version' : ' possible covers/versions'));
   element('review-stats').textContent = summary.join(' · ');
   element('import-csv').disabled = !ready || (incomplete && !onlyReady);
   element('import-csv').textContent = ready === 1 ? 'Import 1 song' : 'Import ' + ready + ' songs';
@@ -370,6 +405,22 @@ element('list-picker').onchange = showPlaylist;
 element('destination').onchange = reviewSelection;
 element('ready-only').onchange = reviewSelection;
 element('skip-duplicates').onchange = reviewSelection;
+// The CSV parser is only needed for local import and export.
+let csvReady;
+function csvParser() {
+  csvReady ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.onload = () => resolve(window.Papa);
+    script.onerror = () => {
+      csvReady = null;
+      reject(new Error('The CSV reader could not be loaded. Please try again.'));
+    };
+    script.src = 'assets/vendor/papaparse.js';
+    document.head.append(script);
+  });
+  return csvReady;
+}
+
 element('csv-file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
@@ -377,15 +428,18 @@ element('csv-file').onchange = async event => {
   const request = readId;
   try {
     if (file.size > 10_000_000) throw new Error('Choose a playlist file smaller than 10 MB.');
-    const text = await file.text();
+    const [text, Papa] = await Promise.all([file.text(), csvParser()]);
     if (request === readId) reviewSource(parsePlaylists(text, file.name.replace(/\.[^.]+$/, ''), Papa));
   } catch (error) { if (request === readId) report(error); }
   event.target.value = '';
 };
-element('read-paste').onclick = () => {
+element('read-paste').onclick = async () => {
   cancelRead();
-  try { reviewSource(parsePlaylists(element('paste').value, 'Imported songs', Papa)); }
-  catch (error) { report(error); }
+  const request = readId;
+  try {
+    const Papa = await csvParser();
+    if (request === readId) reviewSource(parsePlaylists(element('paste').value, 'Imported songs', Papa));
+  } catch (error) { if (request === readId) report(error); }
 };
 element('import-csv').onclick = () => {
   try {
@@ -409,12 +463,58 @@ function download(content, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-element('export-csv').addEventListener('click', () => {
+element('export-csv').addEventListener('click', async () => {
+  let Papa;
+  try { Papa = await csvParser(); }
+  catch (error) { return report(error); }
   const csv = Papa.unparse({ fields: cardFields, data: cards }, { escapeFormulae: true });
   download(csv, 'myster-deck.csv', 'text/csv;charset=utf-8');
   element('options').close();
   libraryStatus.textContent = 'CSV exported.';
 });
+
+let baseDecks;
+const baseForm = element('base-deck-form');
+const baseOptions = element('base-deck-options');
+const addBase = element('add-base-decks');
+const baseStatus = element('base-deck-status');
+element('browse-base-decks').onclick = async () => {
+  baseOptions.replaceChildren();
+  addBase.disabled = true;
+  baseStatus.textContent = 'Loading base decks…';
+  show('base-deck-dialog');
+  try {
+    baseDecks ??= await loadBaseDecks();
+    const added = new Set(library.decks.map(deck => deck.id));
+    for (const deck of baseDecks) {
+      const label = node('label', 'check');
+      const control = node('input', '');
+      control.type = 'checkbox';
+      control.name = 'deck';
+      control.value = deck.id;
+      control.disabled = added.has(deck.id);
+      const suffix = control.disabled ? ' · Already added' : '';
+      label.append(control, document.createTextNode(deck.name + ' · ' + deck.cards.length + ' songs' + suffix));
+      baseOptions.append(label);
+    }
+    baseStatus.textContent = isLocked() ? 'Unlock edits to add decks.' : '';
+  } catch (error) {
+    baseStatus.textContent = error.message;
+  }
+};
+baseForm.onchange = () => {
+  addBase.disabled = isLocked() || !baseOptions.querySelector('input:checked');
+};
+baseForm.onsubmit = event => {
+  event.preventDefault();
+  try {
+    const ids = new Set(new FormData(baseForm).getAll('deck'));
+    const chosen = baseDecks.filter(deck => ids.has(deck.id) && !library.decks.some(d => d.id === deck.id));
+    if (!chosen.length) return;
+    commit({ active: chosen[0].id, decks: [...library.decks, ...chosen] }, 'Added ' + chosen.length + ' base decks.');
+    element('base-deck-dialog').close();
+  } catch (error) { report(error); }
+};
 
 element('export-backup').addEventListener('click', () => {
   download(JSON.stringify({ version: 1, ...library }, null, 2), 'myster-library.json', 'application/json');
@@ -430,7 +530,7 @@ element('import-backup').addEventListener('click', async () => {
     const backup = JSON.parse(await file.text());
     if (backup?.version !== 1) throw new Error('Choose a Myster library backup.');
     const restored = normalizeLibrary(backup);
-    const copies = restored.decks.map(deck => ({ ...deck, id: crypto.randomUUID(), name: deck.name.slice(0, 75) + ' copy' }));
+    const copies = restored.decks.map(deck => ({ ...deck, id: deckId(), name: deck.name.slice(0, 75) + ' copy' }));
     picker.value = '';
     commit({ active: copies[0].id, decks: [...library.decks, ...copies] },
       'Restored ' + copies.length + ' decks as copies.');
@@ -484,6 +584,7 @@ function pinDialog(operation) {
 }
 
 element('pin-button').onclick = () => {
+  if (!crypto.subtle) return report(new Error('Edit PINs require HTTPS or localhost.'));
   if (!hasPin()) pinDialog('setup');
   else if (isLocked()) pinDialog('unlock');
   else relock();
@@ -549,3 +650,8 @@ function openRequestedEditor() {
 }
 if (!isLocked()) openRequestedEditor();
 else if (hasPin() && (params.has('new') || params.has('qr') || params.get('import') === 'spotify')) pinDialog('unlock');
+
+if (params.get('base') === '1') {
+  history.replaceState(null, '', location.pathname);
+  element('browse-base-decks').click();
+}

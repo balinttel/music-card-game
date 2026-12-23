@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build and organize Myster music decks, import playlists, match Spotify tracks to YouTube videos and back up your song cards.">
   <meta name="theme-color" content="#faf9f6">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg">
@@ -49,6 +50,7 @@
       <select id="card-filter" aria-label="Playback source">
         <option value="">All sources</option><option value="youtube">YouTube</option><option value="qr">QRSong (Spotify)</option>
         <option value="missing-youtube">Missing YouTube</option><option value="missing-qr">Missing QRSong</option>
+        <option value="video-intro">Long video intros</option><option value="duplicates">Duplicates and possible covers</option>
       </select>
       <select id="card-sort" aria-label="Sort cards">
         <option value="">Deck order</option><option value="title">Title</option><option value="artist">Artist</option><option value="year">Year</option>
@@ -56,11 +58,21 @@
     </div>
     <p id="library-status" role="status"></p>
     <div class="track-grid column-head" aria-hidden="true"><span>#</span><span>Song</span><span>Year</span><span>Playback</span><span></span></div>
-    <div id="cards"></div>
+    <div id="cards" aria-busy="true"></div>
     <p id="no-songs" hidden></p>
     <div class="footer-tools"><span class="small">Saved in this browser</span>
+      <button id="browse-base-decks" data-icon="library">Browse base decks</button>
       <button id="backup" data-icon="library">Library backup</button></div>
   </main>
+  <dialog id="base-deck-dialog" aria-labelledby="base-deck-title">
+    <div class="page-line"><h2 id="base-deck-title">Base decks</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
+    <p>Choose which decks to add. Your existing decks stay in the library.</p>
+    <form id="base-deck-form">
+      <fieldset id="base-deck-options" aria-label="Available base decks"></fieldset>
+      <p id="base-deck-status" role="status"></p>
+      <button id="add-base-decks" class="primary" disabled>Add selected decks</button>
+    </form>
+  </dialog>
   <dialog id="pin-dialog" aria-labelledby="pin-title">
     <form id="pin-form">
       <div class="page-line"><h2 id="pin-title"></h2><button type="button" class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
@@ -114,9 +126,19 @@
       </div>
       <label>Spotify track URL <input name="spotifyUrl" placeholder="Spotify link or track URI"></label>
       <label>YouTube video ID <input name="youtubeId" placeholder="YouTube link or video ID"></label>
+      <label>YouTube intro review <select name="youtubeIntro">
+        <option value="">Unreviewed</option>
+        <option value="clean">No added intro</option>
+        <option value="video-intro">Long video-only intro</option>
+      </select></label>
       <label>Music card QR URL <input name="qrPayload" type="url" maxlength="500"></label>
-      <div class="actions"><button class="primary">Save card</button><button type="button" id="delete-card" class="danger">Delete card</button></div>
+      <div class="actions"><button class="primary">Save card</button></div>
     </form>
+  </dialog>
+  <dialog id="delete-track" aria-labelledby="delete-track-title">
+    <h2 id="delete-track-title">Delete this track?</h2>
+    <p id="delete-track-name"></p>
+    <div class="actions"><button type="button" data-close autofocus>Cancel</button><button type="button" class="danger" id="confirm-delete-track">Delete track</button></div>
   </dialog>
   <dialog id="playlist" aria-labelledby="import-title">
     <div class="page-line"><h2 id="import-title">Import playlist</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
@@ -153,7 +175,6 @@
       <div class="actions"><button id="import-csv" class="primary">Import songs</button><button id="pick-again">Change source</button></div>
     </div>
   </dialog>
-  <script src="assets/vendor/papaparse.js"></script>
   <script type="module" src="assets/manage.mjs"></script>
 </body>
 </html>

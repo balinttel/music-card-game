@@ -1,6 +1,8 @@
 import { getLibrary } from './cards.mjs';
 
 const paths = {
+  tv: 'M2 4h20v13H2ZM8 21h8m-4-4v4M9 8l6 2.5L9 13z',
+  phone: 'M6 2h12v20H6zM11 18h2',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   scan: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m3-3h12',
@@ -42,6 +44,8 @@ const pages = [
   ['scan.html', 'Scan a card', 'scan'],
   ['youtube.html', 'Play with YouTube', 'video'],
   ['deck.html', 'Show QR cards', 'deck'],
+  ['room.html', 'Host on TV', 'tv'],
+  ['join.html', 'Join a room', 'phone'],
   ['manage.html', 'Deck library', 'library'],
   ['print.html', 'Print cards', 'print'],
 ];

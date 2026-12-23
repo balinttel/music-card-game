@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Start a Myster music round, turn your phone face down to play with YouTube and pick it up to pause or reveal the song.">
   <meta name="theme-color" content="#faf9f6">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg">
@@ -46,6 +47,10 @@
           <span id="song-count"></span>
         </div>
         <select id="active-deck"></select>
+        <details class="mix-pick"><summary>Include more decks</summary>
+          <fieldset id="mix-decks" aria-label="Additional decks"></fieldset>
+          <a href="manage.html?base=1">Browse base decks in the library</a>
+        </details>
         <a class="button" id="edit-links" href="manage.html" data-icon="library" hidden>Open deck library</a>
         <button id="action" type="button" class="primary" data-icon="play"><span>Start round</span></button>
         <div class="actions">

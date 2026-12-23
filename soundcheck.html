@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Test QRSong with a Spotify track before you start a Myster game.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/room.css">
+  <title>Myster · Sound check</title>
+</head>
+<body class="party room">
+  <header class="party-bar">
+    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a>
+    <a class="button" href="room.html">Room settings</a>
+  </header>
+  <main>
+    <div class="stage-grid" id="check">
+      <section>
+        <h1>Sound check</h1>
+        <p>Choose Spotify and Hidden Mode in QRSong. Keep Spotify Web Player running in a background tab on the PC if you want the music there.</p>
+        <div id="direct"></div>
+        <p role="status" id="fallback" hidden>Chrome returned to Myster. Scan the square on the PC with QRSong to try the same track.</p>
+        <h2>Scan a Spotify track</h2>
+        <p>Open this page on the big screen. Scan the square in QRSong. Check that you hear the music and the answer stays hidden.</p>
+        <details><summary>Compare with a QRSong card</summary>
+          <p>Use this sample to check the app if the Spotify track fails.</p>
+          <a class="button" href="https://api.qrsong.io/qr2/19005/1771" rel="noreferrer">Open sample card</a>
+        </details>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="assets/soundcheck.mjs"></script>
+</body>
+</html>

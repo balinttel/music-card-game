@@ -11,24 +11,7 @@ export function cleanSources(source) {
   return card;
 }
 
-function keys(card) {
-  const name = [card.title, card.artist, card.year].map(value => String(value).trim().toLocaleLowerCase());
-  const result = [JSON.stringify(name)];
-  for (const field of ['spotifyUrl', 'youtubeId', 'qrPayload']) {
-    if (card[field]) result.push(field + ':' + card[field]);
-  }
-  return result;
-}
-
-export function duplicates(cards, existing = []) {
-  const seen = new Set(existing.flatMap(keys));
-  return cards.map(card => {
-    const ids = keys(card);
-    const repeat = ids.some(id => seen.has(id));
-    if (!repeat) for (const id of ids) seen.add(id);
-    return repeat;
-  });
-}
+export { recordingDuplicates as duplicates } from './deck-mix.mjs';
 
 function csvTrack(row) {
   const values = {};
@@ -47,6 +30,7 @@ function csvTrack(row) {
     youtubeId: values.youtubeid || values.youtubeurl || values.videoid,
     qrPayload: values.qrpayload,
     edition: values.edition,
+    youtubeIntro: values.youtubeintro,
   };
 }
 

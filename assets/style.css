@@ -186,6 +186,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #scan-view::after { inset: 12%; border: 2px solid #fffbe5bf; z-index: 1 }
 #scan-video { position: absolute; width: 100%; height: 100%; object-fit: cover }
 #scan-hint { color: white; width: 64% }
+#scan-status, #progress { min-height: 1.45em }
 #scan-status { text-align: center; margin: 1.25rem auto }
 .scan-links { display: flex; justify-content: space-between; font-size: .94rem }
 @media (prefers-reduced-motion: no-preference) {
@@ -222,11 +223,11 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .cover-art i { position: absolute; inset: 0; background: #e74626; clip-path: polygon(0 40%, 41% 100%,0 100%) }
 .deck-info { min-width: 0 }
 .deck-select { position: relative; display: flex; gap: 10px; width: fit-content; max-width: 100%; align-items: center }
-.deck-select h2 { font-size: clamp(1.7rem, 3.4vw, 2.9rem); overflow-wrap: anywhere }
+.deck-select h2 { min-height: 1.12em; font-size: clamp(1.7rem, 3.4vw, 2.9rem); overflow-wrap: anywhere }
 .deck-select span { display: flex }
 .deck-select select { position: absolute; inset: 0; opacity: 0; height: 100%; min-height: 0 }
 .deck-select:focus-within { outline: 2px solid #bd512d; outline-offset: 3px }
-#deck-stats { font-size: .94rem; margin: 8px 0 18px; font-variant-numeric: tabular-nums }
+#deck-stats { min-height: 1.45em; font-size: .94rem; margin: 8px 0 18px; font-variant-numeric: tabular-nums }
 #deck-tools { width: 44px; padding-inline: 0 }
 #play-deck { background: #ff734b; color: #231e19; padding-inline: 20px }
 #play-deck:hover { background: #ff875e }
@@ -298,7 +299,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .sources { gap: 2px; flex-direction: column }
 }
 @media screen and (max-width: 800px) {
-  .site-header { display: flex; gap: 15px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--paper) }
+  .site-header { display: flex; min-height: 65px; gap: 15px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--paper) }
   .site-header button { padding: 0; min-width: 36px }
   .brand { font-size: 1.48rem }
   .mark { transform: scale(.85) skew(-10deg) }
@@ -366,4 +367,29 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   #pair-rows { max-height: 39dvh }
   .track-line .actions { gap: 6px }
   .track-line .actions button { font-size: .82rem; padding-inline: 8px }
+}
+
+.party-entry { margin-top: 26px; display: flex; gap: 2px; border-radius: 14px; overflow: hidden }
+.party-entry a { flex: 1; display: flex; gap: 9px; padding: 17px 3px; background: #20342d; color: #fff; text-decoration: none; font-weight: 600; justify-content: center; align-items: center }
+.party-entry a:hover { background: #395249 }
+.party-entry svg { color: #ffc29d }
+.party-entry + .library-entry { margin-top: 18px }
+@media (max-width: 420px) { .party-entry a { font-size: .86rem; gap: 6px } }
+#cards[aria-busy="true"] { min-height: 320px }
+
+.mix-pick { margin-block: .5rem; min-width: 0; }
+.mix-pick fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .35rem .75rem; padding: .5rem 0; border: 0; }
+.mix-pick label { display: flex; align-items: baseline; gap: .5rem; font-size: .9rem; }
+.mix-pick input[type="checkbox"] { width: auto; flex: none; }
+.duplicate-note { color: #74430e; }
+#base-deck-options { display: grid; gap: .6rem; }
+
+.track-grid { grid-template-columns: 26px minmax(0,1fr) 52px minmax(95px, 150px) auto }
+.track-actions { display: flex; gap: 6px }
+.track-actions button { padding: 6px 9px; font-size: .82rem }
+@media (max-width: 800px) {
+  .track-grid { grid-template-columns: minmax(0,1fr) 48px }
+  .track-actions { grid-row: auto; grid-column: 1 / -1; justify-content: flex-end }
+  .track-grid > .number { display: none }
+  .track-grid .sources { grid-column: 1 / -1; flex-direction: row; padding-left: 0 }
 }

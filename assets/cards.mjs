@@ -63,11 +63,12 @@ export function getCards() {
   return activeDeck().cards;
 }
 
-export function setupDeckPicker(select, onChange = () => location.reload()) {
+export function setupDeckPicker(select, onChange = () => location.reload(), temporaryIds = []) {
   const library = getLibrary();
   select.replaceChildren(...library.decks.map(deck => new Option(deck.name, deck.id)));
   select.value = library.active;
   select.addEventListener('change', () => {
+    if (temporaryIds.includes(select.value)) return;
     const latest = getLibrary();
     if (!latest.decks.some(deck => deck.id === select.value)) return location.reload();
     try {
@@ -114,7 +115,7 @@ export function shuffled(items) {
   return result;
 }
 
-export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition'];
+export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition', 'youtubeIntro'];
 
 export function normalizeCard(source) {
   const card = Object.fromEntries(cardFields.map(field => [field, String(source[field] ?? '').trim()]));
@@ -138,6 +139,7 @@ export function normalizeCard(source) {
   if (!card.spotifyUrl && !card.qrPayload && !card.youtubeId) {
     throw new Error('Add at least one playback source.');
   }
+  if (!card.youtubeId || !['clean', 'video-intro'].includes(card.youtubeIntro)) delete card.youtubeIntro;
   card.year = Number(card.year);
   return card;
 }

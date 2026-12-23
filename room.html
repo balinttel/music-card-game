@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Host a Myster music timeline party on a TV or laptop. Choose a playlist, set your timers and invite friends to play on their phones.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/room.css">
+  <title>Myster · Host a room</title>
+  <script>
+    // GitHub Pages has no room API. Keep unrelated parameters and fragments private.
+    if (location.hostname === 'balinttel.github.io') {
+      location.replace('https://myster-phone-beta.balynth.chatgpt.site/' + 'room.html' + (new URLSearchParams(location.search).has('practice') ? '?practice=1' : ''));
+    }
+  </script>
+</head>
+<body class="party room">
+  <header class="party-bar">
+    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a>
+    <a id="switch" class="button" href="join.html">Join a room</a>
+    <button id="leave" hidden>Close room</button>
+  </header>
+  <main>
+    <div id="landing">
+      <div class="intro">
+        <div class="sleeve" aria-hidden="true"><i class="vinyl"></i><i class="groove"></i><i class="sound"></i></div>
+        <h1>Play together</h1>
+        <p>Open this screen on your TV or laptop. Friends join on their phones.</p>
+        <p>Use QRSong on a player’s phone or a spare phone. Start the timer when you hear the song.</p>
+        <a href="soundcheck.html" class="button">Test QRSong</a>
+      </div>
+      <form id="setup" class="panel">
+        <section id="rules-step" aria-labelledby="rules-heading">
+        <p class="kicker">Step 1 of 2</p>
+        <h2 id="rules-heading" tabindex="-1">Game settings</h2>
+        <fieldset class="mode"><legend>How are you playing?</legend>
+          <div class="checks">
+            <label><input type="radio" name="mode" value="party" checked>Party</label>
+            <label><input type="radio" name="mode" value="practice">Solo practice</label>
+          </div>
+        </fieldset>
+        <p id="practice-help" hidden class="small">Play on this screen against computer players. You can start the clock with or without music.</p>
+        <div class="settings">
+          <label>Turn length<select id="duration">
+            <option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option>
+          </select></label>
+          <label>First to<select id="goal">
+            <option value="3">3 cards</option><option value="5">5 cards</option><option value="7">7 cards</option><option value="10" selected>10 cards</option>
+          </select></label>
+        </div>
+        <div class="settings">
+          <label>Computer players<select id="computers">
+            <option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+          </select></label>
+          <label>Difficulty<select id="difficulty" disabled>
+            <option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option>
+          </select></label>
+        </div>
+        <label>Who can join<select id="privacy" aria-describedby="privacy-help">
+          <option value="private" selected>Private · Invite QR or approval</option>
+          <option value="strict">Strict · Approve every player</option>
+          <option value="friends">Friends · Anyone with the room code</option>
+        </select></label>
+        <p class="small" id="privacy-help">Choose Strict if your invite might be shared outside the group.</p>
+        <fieldset><legend>Steal with</legend>
+          <div class="checks">
+            <label><input type="checkbox" name="field" value="title" checked>Title</label>
+            <label><input type="checkbox" name="field" value="artist" checked>Artist</label>
+            <label><input type="checkbox" name="field" value="year">Year</label>
+          </div>
+        </fieldset>
+        <label>Steal time<select id="window">
+          <option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option>
+        </select></label>
+        <label>Spend a steal<select id="spending">
+          <option value="submit">On submission</option><option value="win">Only on a win</option><option value="keep">Never · keep eligibility</option>
+        </select></label>
+        <details class="rule-options"><summary>Spelling, card and tip rules</summary>
+          <label>Typo tolerance<select id="spelling" aria-describedby="spelling-help">
+            <option value="strict">Strict · exact spelling</option>
+            <option value="standard" selected>Standard · 1 typo from 5 characters</option>
+            <option value="relaxed">Relaxed · 2 typos from 9 characters</option>
+          </select></label>
+          <p class="small" id="spelling-help">Relaxed also allows one typo from 5 characters. Accents and punctuation are ignored. Years always need an exact match.</p>
+          <label>Win the current card on a steal<select id="card-rule">
+            <option value="miss-year">Missed placement + exact year</option>
+            <option value="none">Never · earn a steal only</option>
+            <option value="miss">Any missed placement</option>
+            <option value="any-year">Any placement + exact year</option>
+          </select></label>
+          <label>Earn a steal on your turn with<select id="tip-rule">
+            <option value="either">Title or artist</option>
+            <option value="title">Title</option><option value="artist">Artist</option>
+            <option value="both">Title and artist</option>
+          </select></label>
+        </details>
+        <p class="small" id="rules">Fastest complete answer wins. If nobody gets all the fields, the first partial match wins.</p>
+        <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
+        </section>
+        <section id="decks-step" aria-labelledby="decks-heading" hidden>
+          <p class="kicker">Step 2 of 2</p>
+          <h2 id="decks-heading" tabindex="-1">Choose decks</h2>
+          <p class="small">Pick one or mix several.</p>
+          <div id="catalog-status" class="small" role="status">Loading base decks…</div>
+          <button type="button" id="room-base-decks" hidden>Reload decks</button>
+          <div id="music-grid"></div>
+          <p id="mix-count" class="small" role="status"></p>
+        <details class="backup"><summary>Open a Myster backup</summary><label>Library file<input type="file" accept=".json,application/json" id="backup-file"></label></details>
+          <div class="actions deck-step-actions">
+            <button type="button" id="back-to-rules">Back</button>
+            <button id="create" class="primary">Create room</button>
+          </div>
+        </section>
+      </form>
+    </div>
+    <div id="game" hidden></div>
+    <p id="notice" role="alert"></p>
+  </main>
+  <script type="module" src="assets/room.mjs"></script>
+</body>
+</html>

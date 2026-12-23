@@ -1,0 +1,528 @@
+import { playLink, songQR as qr } from './music-link.mjs';
+const count = n => n + (n === 1 ? ' steal' : ' steals');
+const tips = { title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
+const awards = {
+  'miss-year': 'An exact year also wins a misplaced or unplaced card.',
+  'none': 'Only the active player can win a card.',
+  'miss': 'A steal also wins any misplaced or unplaced card.',
+  'any-year': 'An exact year also takes the card, even if placed correctly.',
+};
+const costs = {
+  submit: 'Submitting costs one steal, even if you miss.',
+  win: 'You spend one steal only if you win the card.',
+  keep: 'Once earned, your steals never run out.',
+};
+const labels = { title: 'Title', artist: 'Artist', year: 'Release year' };
+function node(tag, value, css) {
+  const el = document.createElement(tag);
+  if (value !== undefined) el.textContent = value;
+  if (css) el.className = css;
+  return el;
+}
+function button(text, click, primary = false) {
+  const b = node('button', text, primary ? 'primary' : '');
+  b.type = 'button';
+  b.onclick = click;
+  return b;
+}
+function scoreboard(s, send) {
+  const board = node('div', '', 'board');
+  board.setAttribute('aria-label', 'Scoreboard');
+  s.players.forEach(({ name, timeline, credits }, i) => {
+    const active = s.phase === 'lobby' ? i === s.me : s.turn === i;
+    const row = node('div', '', active ? 'person current' : 'person');
+    row.append(node('span', name));
+    if (s.phase !== 'lobby') {
+      row.append(node('b', String(timeline.length)), node('small', count(credits)));
+    } else if (s.me === -1) {
+      const remove = button('×', () => send('remove', { index: i, name }));
+      remove.setAttribute('aria-label', 'Remove ' + name);
+      const music = button(i === s.music ? 'Music phone ✓' : 'Set music phone', () => send('music', { index: i, name }));
+      music.className = 'assign-music';
+      music.setAttribute('aria-pressed', String(i === s.music));
+      music.setAttribute('aria-label', 'Music phone for ' + name);
+      row.append(music, remove);
+    }
+    board.append(row);
+  });
+  return board;
+}
+
+function timeline(line, slot = null, showArtist = false) {
+  const list = node('div', '', 'timeline');
+  for (const { year, artist } of line) {
+    const card = node('div', '', 'year');
+    card.append(node('b', year));
+    if (showArtist) {
+      card.title = artist;
+      card.append(node('span', artist));
+    }
+    list.append(card);
+  }
+  if (slot !== null) {
+    const missing = node('div', '?', 'year mystery');
+    missing.setAttribute('aria-label', 'Your placement');
+    list.insertBefore(missing, list.children[slot] || null);
+  }
+  return list;
+}
+
+function gap(line, i) {
+  if (!i) return 'Before ' + line[0].year;
+  if (i === line.length) return 'After ' + line[i - 1].year;
+  return 'Between ' + line[i - 1].year + ' and ' + line[i].year;
+}
+
+function placement(line, send, interaction) {
+  const form = node('form');
+  form.id = 'place';
+  const track = timeline(line);
+  track.classList.add('placement-track');
+  track.setAttribute('aria-label', 'Timeline placement');
+  const cards = [...track.children];
+  const label = node('output', '', 'placement-position');
+  label.setAttribute('aria-live', 'polite');
+  const mystery = button('?', () => {});
+  mystery.className = 'year mystery';
+  const back = button('←', () => update(index - 1));
+  const next = button('→', () => update(index + 1));
+  back.setAttribute('aria-label', 'Move earlier');
+  next.setAttribute('aria-label', 'Move later');
+  let index = interaction.slot ?? Math.floor(line.length / 2);
+
+  function update(slot, announce = true) {
+    index = Math.max(0, Math.min(line.length, slot));
+    interaction.slot = index;
+    track.insertBefore(mystery, cards[index] ?? null);
+    label.textContent = gap(line, index);
+    mystery.setAttribute('aria-label', 'Mystery card. ' + label.textContent);
+    back.disabled = index === 0;
+    next.disabled = index === line.length;
+    if (announce) send('preview', { slot: index });
+  }
+
+  let drag;
+  let frame;
+  const ghost = node('span', '?', 'dragged-card');
+  ghost.hidden = true;
+  ghost.setAttribute('aria-hidden', 'true');
+  function dragFrame() {
+    if (!drag || !track.isConnected) return;
+    const edge = track.getBoundingClientRect();
+    if (drag.x < edge.left + 28) track.scrollLeft -= 8;
+    if (drag.x > edge.right - 28) track.scrollLeft += 8;
+    const current = cards.findIndex(card => {
+      const rect = card.getBoundingClientRect();
+      return drag.x < rect.left + rect.width / 2;
+    });
+    const slot = current < 0 ? cards.length : current;
+    if (slot !== index) update(slot);
+    frame = requestAnimationFrame(dragFrame);
+  }
+  mystery.onpointerdown = event => {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    track.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX };
+    ghost.hidden = false;
+    ghost.style.left = event.clientX + 'px';
+    ghost.style.top = event.clientY + 'px';
+    track.classList.add('dragging');
+    frame = requestAnimationFrame(dragFrame);
+  };
+  track.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    drag.x = event.clientX;
+    ghost.style.left = event.clientX + 'px';
+    ghost.style.top = event.clientY + 'px';
+  };
+  function end(event) {
+    if (drag?.id !== event.pointerId) return;
+    if (event.type === 'pointerup') {
+      drag.x = event.clientX;
+      cancelAnimationFrame(frame);
+      dragFrame();
+    }
+    drag = null;
+    cancelAnimationFrame(frame);
+    ghost.hidden = true;
+    track.classList.remove('dragging');
+  }
+  track.onpointerup = track.onpointercancel = track.onlostpointercapture = end;
+  mystery.onkeydown = event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    update(index + (event.key === 'ArrowLeft' ? -1 : 1));
+    mystery.focus({ preventScroll: true });
+    mystery.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  cards.forEach((card, i) => { card.onclick = event => {
+    const rect = card.getBoundingClientRect();
+    update(i + (event.clientX >= rect.left + rect.width / 2 ? 1 : 0));
+  }; });
+  update(index, false);
+  const controls = node('div', '', 'placement-controls');
+  controls.append(back, label, next);
+  form.append(track, ghost, controls, node('button', 'Submit placement', 'primary wide'));
+  form.onsubmit = event => {
+    event.preventDefault();
+    send('place', { slot: index });
+  };
+  return form;
+}
+
+function yearPicker(input) {
+  const picker = node('details', '', 'year-picker');
+  picker.append(node('summary', 'Scroll years'));
+  const wheel = node('div', '', 'year-wheel');
+  wheel.setAttribute('aria-label', 'Choose a year');
+  wheel.tabIndex = 0;
+  picker.append(wheel);
+  picker.ontoggle = () => {
+    if (!picker.open) return;
+    const last = Math.max(2026, new Date().getFullYear());
+    const start = Math.max(1000, Math.min(last, Number(input.value) || 1990));
+    if (!wheel.children.length) {
+      const years = document.createDocumentFragment();
+      for (let year = 1000; year <= last; year++) {
+        const choice = button(String(year), () => {
+          input.value = String(year);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          picker.open = false;
+          picker.querySelector('summary').focus();
+        });
+        choice.tabIndex = -1;
+        years.append(choice);
+      }
+      wheel.append(years);
+    }
+    wheel.scrollTop = wheel.children[start - 1000].offsetTop - wheel.clientHeight / 2 + 20;
+  };
+  wheel.onkeydown = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const center = wheel.scrollTop + wheel.clientHeight / 2;
+    const index = Math.min(wheel.children.length - 1, Math.max(0, Math.floor(center / 40)));
+    wheel.children[index]?.click();
+  };
+  return picker;
+}
+
+function answerForm(s, send, action, interaction) {
+  const form = node('form', '', 'round-answers');
+  form.id = 'guess';
+  form.dataset.action = action;
+  const submit = node('button', { tip: 'Submit tips', quiet: 'Submit quietly', steal: 'Submit steal' }[action], 'primary wide');
+  const draft = (interaction.drafts ??= {})[action] ??= {};
+  const scoringFields = action === 'steal' ? s.required
+    : action === 'tip' && ['title', 'artist'].includes(s.tipRule) ? [s.tipRule] : ['title', 'artist'];
+  const canSubmit = action !== 'tip' || s.choice !== null;
+  for (const field of ['artist', 'title', 'year']) {
+    const row = node('div', '', scoringFields.includes(field) ? 'guess-field' : 'guess-field optional-answer');
+    const label = node('label');
+    label.append(node('span', labels[field]));
+    if (!scoringFields.includes(field)) {
+      const exact = action === 'steal' && field === 'year' && s.cardRule.endsWith('year');
+      label.append(node('small', exact ? 'Optional · exact year can win the card' : 'Optional · does not count', 'answer-hint'));
+    }
+    const input = node('input');
+    input.name = field;
+    input.autocomplete = 'off';
+    input.value = draft[field] || '';
+    input.maxLength = field === 'year' ? 4 : 200;
+    if (field === 'year') input.inputMode = 'numeric';
+    label.append(input);
+    row.append(label);
+    if (field === 'year') row.append(yearPicker(input));
+    form.append(row);
+  }
+  function refresh() {
+    submit.disabled = !canSubmit || (action !== 'tip' &&
+      !scoringFields.some(field => form.elements[field].value.trim()));
+  }
+  form.oninput = () => {
+    Object.assign(draft, Object.fromEntries(new FormData(form)));
+    refresh();
+  };
+  form.append(submit);
+  if (!canSubmit) form.append(node('small', 'Lock your placement to submit your tip.', 'answer-hint'));
+  refresh();
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!submit.disabled) send(action, { answers: Object.fromEntries(new FormData(form)) });
+  };
+  return form;
+}
+
+function guestAnswers(area, s, send, interaction) {
+  const quiet = !s.quietSubmitted;
+  const steal = s.phase === 'steal' && !s.submitted && s.players[s.me].credits > 0;
+  const choices = node('div', '', 'actions');
+  const formSlot = node('div');
+  const tipButton = button('Tip', () => open('quiet'));
+  const stealButton = button('Steal', () => open('steal'));
+  tipButton.disabled = !quiet;
+  stealButton.disabled = !steal;
+  choices.append(tipButton, stealButton);
+  function open(action, focus = true) {
+    interaction.answerAction = action;
+    tipButton.setAttribute('aria-pressed', String(action === 'quiet'));
+    stealButton.setAttribute('aria-pressed', String(action === 'steal'));
+    const form = answerForm(s, send, action, interaction);
+    formSlot.replaceChildren(form);
+    if (focus) form.elements.artist.focus({ preventScroll: true });
+  }
+  area.append(choices, formSlot);
+  if (interaction.answerAction === 'quiet' && quiet) open('quiet', false);
+  if (interaction.answerAction === 'steal' && steal) open('steal', false);
+}
+
+function tvTimelines(s) {
+  const table = node('section', '', 'tv-timelines');
+  table.setAttribute('aria-label', 'Player timelines');
+  s.players.forEach((player, index) => {
+    const row = node('div', '', s.turn === index ? 'tv-line active-line' : 'tv-line');
+    row.append(node('h2', player.name));
+    const slot = s.phase === 'turn' && index === s.turn ? s.choice ?? s.cursor ?? null : null;
+    row.append(timeline(player.timeline, slot, true));
+    table.append(row);
+  });
+  return table;
+}
+
+function reviewSteals(s, send) {
+  const dialog = node('dialog', '', 'steal-review');
+  dialog.setAttribute('aria-labelledby', 'review-title');
+  const title = node('h2', 'Review steals');
+  title.id = 'review-title';
+  const header = node('div', '', 'page-line');
+  header.append(title, button('Cancel', () => dialog.close()));
+  dialog.append(header, node('p', s.song.title + ' · ' + s.song.artist + ' · ' + s.song.year, 'reference'));
+  dialog.append(node('p', 'Shown in submission order. Choose whose answer the group accepts. The year and card rules still apply.', 'small'));
+  const form = node('form');
+  const list = node('fieldset');
+  list.append(node('legend', 'Steal attempts'));
+  const effect = node('p', '', 'effect');
+  effect.setAttribute('role', 'status');
+  const apply = node('button', 'Award steal', 'primary wide');
+  apply.disabled = true;
+  let selected;
+  for (const attempt of s.attempts) {
+    const { index, answers, hits, recipient } = attempt;
+    const row = node('label');
+    const radio = node('input');
+    radio.type = 'radio';
+    radio.name = 'challenger';
+    radio.value = index;
+    const name = s.players[index].name;
+    const current = index === s.challenger;
+    const restore = index === s.original;
+    radio.disabled = current || (!attempt.canAward && !restore);
+    const entry = node('span');
+    entry.append(node('strong', name + (current ? ' · Current winner' : restore ? ' · Original winner' : '')));
+    for (const [field, value] of Object.entries(answers)) {
+      const line = node('span', labels[field] + ' · ' + value);
+      line.append(node('small', hits.includes(field) ? 'Matched' : 'Missed'));
+      entry.append(line);
+    }
+    radio.onchange = () => {
+      selected = attempt;
+      apply.disabled = false;
+      apply.textContent = restore ? 'Restore original result' : 'Award steal to ' + name;
+      const card = recipient === null ? 'No card awarded.' : 'Card goes to ' + s.players[recipient].name + '.';
+      const replaced = currentAward(s);
+      effect.textContent = (replaced ? 'Replaces the steal earned by ' + replaced + '. ' : '') + card;
+    };
+    row.append(radio, entry);
+    list.append(row);
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!selected) return;
+    dialog.close();
+    send(selected.index === s.original ? 'undo' : 'award', { index: selected.index, reviewId: s.reviewId });
+  };
+  form.append(list, effect, apply);
+  dialog.append(form);
+  return dialog;
+}
+
+function currentAward(s) {
+  if (s.bonus) return s.players[s.turn].name;
+  return s.players[s.challenger]?.name;
+}
+
+function podium(s, area) {
+  const scores = s.players.map(p => p.timeline.length);
+  const top = Math.max(...scores);
+  const dots = Math.max(...s.dots);
+  const leaders = values => s.players.filter((_, i) => values[i] === Math.max(...values)).map(p => p.name).join(' & ');
+  area.append(node('h1', leaders(scores)), node('p', 'Top score · ' + top + (top === 1 ? ' card' : ' cards'), 'reveal-line'));
+  area.append(node('p', dots ? 'Pirospont · ' + leaders(s.dots) + '  ● ' + dots : 'No pirospont this time.', 'result'));
+}
+
+export function render(root, s, send, interaction = {}) {
+  if (s.waiting) {
+    const area = node('div', '', 'panel');
+    area.append(node('h1', 'Waiting for approval'), node('p', 'The host can accept your request on the big screen.'));
+    root.replaceChildren(area);
+    return;
+  }
+  const host = s.me === -1;
+  const area = node('div');
+  const grid = node('div', '', 'stage-grid');
+  const actions = node('div', '', 'actions');
+  const me = s.players[s.me];
+  const active = s.players[s.turn];
+  const mine = s.me === s.turn;
+  const fields = s.required.map(f => labels[f]).join(' + ');
+  const command = (title, action, primary = true) => {
+    const b = button(title, () => send(action, { reviewId: s.reviewId }), primary);
+    actions.append(b);
+    return b;
+  };
+  const heading = value => area.append(node('h1', value, 'turn-heading'));
+  const note = value => area.append(node('p', value));
+  grid.append(area);
+  if (s.phase === 'lobby') {
+    if (host) {
+      const origin = s.joinOrigin || location.origin;
+      const url = new URL('join.html', origin + location.pathname);
+      area.append(node('h1', 'Join the room'), node('div', s.code, 'code'), node('span', url.host + url.pathname, 'join-link'));
+      url.searchParams.set('room', s.code);
+      const { privacy, invite, locked, requests } = s.lobby;
+      if (invite) url.hash = new URLSearchParams({ invite }).toString();
+      if (!locked) {
+        grid.append(qr(url.href, 'Scan to join room ' + s.code));
+        note({
+          private: 'Scan the private invitation. Players who type the code need approval.',
+          strict: 'Everyone needs host approval. Scan the QR or type the room code.',
+          friends: 'Anyone with this room code can join while the lobby is open.',
+        }[privacy]);
+      } else note('Lobby locked. Only seated players can return.');
+      command('Start game', 'start').disabled = !s.players.length || s.players.length + (s.computers || 0) < 2;
+      if (s.players.length) note('Optionally choose a music phone to start the timer from a player’s seat.');
+      actions.append(button(locked ? 'Unlock lobby' : 'Lock lobby', () => send('lock', { locked: !locked })));
+      if (invite) actions.append(button('New invite QR', () => send('rotate')));
+      if (requests.length) {
+        area.append(node('h2', 'Join requests'));
+        for (const { id, name } of requests) {
+          const row = node('div', '', 'join-request');
+          const approve = button('Accept', () => send('approve', { id }));
+          const decline = button('Decline', () => send('decline', { id }));
+          approve.setAttribute('aria-label', 'Accept ' + name);
+          decline.setAttribute('aria-label', 'Decline ' + name);
+          row.append(node('strong', name), approve, decline);
+          area.append(row);
+        }
+      }
+    } else {
+      area.append(node('div', 'Room ' + s.code, 'kicker'));
+      heading('You’re in, ' + me.name);
+      note('Wait for the host to start. Keep this tab open.');
+    }
+    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · ' + s.stealSeconds + 's steals', 'small'));
+    area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + awards[s.cardRule], 'small'));
+    area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
+    const seats = s.players.length + (s.computers || 0);
+    area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
+    if (!host && s.me === s.music) note('You control the music. Start the timer when you hear the song.');
+    area.append(scoreboard(s, send));
+  } else {
+    area.append(node('div', (me ? me.name + ' · ' + count(me.credits) + ' left  /  ' : '') + 'Song ' + s.round + ' of ' + s.total, 'kicker'));
+    if (s.until) {
+      const timer = node('div', '', 'timer');
+      const seconds = node('span');
+      seconds.id = 'left';
+      timer.setAttribute('role', 'timer');
+      timer.append(seconds, node('small', 'sec'));
+      (host ? grid : area).append(timer);
+    }
+    if (s.phase === 'cue') {
+      heading(mine ? 'You’re up' : active.name + '’s turn');
+      if (host || s.me === s.music) {
+        const link = playLink(s.payload);
+        if (link) actions.append(link);
+        if (host) {
+          note(s.practice ? 'Scan with QRSong or start without music to practise the rules.'
+            : 'Scan the square in QRSong with Spotify selected. Start the timer when you hear the song.');
+          grid.append(qr(s.payload, 'Scan this song in QRSong with Spotify selected'));
+        } else {
+          note('Scan the TV with QRSong or use a spare phone. Once you hear music, return here to start the timer.');
+        }
+        command('Start timer', 'play');
+        if (host && s.round < s.total) command('Skip song', 'skip', false);
+      } else {
+        note(mine ? 'Listen for the music. Place the song when the timer starts.' : 'Waiting for the music to start.');
+      }
+    } else if (s.phase === 'turn') {
+      if (mine) {
+        heading(s.choice === null ? 'Place the song' : s.submitted ? 'Tips saved' : 'Name the song');
+        if (s.choice === null) {
+          note('Drag the ? card into the right gap. Equal years can go on either side.');
+          area.append(placement(active.timeline, send, interaction));
+        } else area.append(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'));
+        if (!s.submitted) {
+          note('Earn a steal with the correct ' + tips[s.tipRule] + '.');
+          area.append(answerForm(s, send, 'tip', interaction));
+        }
+      } else if (host) {
+        heading(active.name + '’s turn');
+        note(s.choice === null ? 'Choosing a spot' : 'Placement locked');
+      } else {
+        heading(s.quietSubmitted ? 'Quiet guess saved' : 'Play for a pirospont');
+        note('Tip quietly for a secret point. Steals open when the turn ends.');
+        guestAnswers(area, s, send, interaction);
+      }
+    } else if (s.phase === 'steal') {
+      heading(mine && !s.missed && !s.submitted ? 'Overtime' : host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : 'Make a steal');
+      if (mine) {
+        note(s.missed ? 'No placement in time. Your earlier cards are safe.' : s.submitted ? 'Your tips are in.' : 'Submit now. A correct steal closes your tips.');
+        if (!s.missed && !s.submitted) area.append(answerForm(s, send, 'tip', interaction));
+      } else if (host) note('The first complete answer wins. If nobody gets all fields, the fastest partial can win.');
+      else {
+        note(s.submitted ? 'Your steal is in.' : !me.credits ? 'You have no steals. You can still tip.' : costs[s.spending]);
+        guestAnswers(area, s, send, interaction);
+      }
+    } else {
+      const who = s.players[s.winner];
+      const message = !who ? 'No card awarded' : who.name + (s.winner === s.turn ? ' placed it!' : ' stole it!');
+      if (s.phase === 'finished') {
+        podium(s, area);
+        area.append(node('p', message, 'reveal-line'));
+      } else heading(message);
+      if (s.overridden) {
+        area.append(node('p', 'Party decision · ' + currentAward(s) + ' earned the steal.', 'reveal-line'));
+      } else if (s.hits.length) {
+        const type = s.required.every(field => s.hits.includes(field)) ? 'Full' : 'Partial';
+        const award = s.players[s.challenger].name + ' earned a steal. ';
+        note(award + type + ' match · ' + s.hits.map(f => labels[f]).join(' + '));
+      }
+      if (s.bonus) area.append(node('span', active.name + ' earned a steal', 'tag'));
+      if (me && !mine && s.submitted) {
+        const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
+        area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
+      }
+      const card = node('div', '', 'tile answer');
+      card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist));
+      grid.append(card);
+      if (host) {
+        area.append(node('p', 'Pause the music in QRSong before continuing.', 'small'));
+        if (s.attempts) {
+          const dialog = reviewSteals(s, send);
+          actions.append(button('Review steals', () => dialog.showModal()), dialog);
+          if (s.overridden) command('Undo override', 'undo', false);
+        }
+        if (s.phase === 'finished') command('Play again', 'again');
+        else if (s.confirmFinal) command('Confirm final score', 'confirm');
+        else command('Next song', 'next');
+      } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
+    }
+    if (host || s.song || s.practice) {
+      area.append(scoreboard(s, send), node('p', 'First to ' + s.target, 'small'));
+    }
+  }
+  if (actions.children.length) area.append(actions);
+  root.replaceChildren(grid);
+  if (host && s.phase !== 'lobby') root.append(tvTimelines(s));
+}
