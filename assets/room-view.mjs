@@ -311,7 +311,7 @@ function guestAnswers(area, s, send, interaction) {
   if (interaction.answerAction === 'steal' && steal) open('steal', false);
 }
 
-function tvTimelines(s, interaction) {
+function tvTimelines(s, interaction, revealed) {
   const table = node('section', '', 'tv-timelines');
   table.setAttribute('aria-label', 'Player timelines');
   function row(player, index) {
@@ -320,7 +320,13 @@ function tvTimelines(s, interaction) {
     line.append(node('h2', player.name + (active ? ' · Active player' : '') + ' · ' +
       player.timeline.length + ' cards · ' + count(player.credits)));
     const slot = s.phase === 'turn' && active ? s.choice ?? s.cursor ?? null : null;
-    line.append(timeline(player.timeline, slot, true));
+    const track = timeline(player.timeline, slot, true);
+    if (revealed && s.winner === index) {
+      const match = player.timeline.findIndex(card => card.title === s.song.title &&
+        card.artist === s.song.artist && card.year === s.song.year);
+      track.children[match]?.classList.add('just-revealed');
+    }
+    line.append(track);
     return line;
   }
   table.append(row(s.players[s.turn], s.turn));
@@ -332,6 +338,8 @@ function tvTimelines(s, interaction) {
   status.setAttribute('role', 'status');
   const previous = button('Previous timelines', () => show(page - 1));
   const next = button('Next timelines', () => show(page + 1));
+  previous.dataset.roomFocus = 'timeline-previous';
+  next.dataset.roomFocus = 'timeline-next';
   const pages = Math.ceil(others.length / 2);
   let page;
   function show(index) {
@@ -435,6 +443,8 @@ export function render(root, s, send, interaction = {}) {
   const me = s.players[s.me];
   const active = s.players[s.turn];
   const mine = s.me === s.turn;
+  const revealed = s.phase === 'reveal' && !interaction.revealed;
+  if (revealed) interaction.revealed = true;
   const fields = s.required.map(f => labels[f]).join(' + ');
   const command = (title, action, primary = true) => {
     const b = button(title, () => send(action, { reviewId: s.reviewId }), primary);
@@ -550,7 +560,7 @@ export function render(root, s, send, interaction = {}) {
         guestAnswers(area, s, send, interaction);
       }
     } else if (s.phase === 'steal') {
-      heading(mine && !s.missed && !s.submitted ? 'Overtime' : host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : 'Make a steal');
+      heading(host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : me.credits ? 'Make a steal' : 'Play for a pirospont');
       if (mine) {
         note(s.missed ? 'No placement in time. Your earlier cards are safe.' : s.submitted ? 'Your tips are in.' : 'Submit now. A correct steal closes your tips.');
         if (!s.missed && !s.submitted) area.append(answerForm(s, send, 'tip', interaction));
@@ -578,7 +588,7 @@ export function render(root, s, send, interaction = {}) {
         const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
         area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
       }
-      const card = node('div', '', 'tile answer');
+      const card = node('div', '', revealed ? 'tile answer just-revealed' : 'tile answer');
       card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist));
       if (s.phase === 'finished') {
         const finalSong = node('details', '', 'final-song');
@@ -610,6 +620,6 @@ export function render(root, s, send, interaction = {}) {
     root.replaceChildren(grid);
   }
   if (host && !s.practice && s.phase !== 'lobby' && s.phase !== 'finished') {
-    root.append(tvTimelines(s, interaction));
+    root.append(tvTimelines(s, interaction, revealed));
   }
 }

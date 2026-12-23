@@ -45,6 +45,7 @@ function reset() {
   el('landing').hidden = el('switch').hidden = false;
   el('game').hidden = el('leave').hidden = true;
   el('game').replaceChildren();
+  el('room-announcement').textContent = '';
   if (host) deckStep(false, false);
   if (requested) history.replaceState(null, '', location.pathname);
 }
@@ -235,12 +236,16 @@ function display(data) {
       interaction = {};
       interactionRound = roundKey;
     }
-    const focused = el('game').contains(document.activeElement) ? document.activeElement.name : '';
+    const focused = el('game').contains(document.activeElement) ? document.activeElement : null;
     const previousForm = el('game').querySelector('#guess')?.dataset.action;
     render(el('game'), state, send, interaction);
-    if (focused && el('game').querySelector('#guess')?.dataset.action === previousForm) {
-      el('game').querySelector('#guess')?.elements.namedItem(focused)?.focus({ preventScroll: true });
+    if (focused?.name && el('game').querySelector('#guess')?.dataset.action === previousForm) {
+      el('game').querySelector('#guess')?.elements.namedItem(focused.name)?.focus({ preventScroll: true });
+    } else if (focused?.dataset.roomFocus) {
+      const selector = '[data-room-focus="' + focused.dataset.roomFocus + '"]:enabled';
+      el('game').querySelector(selector)?.focus({ preventScroll: true });
     }
+    if (!current || changed) el('room-announcement').textContent = el('game').querySelector('h1')?.textContent ?? '';
     if (changed) {
       notice.textContent = '';
       if (location.hash === '#scan-song') history.replaceState(null, '', location.pathname + location.search);

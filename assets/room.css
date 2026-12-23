@@ -253,13 +253,17 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
   #game[data-phase="finished"] .answer { max-width: 250px; margin: .75rem 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #game[data-phase="reveal"] .answer,
+  .answer.just-revealed,
+  .tv-line .year.just-revealed,
   #game[data-phase="finished"] .result { animation: reveal-card 200ms ease-out both; }
   @keyframes reveal-card { from { opacity: .65; transform: translateY(6px); } }
 }
 .room #game:not([data-phase="lobby"]) .board { gap: .35rem; margin-block: .6rem; }
 .room #game:not([data-phase="lobby"]) .person { padding: .3rem .6rem; }
 @media (max-width: 760px) {
-  #choose-decks { position: sticky; bottom: .4rem; z-index: 1; }
   .room #landing:has(#decks-step:not([hidden])) > .intro { display: none; }
+}
+.screen-reader-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
