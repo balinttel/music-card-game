@@ -345,7 +345,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #pin-button:hover { background: #efeee9 }
 #pin-button .glyph { width: 16px }
 .locked .song-row:disabled { opacity: 1; cursor: default }
-.locked .page-line .actions,.locked #new-card { display: none }
+.locked #library-add-button,.locked #new-card { display: none }
 .track-line { flex-wrap: wrap }
 .track-line .actions { flex-wrap: wrap }
 #pair { color: #904026 }
