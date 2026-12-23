@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## UI and UX review · awaiting discussion
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) merged at `4cc7cc5`. GitHub CI passed. Pages served matching home, room, join, service worker and catalogue files. The [illustrated audit](docs/ux/README.md) on `review/ui-ux` covers 65 captured states, including a three-player walkthrough. Discuss TV layout, quiet-point eligibility and provider selection before implementation. The release remains unchanged.
+
 ## Release checkpoint · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 GitHub app snapshot `af5ac66` consolidates the local party work through `c339a20` plus the Pages routing fix. GitHub Pages serves the static app. Host, Join and Solo on Pages open the separate [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) at Sites revision `312a1c3`. Its Worker and database are maintained separately. A GitHub merge does not redeploy them. Browser storage is per origin. Export a backup to move personal decks.

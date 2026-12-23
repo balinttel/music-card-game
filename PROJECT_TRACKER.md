@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## UI and UX review · awaiting discussion
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) merged at `4cc7cc5`. GitHub CI passed. Pages served matching home, room, join, service worker and catalogue files. The [illustrated audit](docs/ux/README.md) on `review/ui-ux` covers 65 captured states, including a three-player walkthrough. Discuss TV layout, quiet-point eligibility and provider selection before implementation. The release remains unchanged.
+
 ## Party beta release · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 App snapshot `af5ac66` includes the deck library, 20 standard packs, mixed decks, TV rooms, solo practice, hidden points, host review and Pages routing. See [release checks](TEST_RESULTS.md) and [handoff](HANDOFF.md). Next deliver a UI and UX audit on a separate branch for owner review before implementation. Earlier entries below describe historical builds.
