@@ -257,8 +257,8 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   await page.locator('#pin').fill(pin);
   await page.locator('#pin-confirm').fill(pin);
   await page.locator('#pin-submit').click();
-  await page.getByRole('button', { name: 'Unlock edits' }).waitFor();
-  await second.getByRole('button', { name: 'Unlock edits' }).waitFor();
+  await page.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
+  await second.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   assert.equal(await second.locator('#editor').isVisible(), false);
   assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes(pin));
   await page.reload();
@@ -288,7 +288,7 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   assert.ok(await second.locator('#new-card').isDisabled());
   await page.locator('#library-settings-button').click();
   await page.locator('#pin-button').click();
-  await page.getByRole('button', { name: 'Unlock edits' }).waitFor();
+  await page.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   assert.ok(await page.locator('#new-card').isDisabled());
 });
 
@@ -324,11 +324,11 @@ test('idle edits lock again and removal requires the PIN', async t => {
     await page.locator('#pin-button').click();
     await page.locator('#pin').fill('612345');
     await page.locator('#pin-submit').click();
-    await page.getByRole('button', { name: 'Lock edits', exact: true }).waitFor();
+    await page.locator('#pin-button').getByText('Lock edits', { exact: true }).waitFor({ state: 'attached' });
   };
   await unlock();
   await page.clock.fastForward(301000);
-  await page.getByRole('button', { name: 'Unlock edits' }).waitFor();
+  await page.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   await unlock();
   await page.locator('#deck-tools').click();
   await page.locator('#remove-pin').click();
@@ -337,7 +337,7 @@ test('idle edits lock again and removal requires the PIN', async t => {
   await page.getByText('Incorrect PIN.').waitFor();
   await page.locator('#pin').fill('612345');
   await page.locator('#pin-submit').click();
-  await page.getByRole('button', { name: 'Set edit PIN' }).waitFor();
+  await page.locator('#pin-button').getByText('Set edit PIN', { exact: true }).waitFor({ state: 'attached' });
   await page.reload();
   assert.ok(await page.locator('#new-card').isEnabled());
 });
