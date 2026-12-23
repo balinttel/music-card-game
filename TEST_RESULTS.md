@@ -1,5 +1,13 @@
 # Myster test results
 
+## UI and UX review implementation · PR #14
+
+- A full local application run passed 56 tests after the initial implementation. The focused playback, scanner and party run passed 27 tests. A follow-up exposed duplicate heading text from the live-region announcement in a strict browser locator. Room announcements now describe transitions in distinct language.
+- The final check found the illustrated library needed the deck description module offline. The service worker now caches it. The offline navigation, QR and print regression passed in isolation after the fix.
+- A simulated TV and three guest browsers completed admission, touch placement, quiet tips, overtime, a disputed steal, host override and final scoring. In a separate synthetic test at 1280 × 720, the active row with nine cards ended at y=596. Paging the other timelines preserved the active player.
+- The review captured 56 UI states and ran 23 axe checks without violations. This covers sampled states. Physical Xiaomi, TV distance and remote-control checks are pending.
+- Lighthouse found that a sticky setup button obscured part of the privacy selector on mobile. Removing the overlap restored 100 accessibility. Deferring the catalogue until the deck step brought mobile and desktop room entry to 100 in all categories. The idle recheck reported 99 mobile performance for the library, QR deck and print preview. The corresponding desktop runs reached 100 in all categories. These measurements cover initial loads.
+
 ## PR #13 · party release at `af5ac66`
 
 - 55/55 baseline and 56/56 final tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Default Chrome was absent on the runner. The added Chromium check intercepts the Pages entry URLs and confirms Host, Join and Solo practice route to the hosted origin without forwarding private fragments.

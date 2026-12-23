@@ -257,7 +257,17 @@ function display(data) {
       const selector = '[data-room-focus="' + focused.dataset.roomFocus + '"]:enabled';
       el('game').querySelector(selector)?.focus({ preventScroll: true });
     }
-    if (!current || changed) el('room-announcement').textContent = el('game').querySelector('h1')?.textContent ?? '';
+    if (!current || changed) {
+      el('room-announcement').textContent = {
+        waiting: 'Request sent to the room host.',
+        lobby: 'The room lobby is open.',
+        cue: 'The next song is ready.',
+        turn: 'The placement clock has started.',
+        steal: 'The steal window has opened.',
+        reveal: 'The song answer is available.',
+        finished: 'The final scores are available.',
+      }[next.phase] ?? '';
+    }
     if (changed) {
       notice.textContent = '';
       if (location.hash === '#scan-song') history.replaceState(null, '', location.pathname + location.search);
