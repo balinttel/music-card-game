@@ -38,7 +38,10 @@ async function library(t, direct = false) {
     return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
   });
   await page.goto(base + 'manage.html' + (direct ? '?import=spotify' : ''));
-  if (!direct) await page.locator('#open-import').click();
+  if (!direct) {
+    await page.locator('#library-add-button').click();
+    await page.locator('#open-import').click();
+  }
   return page;
 }
 
@@ -91,6 +94,7 @@ test('imports all 150 Exportify records and skips repeats when appending', async
   await page.reload();
   assert.equal(await page.locator('.song-row').count(), 150);
   assert.match(await page.locator('.song-row').last().textContent(), /Song, 149Björk1997/);
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await page.locator('#csv-file').setInputFiles(file);
   await page.locator('#destination').selectOption('append');
@@ -170,6 +174,7 @@ test('failed and cancelled QRSong lookups leave the deck untouched and local imp
   await Promise.all([page.waitForRequest(provider), page.locator('#load-link').click()]);
   await page.keyboard.press('Escape');
   release();
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
   await page.locator('#review').waitFor();
@@ -235,6 +240,7 @@ test('Wikidata matching requires an explicit lookup and save, preserves existing
 test('PIN protects edits across tabs, reloads and QR editor entry while play and deck switching stay available', async t => {
   const page = await library(t);
   await page.keyboard.press('Escape');
+  await page.locator('#library-add-button').click();
   await page.locator('#new-deck').click();
   await page.locator('#deck-name').fill('Guest deck');
   await page.locator('#save-deck').click();
@@ -245,6 +251,7 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   });
   await second.goto(base + 'manage.html');
   await second.locator('#new-card').click();
+  await page.locator('#library-settings-button').click();
   await page.locator('#pin-button').click();
   const pin = '504196';
   await page.locator('#pin').fill(pin);
@@ -279,6 +286,7 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#new-card').isEnabled());
   assert.ok(await second.locator('#new-card').isDisabled());
+  await page.locator('#library-settings-button').click();
   await page.locator('#pin-button').click();
   await page.getByRole('button', { name: 'Unlock edits' }).waitFor();
   assert.ok(await page.locator('#new-card').isDisabled());
@@ -312,6 +320,7 @@ test('idle edits lock again and removal requires the PIN', async t => {
   await page.evaluate(async () => (await import('/assets/library-lock.mjs')).setPin('612345'));
   await page.reload();
   const unlock = async () => {
+    await page.locator('#library-settings-button').click();
     await page.locator('#pin-button').click();
     await page.locator('#pin').fill('612345');
     await page.locator('#pin-submit').click();

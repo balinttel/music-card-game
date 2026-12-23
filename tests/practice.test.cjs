@@ -114,7 +114,7 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   await page.reload();
   await page.locator('#place').waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.getByText('Submit placement').click();
+  await page.getByText('Lock in').click();
   await page.locator('#guess').waitFor();
   await page.getByText('Submit tips').click();
   await page.getByText('Tips saved').waitFor();

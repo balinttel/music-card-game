@@ -14,19 +14,13 @@
 <body>
   <header class="site-header"></header>
   <main class="library">
-    <div class="page-line">
-      <div class="library-heading">
-        <h1>Deck library</h1>
-        <button id="pin-button" data-icon="lock"><span>Set edit PIN</span></button>
-      </div>
+    <div class="page-line library-top">
+      <h1>Deck library</h1>
       <div class="actions">
-        <button id="new-deck" data-icon="plus">New deck</button>
-        <button class="primary" id="open-import" data-icon="import">Import playlist</button>
+        <button id="library-add-button" data-icon="plus" aria-haspopup="dialog">Add deck</button>
+        <button id="library-settings-button" data-icon="more" aria-label="Library settings" aria-haspopup="dialog"></button>
       </div>
     </div>
-    <div class="footer-tools"><span class="small">Saved in this browser · Back up to move between sites</span>
-      <button id="browse-base-decks" data-icon="library">Browse base decks</button>
-      <button id="backup" data-icon="library">Library backup</button></div>
     <div class="deck-head">
       <div class="cover-art" aria-hidden="true"><img id="library-cover" hidden alt="" width="144" height="144"><span class="disc"></span><i></i></div>
       <div class="deck-info">
@@ -66,6 +60,21 @@
     <p id="no-songs" hidden></p>
 
   </main>
+  <dialog id="library-add" class="library-sheet" aria-labelledby="library-add-title">
+    <div class="page-line"><h2 id="library-add-title">Add deck</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
+    <div class="library-menu">
+      <button id="new-deck" data-icon="plus">New deck</button>
+      <button id="open-import" data-icon="import">Import playlist</button>
+      <button id="browse-base-decks" data-icon="library">Browse base decks</button>
+    </div>
+  </dialog>
+  <dialog id="library-settings" class="library-sheet" aria-labelledby="library-settings-title">
+    <div class="page-line"><h2 id="library-settings-title">Library settings</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
+    <div class="library-menu">
+      <button id="pin-button" data-icon="lock"><span>Set edit PIN</span></button>
+      <button id="backup" data-icon="library">Library backup</button>
+    </div>
+  </dialog>
   <dialog id="base-deck-dialog" aria-labelledby="base-deck-title">
     <div class="page-line"><h2 id="base-deck-title">Base decks</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
     <p>Choose which decks to add. Your existing decks stay in the library.</p>

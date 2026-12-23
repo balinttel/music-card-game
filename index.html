@@ -14,11 +14,12 @@
 <body>
   <header class="site-header"></header>
   <main class="home">
-    <h1>Let’s play</h1>
+    <h1 class="home-heading">Play together</h1>
     <div class="party-entry">
       <a href="room.html" data-icon="tv">Host on TV</a>
       <a href="join.html" data-icon="phone">Join a room</a>
     </div>
+    <h2 class="home-heading">Play with cards</h2>
     <div class="choose">
       <a class="card" href="scan.html">
         <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
@@ -31,7 +32,6 @@
           <path class="scan-line" d="M9 47h78"/>
         </svg>
         <h2>Scan a card</h2>
-        <span>Open the camera</span>
       </a>
       <a class="card" href="youtube.html">
         <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
@@ -39,8 +39,7 @@
           <rect class="video-tile" x="5" y="17" width="84" height="58" rx="15"/>
           <path d="M37 31v30l26-15z"/>
         </svg>
-        <h2>Play a deck</h2>
-        <span>With YouTube</span>
+        <h2>YouTube deck</h2>
       </a>
       <a class="card" href="deck.html">
         <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
@@ -55,11 +54,10 @@
           </g>
         </svg>
         <h2>Show QR cards</h2>
-        <span>For others to scan</span>
       </a>
     </div>
-    <a href="room.html?practice=1" class="library-entry"><span data-icon="play">Solo practice</span><span data-icon="arrow">Play against the computer</span></a>
-    <a href="manage.html" class="library-entry"><span data-icon="library">Deck library</span><span data-icon="arrow">Import playlists and edit cards</span></a>
+    <a href="room.html?practice=1" class="library-entry"><span data-icon="play">Solo practice</span><span data-icon="arrow" aria-hidden="true"></span></a>
+    <a href="manage.html" class="library-entry"><span data-icon="library">Deck library</span><span data-icon="arrow" aria-hidden="true"></span></a>
   </main>
 </body>
 </html>

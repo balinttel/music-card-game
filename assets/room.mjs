@@ -20,7 +20,7 @@ function updateRoomMix() {
   const size = selectedTracks().length;
   const repeats = chosen.reduce((count, deck) => count + deck.cards.length, 0) - size;
   el('mix-count').title = chosen.map(deck => deck.name).join(' · ');
-  el('mix-count').textContent = size + ' unique songs' + ' · ' + chosen.length + ' decks' + (repeats ? ' · ' + repeats + ' repeats removed' : '') + (size > 300 ? ' · 300 randomly selected per game' : '');
+  el('mix-count').textContent = size + (size === 1 ? ' unique song' : ' unique songs') + ' · ' + chosen.length + (chosen.length === 1 ? ' deck' : ' decks') + (repeats ? ' · ' + repeats + ' repeats removed' : '') + (size > 300 ? ' · 300 randomly selected per game' : '');
   el('create').disabled = size < 2;
 }
 
@@ -68,6 +68,16 @@ async function initDecks() {
     el('music-grid').append(group);
     groups.set(name, list);
   }
+
+  el('deck-search').oninput = event => {
+    const query = event.target.value.trim().toLocaleLowerCase();
+    for (const list of groups.values()) {
+      for (const label of list.children) {
+        label.hidden = !label.textContent.toLocaleLowerCase().includes(query);
+      }
+      if (query && [...list.children].some(label => !label.hidden)) list.parentElement.open = true;
+    }
+  };
 
   function add(name, cards, key, group) {
     const unique = new Map();
@@ -162,6 +172,12 @@ async function initDecks() {
 }
 
 function setupRoomSettings() {
+  const rulesDialog = el('steal-options');
+  el('steal-summary').onclick = () => rulesDialog.showModal();
+  el('close-steal-options').onclick = () => rulesDialog.close();
+  rulesDialog.onkeydown = event => {
+    if (event.key === 'Enter' && event.target.matches('select, input')) event.preventDefault();
+  };
   let deckInitialization;
   el('choose-decks').onclick = async () => {
     if (!new FormData(setup).getAll('field').length) return showError('Choose at least one field for steals.');

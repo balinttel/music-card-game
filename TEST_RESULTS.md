@@ -1,5 +1,12 @@
 # Myster test results
 
+## Touch and layout refinement
+
+- A simulated TV and three guest browsers completed a round sequence with a touch drag, Lock in, on-turn tips, a quiet tip, a year-wheel selection, an overtime steal and a host override. The test checks that neither placement arrow is rendered.
+- Captured the phone timeline, guest steal sheet, TV turn and reveal, and scanner image fallback in desktop Chromium. The scanner action now has visible text on the light button.
+- Physical Android drag, keyboard layout, long timeline and TV distance checks remain open. The draft branch has no new public release.
+
+
 ## UI and UX review implementation · PR #14
 
 - A full local application run passed 56 tests after the initial implementation. The focused playback, scanner and party run passed 27 tests. A follow-up exposed duplicate heading text from the live-region announcement in a strict browser locator. Room announcements now describe transitions in distinct language.

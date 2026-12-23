@@ -1,5 +1,11 @@
 # Myster beta tracker
 
+## UI refinement · draft PR #14
+
+- Finger placement and compact phone actions, TV timeline and score layout, searchable deck covers and library sheets implemented on `review/ui-ux`.
+- Next, review the screenshots and run the device checks in [HANDOFF.md](HANDOFF.md).
+
+
 ## UI and UX implementation
 
 The approved review is implemented on `review/ui-ux`. TV setup prioritizes game settings, the lobby keeps Start visible, and the active timeline stays above paged timelines. Phone play has a keyboard-selectable year wheel, touch placement feedback and scoring hints. Quiet points require zero steal credits, and a submitted steal blocks a quiet tip for the same song. Library actions precede the song list, with illustrated standard choices and explicit playback counts. The scanner offers image upload inline on camera failure, and the print preview supports keyboard access and actual-size zoom.

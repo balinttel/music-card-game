@@ -33,7 +33,6 @@
       </div>
       <form id="setup" class="panel">
         <section id="rules-step" aria-labelledby="rules-heading">
-        <p class="kicker">Step 1 of 2</p>
         <h2 id="rules-heading" tabindex="-1">Game settings</h2>
         <fieldset class="mode"><legend>How are you playing?</legend>
           <div class="checks">
@@ -64,7 +63,9 @@
           <option value="friends">Friends · Anyone with the room code</option>
         </select></label>
         <p class="small" id="privacy-help">Choose Strict if your invite might be shared outside the group.</p>
-        <details class="rule-options"><summary id="steal-summary">Steal settings</summary>
+        <button type="button" id="steal-summary" class="rule-options" aria-haspopup="dialog">Steal settings</button>
+        <dialog id="steal-options" class="room-sheet" aria-labelledby="steal-options-title">
+        <div class="sheet-header"><h2 id="steal-options-title">Steal settings</h2><button id="close-steal-options" type="button" aria-label="Done">×</button></div>
         <fieldset><legend>Steal with</legend>
           <div class="checks">
             <label><input type="checkbox" name="field" value="title" checked>Title</label>
@@ -97,21 +98,22 @@
             <option value="both">Title and artist</option>
           </select></label>
         <p class="small" id="rules">Fastest complete answer wins. If nobody gets all the fields, the first partial match wins.</p>
-        </details>
+        </dialog>
         <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
         </section>
         <section id="decks-step" aria-labelledby="decks-heading" hidden>
-          <p class="kicker">Step 2 of 2</p>
           <h2 id="decks-heading" tabindex="-1">Choose decks</h2>
-          <p class="small">Pick one or mix several.</p>
           <div id="catalog-status" class="small" role="status">Loading base decks…</div>
           <button type="button" id="room-base-decks" hidden>Reload decks</button>
+          <label class="deck-search">Find decks<input id="deck-search" type="search" placeholder="Search by name or genre"></label>
           <div id="music-grid"></div>
-          <p id="mix-count" class="small" role="status"></p>
         <details class="backup"><summary>Open a Myster backup</summary><label>Library file<input type="file" accept=".json,application/json" id="backup-file"></label></details>
+          <div class="deck-step-footer">
+          <p id="mix-count" class="small" role="status"></p>
           <div class="actions deck-step-actions">
             <button type="button" id="back-to-rules">Back</button>
             <button id="create" class="primary" disabled>Create room</button>
+          </div>
           </div>
         </section>
       </form>

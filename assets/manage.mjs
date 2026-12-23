@@ -208,6 +208,8 @@ function deckDialog(rename) {
 }
 
 deckPicker.onchange = () => switchDeck(deckPicker.value);
+element('library-add-button').onclick = () => show('library-add');
+element('library-settings-button').onclick = () => show('library-settings');
 element('new-deck').onclick = () => deckDialog(false);
 element('deck-tools').onclick = () => show('options');
 element('rename-deck').onclick = () => deckDialog(true);
@@ -611,7 +613,10 @@ element('pin-button').onclick = () => {
   if (!crypto.subtle) return report(new Error('Edit PINs require HTTPS or localhost.'));
   if (!hasPin()) pinDialog('setup');
   else if (isLocked()) pinDialog('unlock');
-  else relock();
+  else {
+    element('library-settings').close();
+    relock();
+  }
 };
 element('remove-pin').onclick = () => pinDialog('remove');
 element('pin-dialog').onclose = () => element('pin-form').reset();

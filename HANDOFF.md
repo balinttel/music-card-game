@@ -1,5 +1,11 @@
 # Myster beta handoff
 
+## Touch and layout refinement
+
+Draft [PR #14](https://github.com/balinttel/music-card-game/pull/14) carries the second UI pass. Phone placement uses the square mystery card with a floating drag preview and a separate Lock in action. The TV shows the active timeline and compact scores, with other timelines in a dialog. Tip, Steal, release-year selection, library actions and advanced room rules open on demand. The catalogue step has square covers, search and a persistent mix summary. Game scoring and playback integrations are unchanged.
+
+The next device check is a full round on Xiaomi and a TV, including a drag to both ends of a long timeline, the keyboard and year picker, and a no-camera upload. See [TEST_RESULTS.md](TEST_RESULTS.md). Publish the room service and static build only after approval.
+
 ## UI and UX implementation
 
 The approved review is implemented in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14) on `review/ui-ux`. See [verification](TEST_RESULTS.md). TV setup prioritizes game settings, the lobby keeps Start visible, and the active timeline stays above paged timelines. Phone play has a keyboard-selectable year wheel, touch placement feedback and scoring hints. Quiet points require zero steal credits, and a submitted steal blocks a quiet tip for the same song. Library actions precede the song list, with illustrated standard choices and explicit playback counts. The scanner offers image upload inline on camera failure, and the print preview supports keyboard access and actual-size zoom.

@@ -423,3 +423,29 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .qr-scanner-name { position: absolute; inset: 3% 6% auto; margin: 0; font-size: clamp(.65rem, 3.8cqi, 1rem); font-weight: 700; }
 .card:has(#qr[hidden]) .qr-scanner-name { display: none; }
 .song-row .track-actions { align-self: center; }
+
+#camera-image { color: var(--ink); background: #faf9f6; border-color: #aba5ac; }
+
+.library-top { align-items: center; gap: .75rem; margin-bottom: 1.2rem; }
+.library-top h1, .library-top .actions { margin: 0; }
+.library-menu { display: grid; gap: .55rem; margin-top: 1rem; }
+.library-menu button { justify-content: start; min-height: 48px; }
+@media (max-width: 600px) {
+  .library-sheet { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}
+
+.home .home-heading { font-size: clamp(1.15rem, 3vw, 1.55rem); letter-spacing: -.025em; margin: 1.25rem 0 .6rem; }
+.home .party-entry { margin-top: 0; gap: 8px; border-radius: 0; }
+.home .party-entry a { border-radius: 12px; }
+.home .choose { margin-top: 0; }
+.home .choose h2 { margin-bottom: 0; }
+@media (max-width: 620px) {
+  .home .choose .card:first-child { width: min(100%, 235px); justify-self: center; }
+}
+@media (max-width: 600px) {
+  #editor { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}
+
+.library .library-top .actions { flex-direction: row; }
+.library-top #library-add-button { order: -1; }
+#camera-image { bottom: 13%; }

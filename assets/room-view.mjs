@@ -70,6 +70,14 @@ function gap(line, i) {
   return 'Between ' + line[i - 1].year + ' and ' + line[i].year;
 }
 
+function revealCardInTrack(track, card) {
+  const trackRect = track.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  if (cardRect.left < trackRect.left || cardRect.right > trackRect.right) {
+    track.scrollLeft += (cardRect.left + cardRect.right - trackRect.left - trackRect.right) / 2;
+  }
+}
+
 function placement(line, send, interaction) {
   const form = node('form');
   form.id = 'place';
@@ -81,10 +89,6 @@ function placement(line, send, interaction) {
   label.setAttribute('aria-live', 'polite');
   const mystery = button('?', () => {});
   mystery.className = 'year mystery';
-  const back = button('←', () => update(index - 1));
-  const next = button('→', () => update(index + 1));
-  back.setAttribute('aria-label', 'Move earlier');
-  next.setAttribute('aria-label', 'Move later');
   let index = interaction.slot ?? Math.floor(line.length / 2);
 
   function update(slot, announce = true) {
@@ -93,8 +97,6 @@ function placement(line, send, interaction) {
     track.insertBefore(mystery, cards[index] ?? null);
     label.textContent = gap(line, index);
     mystery.setAttribute('aria-label', 'Mystery card. ' + label.textContent);
-    back.disabled = index === 0;
-    next.disabled = index === line.length;
     if (announce) send('preview', { slot: index });
   }
 
@@ -106,8 +108,8 @@ function placement(line, send, interaction) {
   function dragFrame() {
     if (!drag || !track.isConnected) return;
     const edge = track.getBoundingClientRect();
-    if (drag.x < edge.left + 28) track.scrollLeft -= 8;
-    if (drag.x > edge.right - 28) track.scrollLeft += 8;
+    if (drag.x < edge.left + 34) track.scrollLeft -= Math.min(13, (edge.left + 34 - drag.x) / 3);
+    if (drag.x > edge.right - 34) track.scrollLeft += Math.min(13, (drag.x - edge.right + 34) / 3);
     const current = cards.findIndex(card => {
       const rect = card.getBoundingClientRect();
       return drag.x < rect.left + rect.width / 2;
@@ -120,22 +122,23 @@ function placement(line, send, interaction) {
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     track.setPointerCapture(event.pointerId);
+    track.classList.add('dragging');
     drag = { id: event.pointerId, x: event.clientX, original: index };
     ghost.hidden = false;
     ghost.style.left = event.clientX + 'px';
-    ghost.style.top = event.clientY + 'px';
-    track.classList.add('dragging');
+    ghost.style.top = Math.max(64, event.clientY - 30) + 'px';
     frame = requestAnimationFrame(dragFrame);
   };
   track.onpointermove = event => {
     if (drag?.id !== event.pointerId) return;
     drag.x = event.clientX;
     ghost.style.left = event.clientX + 'px';
-    ghost.style.top = event.clientY + 'px';
+    ghost.style.top = Math.max(64, event.clientY - 30) + 'px';
   };
   function end(event) {
     if (drag?.id !== event.pointerId) return;
-    if (event.type === 'pointerup') {
+    const edge = track.getBoundingClientRect();
+    if (event.type === 'pointerup' && event.clientY >= edge.top - 24 && event.clientY <= edge.bottom + 32) {
       drag.x = event.clientX;
       cancelAnimationFrame(frame);
       dragFrame();
@@ -153,16 +156,17 @@ function placement(line, send, interaction) {
     event.preventDefault();
     update(index + (event.key === 'ArrowLeft' ? -1 : 1));
     mystery.focus({ preventScroll: true });
-    mystery.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    revealCardInTrack(track, mystery);
   };
   cards.forEach((card, i) => { card.onclick = event => {
     const rect = card.getBoundingClientRect();
     update(i + (event.clientX >= rect.left + rect.width / 2 ? 1 : 0));
   }; });
   update(index, false);
-  const controls = node('div', '', 'placement-controls');
-  controls.append(back, label, next);
-  form.append(track, ghost, controls, node('button', 'Submit placement', 'primary wide'));
+  form.append(track, ghost, label, node('button', 'Lock in', 'primary wide'));
+  requestAnimationFrame(() => {
+    if (mystery.isConnected) revealCardInTrack(track, mystery);
+  });
   form.onsubmit = event => {
     event.preventDefault();
     send('place', { slot: index });
@@ -171,9 +175,12 @@ function placement(line, send, interaction) {
 }
 
 function yearPicker(input) {
-  const picker = node('details', '', 'year-picker');
-  const summary = node('summary', 'Scroll years');
-  picker.append(summary);
+  const picker = node('div', '', 'year-picker');
+  const dialog = node('dialog', '', 'room-sheet year-sheet');
+  dialog.setAttribute('aria-label', 'Choose release year');
+  const trigger = button('Scroll years', open);
+  picker.append(trigger, dialog);
+  dialog.append(sheetHeader('Choose year', dialog));
   const wheel = node('div', '', 'year-wheel');
   const first = 1000;
   const last = Math.max(2026, new Date().getFullYear());
@@ -181,12 +188,11 @@ function yearPicker(input) {
   wheel.setAttribute('role', 'listbox');
   wheel.setAttribute('aria-label', 'Choose a year');
   wheel.tabIndex = 0;
-  picker.append(wheel);
+  dialog.append(wheel);
   function commit(year) {
     input.value = String(year);
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    picker.open = false;
-    summary.focus();
+    dialog.close();
   }
   function selectedYear() {
     return Math.max(first, Math.min(last, first + Math.round(wheel.scrollTop / rowHeight)));
@@ -199,8 +205,7 @@ function yearPicker(input) {
     previous?.setAttribute('aria-selected', 'true');
     wheel.setAttribute('aria-activedescendant', 'wheel-year-' + year);
   }
-  picker.ontoggle = () => {
-    if (!picker.open) return;
+  function open() {
     if (!wheel.children.length) {
       const years = document.createDocumentFragment();
       for (let year = first; year <= last; year++) {
@@ -213,9 +218,11 @@ function yearPicker(input) {
       wheel.append(years);
     }
     const start = Math.max(first, Math.min(last, Number(input.value) || 1990));
+    dialog.showModal();
     wheel.scrollTop = (start - first) * rowHeight;
     highlight();
-  };
+    wheel.focus({ preventScroll: true });
+  }
   wheel.onscroll = highlight;
   wheel.onkeydown = event => {
     const year = selectedYear();
@@ -247,11 +254,9 @@ function answerForm(s, send, action, interaction) {
     const row = node('div', '', scoringFields.includes(field) ? 'guess-field scoring-answer' : 'guess-field optional-answer');
     const label = node('label');
     label.append(node('span', labels[field]));
-    if (scoringFields.includes(field)) {
-      label.append(node('small', 'Counts toward this answer', 'answer-hint'));
-    } else {
+    if (!scoringFields.includes(field)) {
       const exact = action === 'steal' && field === 'year' && s.cardRule.endsWith('year');
-      label.append(node('small', exact ? 'Optional · exact year can win the card' : 'Optional · does not count', 'answer-hint'));
+      label.append(node('small', exact ? 'Can win the card' : 'Optional', 'answer-hint'));
     }
     const input = node('input');
     input.name = field;
@@ -261,7 +266,10 @@ function answerForm(s, send, action, interaction) {
     if (field === 'year') input.inputMode = 'numeric';
     label.append(input);
     row.append(label);
-    if (field === 'year') row.append(yearPicker(input));
+    if (field === 'year') {
+      row.classList.add('year-field');
+      row.append(yearPicker(input));
+    }
     form.append(row);
   }
   function refresh() {
@@ -282,33 +290,40 @@ function answerForm(s, send, action, interaction) {
   return form;
 }
 
+function sheetHeader(title, dialog) {
+  const header = node('div', '', 'sheet-header');
+  const close = button('×', () => dialog.close());
+  close.setAttribute('aria-label', 'Close');
+  header.append(node('h2', title), close);
+  return header;
+}
+
 function guestAnswers(area, s, send, interaction) {
   const quiet = !s.quietSubmitted && s.quietEligible;
   const steal = s.phase === 'steal' && !s.submitted && s.players[s.me].credits > 0;
-  const choices = node('div', '', 'actions');
-  const formSlot = node('div');
+  const choices = node('div', '', 'guest-actions');
   const tipButton = button('Tip', () => open('quiet'));
-  const stealButton = button('Steal', () => open('steal'));
+  const stealButton = button(steal && s.spending === 'submit' ? 'Steal · −1' : 'Steal',
+    () => open('steal'), steal);
   tipButton.disabled = !quiet;
   stealButton.disabled = !steal;
   choices.append(tipButton, stealButton);
-  function open(action, focus = true) {
-    interaction.answerAction = action;
-    tipButton.setAttribute('aria-pressed', String(action === 'quiet'));
-    stealButton.setAttribute('aria-pressed', String(action === 'steal'));
+  const dialog = node('dialog', '', 'room-sheet');
+  function open(action) {
+    const isSteal = action === 'steal';
+    const title = isSteal ? 'Steal' : 'Secret tip';
+    dialog.setAttribute('aria-label', title);
     const form = answerForm(s, send, action, interaction);
-    formSlot.replaceChildren(form);
-    if (focus) form.elements.artist.focus({ preventScroll: true });
+    dialog.replaceChildren(sheetHeader(title, dialog), node('p',
+      isSteal ? costs[s.spending] : 'A correct tip earns a secret point.', 'small'), form);
+    interaction.answerAction = action;
+    dialog.showModal();
   }
-  const eligibility = node('p', s.quietSubmitted ? 'Quiet tip saved.' : quiet
-    ? 'A correct quiet tip earns a secret point.'
-    : s.submitted && s.phase === 'steal' ? 'Steal submitted.'
-    : count(s.players[s.me].credits) + ' left · Quiet tips are for players with zero steals.', 'small');
-  const stealHelp = node('p', steal ? costs[s.spending] : s.phase === 'turn' && s.players[s.me].credits
-    ? 'You can steal when the turn ends.' : '', 'small');
-  area.append(choices, eligibility, stealHelp, formSlot);
-  if (interaction.answerAction === 'quiet' && quiet) open('quiet', false);
-  if (interaction.answerAction === 'steal' && steal) open('steal', false);
+  dialog.onclose = () => { if (dialog.isConnected) interaction.answerAction = null; };
+  area.append(choices, dialog);
+  if ((interaction.answerAction === 'quiet' && quiet) || (interaction.answerAction === 'steal' && steal)) {
+    queueMicrotask(() => { if (dialog.isConnected) open(interaction.answerAction); });
+  }
 }
 
 function tvTimelines(s, interaction, revealed) {
@@ -317,8 +332,8 @@ function tvTimelines(s, interaction, revealed) {
   function row(player, index) {
     const active = s.turn === index;
     const line = node('div', '', active ? 'tv-line active-line' : 'tv-line');
-    line.append(node('h2', player.name + (active ? ' · Active player' : '') + ' · ' +
-      player.timeline.length + ' cards · ' + count(player.credits)));
+    line.append(node('h2', player.name + ' · ' + player.timeline.length +
+      (player.timeline.length === 1 ? ' card' : ' cards') + ' · ' + count(player.credits)));
     const slot = s.phase === 'turn' && active ? s.choice ?? s.cursor ?? null : null;
     const track = timeline(player.timeline, slot, true);
     if (revealed && s.winner === index) {
@@ -327,33 +342,34 @@ function tvTimelines(s, interaction, revealed) {
       track.children[match]?.classList.add('just-revealed');
     }
     line.append(track);
+    if (slot !== null || revealed) {
+      requestAnimationFrame(() => {
+        const card = track.querySelector('.mystery, .just-revealed');
+        if (card?.isConnected) revealCardInTrack(track, card);
+      });
+    }
     return line;
   }
   table.append(row(s.players[s.turn], s.turn));
+  if (s.phase === 'reveal' && s.winner !== null && s.winner !== s.turn && s.players[s.winner]) {
+    table.append(row(s.players[s.winner], s.winner));
+  }
   const others = s.players.map((player, index) => ({ player, index })).filter(({ index }) => index !== s.turn);
   if (!others.length) return table;
+  const dialog = node('dialog', '', 'room-sheet timeline-sheet');
+  dialog.setAttribute('aria-label', 'All timelines');
+  dialog.append(sheetHeader('All timelines', dialog));
   const panel = node('div', '', 'other-timelines');
-  const controls = node('div', '', 'timeline-pages');
-  const status = node('span');
-  status.setAttribute('role', 'status');
-  const previous = button('Previous timelines', () => show(page - 1));
-  const next = button('Next timelines', () => show(page + 1));
-  previous.dataset.roomFocus = 'timeline-previous';
-  next.dataset.roomFocus = 'timeline-next';
-  const pages = Math.ceil(others.length / 2);
-  let page;
-  function show(index) {
-    page = Math.max(0, Math.min(pages - 1, index));
-    interaction.timelinePage = page;
-    panel.replaceChildren(...others.slice(page * 2, page * 2 + 2).map(({ player, index }) => row(player, index)));
-    previous.disabled = page === 0;
-    next.disabled = page === pages - 1;
-    status.textContent = 'Other timelines · ' + (page + 1) + ' of ' + pages;
-  }
-  controls.append(previous, status, next);
-  if (pages > 1) table.append(controls);
-  table.append(panel);
-  show(interaction.timelinePage ?? 0);
+  dialog.append(panel);
+  const show = button('All timelines', () => {
+    panel.replaceChildren(row(s.players[s.turn], s.turn),
+      ...others.map(({ player, index }) => row(player, index)));
+    interaction.timelinesOpen = true;
+    dialog.showModal();
+  });
+  dialog.onclose = () => { if (dialog.isConnected) interaction.timelinesOpen = false; };
+  table.append(show, dialog);
+  if (interaction.timelinesOpen) queueMicrotask(() => { if (dialog.isConnected) show.click(); });
   return table;
 }
 
@@ -542,9 +558,9 @@ export function render(root, s, send, interaction = {}) {
       }
     } else if (s.phase === 'turn') {
       if (mine) {
-        heading(s.choice === null ? 'Place the song' : s.submitted ? 'Tips saved' : 'Name the song');
+        heading(s.submitted ? 'Tips saved' : 'Your turn');
         if (s.choice === null) {
-          note('Drag the ? card into the right gap. Equal years can go on either side.');
+          if (active.timeline.length === 1) note('Drag the ? card into a gap.');
           area.append(placement(active.timeline, send, interaction));
         } else area.append(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'));
         if (!s.submitted) {
@@ -555,18 +571,16 @@ export function render(root, s, send, interaction = {}) {
         heading(active.name + '’s turn');
         note(s.choice === null ? 'Choosing a spot' : 'Placement locked');
       } else {
-        heading(s.quietSubmitted ? 'Quiet guess saved' : me.credits ? 'Listen for the song' : 'Play for a pirospont');
-        note('Steals open when the turn ends.');
+        heading(s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
         guestAnswers(area, s, send, interaction);
       }
     } else if (s.phase === 'steal') {
-      heading(host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : me.credits ? 'Make a steal' : 'Play for a pirospont');
+      heading(host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : 'Steal window');
       if (mine) {
         note(s.missed ? 'No placement in time. Your earlier cards are safe.' : s.submitted ? 'Your tips are in.' : 'Submit now. A correct steal closes your tips.');
         if (!s.missed && !s.submitted) area.append(answerForm(s, send, 'tip', interaction));
       } else if (host) note('The first complete answer wins. If nobody gets all fields, the fastest partial can win.');
       else {
-        note(s.submitted ? 'Your steal is in.' : !me.credits ? 'You have no steals. You can still tip.' : costs[s.spending]);
         guestAnswers(area, s, send, interaction);
       }
     } else {
@@ -610,7 +624,10 @@ export function render(root, s, send, interaction = {}) {
       } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
     }
     if (host || s.song || s.practice) {
-      area.append(scoreboard(s, send), node('p', 'First to ' + s.target, 'small'));
+      const scores = scoreboard(s, send);
+      if (host && !s.practice && s.phase !== 'finished') scores.classList.add('tv-scores');
+      else area.append(scores);
+      if (scores.classList.contains('tv-scores')) grid.append(scores);
     }
   }
   if (host && s.phase === 'lobby') {
@@ -621,5 +638,7 @@ export function render(root, s, send, interaction = {}) {
   }
   if (host && !s.practice && s.phase !== 'lobby' && s.phase !== 'finished') {
     root.append(tvTimelines(s, interaction, revealed));
+    const scores = grid.querySelector('.tv-scores');
+    if (scores) root.append(scores);
   }
 }

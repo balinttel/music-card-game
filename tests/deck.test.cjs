@@ -103,6 +103,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
   };
   const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
   assert.match(await page.locator('#review-stats').textContent(), /1 invalid/);
@@ -203,14 +204,13 @@ test('home, QR and playback cards stay square on small and wide screens', async 
       }
       if (name === 'index') {
         assert.equal(await cards.count(), 3);
-        for (const [href, action, detail] of [
-          ['scan.html', 'Scan a card', 'Open the camera'],
-          ['youtube.html', 'Play a deck', 'With YouTube'],
-          ['deck.html', 'Show QR cards', 'For others to scan'],
+        for (const [href, action] of [
+          ['scan.html', 'Scan a card'],
+          ['youtube.html', 'YouTube deck'],
+          ['deck.html', 'Show QR cards'],
         ]) {
           const card = page.locator('.choose a[href="' + href + '"]');
           assert.ok(await card.getByRole('heading', { name: action }).isVisible());
-          assert.ok(await card.getByText(detail, { exact: true }).isVisible());
           assert.ok(await card.locator('svg[aria-hidden="true"]').isVisible());
           assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
         }
@@ -246,6 +246,7 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
 
   await page.locator('#editor [data-close]').click();
   assert.equal(await page.locator('#starter-deck').count(), 0);
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
   await page.locator('#import-csv').click();
@@ -260,10 +261,12 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.getByLabel('Find cards').fill('Wonderwall');
   assert.equal(await page.locator('.song-row').count(), 1);
 
+  await page.locator('#library-settings-button').click();
   await page.locator('#backup').click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backup = await (await downloadPromise).path();
+  await page.locator('#library-settings-button').click();
   await page.locator('#backup').click();
   await page.locator('#backup-file').setInputFiles(backup);
   await page.getByText('Restore as copies', { exact: true }).click();
@@ -352,6 +355,7 @@ test('Phone deck library adds selected base packs, then makes a combined QR deck
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 393, height: 851 } });
   await page.goto(origin + '/manage.html');
+  await page.locator('#library-add-button').click();
   await page.getByRole('button', { name: 'Browse base decks' }).click();
   for (const id of ['base-intl', 'base-intl-00s']) await page.locator('#base-deck-options input[value="' + id + '"]').check();
   await page.getByRole('button', { name: 'Add selected decks' }).click();
