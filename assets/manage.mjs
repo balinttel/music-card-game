@@ -2,6 +2,7 @@ import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from
 import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
 import { duplicateFlags, duplicateLabel } from './deck-mix.mjs';
+import { deckDetails, hasDeckCover } from './deck-details.mjs';
 import { loadBaseDecks } from './deck-picker.mjs';
 import { loadSpotifyPlaylist } from './qrsong-playlist.mjs';
 import { starterSongs } from './starter.mjs';
@@ -16,6 +17,7 @@ const params = new URLSearchParams(location.search);
 let library = getLibrary();
 let cards = activeDeck(library).cards;
 let selected = -1;
+let baseDecks;
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -111,8 +113,24 @@ function renderLibrary() {
   const qr = cards.filter(card => cardPayload(card, 'qrsong')).length;
   const yt = cards.filter(card => card.youtubeId).length;
   element('deck-stats').textContent = [range, qr + ' QRSong', yt + ' YouTube'].filter(Boolean).join('  ·  ');
-  element('play-deck').hidden = !qr && !yt;
-  element('play-deck').href = qr ? 'deck.html?mode=qrsong' : 'youtube.html';
+  const qrPlay = element('play-deck');
+  const youtubePlay = element('play-youtube');
+  qrPlay.hidden = !qr;
+  youtubePlay.hidden = !yt;
+  for (const [link, label, count] of [[qrPlay, 'QRSong', qr], [youtubePlay, 'YouTube', yt]]) {
+    let caption = link.querySelector('span');
+    if (!caption) {
+      for (const child of [...link.childNodes]) if (child.nodeType === Node.TEXT_NODE) child.remove();
+      caption = node('span', '');
+      link.append(caption);
+    }
+    caption.textContent = label + ' · ' + count;
+    link.title = (cards.length - count) + ' songs without a compatible link';
+  }
+  const cover = element('library-cover');
+  const deckId = activeDeck(library).id;
+  cover.hidden = !hasDeckCover(deckId);
+  if (!cover.hidden) cover.src = new URL('./covers/' + deckId + '.webp', import.meta.url);
   const locked = isLocked();
   const unavailable = locked && !hasPin();
   element('pin-button').hidden = unavailable;
@@ -473,7 +491,6 @@ element('export-csv').addEventListener('click', async () => {
   libraryStatus.textContent = 'CSV exported.';
 });
 
-let baseDecks;
 const baseForm = element('base-deck-form');
 const baseOptions = element('base-deck-options');
 const addBase = element('add-base-decks');
@@ -494,7 +511,14 @@ element('browse-base-decks').onclick = async () => {
       control.value = deck.id;
       control.disabled = added.has(deck.id);
       const suffix = control.disabled ? ' · Already added' : '';
-      label.append(control, document.createTextNode(deck.name + ' · ' + deck.cards.length + ' songs' + suffix));
+      const cover = node('img', 'catalog-cover');
+      cover.width = cover.height = 48;
+      cover.loading = 'lazy';
+      cover.alt = '';
+      cover.src = new URL('./covers/' + deck.id + '.webp', import.meta.url);
+      const info = node('span', '');
+      info.append(node('strong', '', deck.name), node('small', '', deckDetails(deck.id)[1]), node('small', '', deck.cards.length + ' songs' + suffix));
+      label.append(cover, info, control);
       baseOptions.append(label);
     }
     baseStatus.textContent = isLocked() ? 'Unlock edits to add decks.' : '';

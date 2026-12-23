@@ -22,3 +22,5 @@ const details = {
   'base-classical-modern': ['𝄞', 'Impressionism meets modernism'],
 };
 export const deckDetails = id => Object.hasOwn(details, id) ? details[id] : ['♪', 'Personal deck collection'];
+
+export const hasDeckCover = id => Object.hasOwn(details, id);

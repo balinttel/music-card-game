@@ -66,6 +66,7 @@ function applyScan(payload, result = resolveScan(payload, getCards())) {
 
 function setupCamera(video) {
   const hint = document.getElementById('scan-hint');
+  const imageFallback = document.getElementById('camera-image');
   let stream;
   let generation = 0;
   let frameTimer;
@@ -93,6 +94,7 @@ function setupCamera(video) {
     closeCamera();
     autoOpen = recoverable;
     hint.textContent = message;
+    if (imageFallback) imageFallback.hidden = false;
     status.textContent = '';
     if (recoverable && !document.hidden) {
       const delay = Math.min(8000, 1000 * 2 ** failures++);
@@ -166,6 +168,7 @@ function setupCamera(video) {
       video.srcObject = stream;
       video.hidden = false;
       hint.hidden = true;
+      if (imageFallback) imageFallback.hidden = true;
       await video.play();
       if (attempt !== generation) return;
       status.textContent = 'Point the camera at the QR code.';

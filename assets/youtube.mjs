@@ -211,9 +211,10 @@ function connect(test) {
               'Total after gate ' + ms(end - test.gateAt),
             ].join('\n');
           }
-          message('Playing', 'Pick up your phone to pause.');
+          message('Playing', test.resuming ? 'Playback resumed. Pick up your phone to pause.' : 'Pick up your phone to pause.');
         } else if (data === YT.PlayerState.BUFFERING) {
           logEvent('YouTube buffering');
+          message('Buffering…', 'Keep the phone face down while YouTube loads the song.');
         } else if (data === YT.PlayerState.PAUSED && test.started) {
           message('Paused', 'Tap Play in the video to resume.');
         } else if (data === YT.PlayerState.ENDED) {

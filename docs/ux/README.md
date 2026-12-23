@@ -1,10 +1,10 @@
 # Myster UI and UX review
 
-[Release 4cc7cc5](https://github.com/balinttel/music-card-game/commit/4cc7cc5bef45b17945225ef9ad5302defbedcca2316d6af1e1938119855d6c52) · [PR #13](https://github.com/balinttel/music-card-game/pull/13) · **Proposal for discussion**
+[Release 4cc7cc5](https://github.com/balinttel/music-card-game/commit/4cc7cc5bef45b17945225ef9ad5302defbedcca2316d6af1e1938119855d6c52) · [PR #13](https://github.com/balinttel/music-card-game/pull/13) · **Baseline audit used for the approved implementation**
 
 **Start with the TV and the timed turn.** A host with three guests cannot see Start game on a 768px-high TV without scrolling. A player can accidentally select a different year using the keyboard. The library also hides the way to add more decks beneath every song. These three fixes would do more for play than changing the palette.
 
-Keep the square pastel cards, illustrated covers, waveform mark, record timer, short artist names on TV and year-only phone timeline. Preserve the visible YouTube player, face-down gate, pickup stop, resume and Spotify-only QRSong path. All screenshots show the current build. This branch changes documentation only.
+Keep the square pastel cards, illustrated covers, waveform mark, record timer, short artist names on TV and year-only phone timeline. Preserve the visible YouTube player, face-down gate, pickup stop, resume and Spotify-only QRSong path. The screenshots show the baseline before implementation. See the latest checkpoint in the [handoff](../../HANDOFF.md).
 
 ## Decisions to discuss
 

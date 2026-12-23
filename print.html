@@ -35,7 +35,8 @@
       <button id="print" class="primary" type="button">Print</button>
       <p id="print-empty" hidden>Select cards that match the chosen QR type.</p>
     </section>
-    <div class="sheet-view" id="sheets"></div>
+    <details class="print-zoom"><summary>Preview size</summary><label><input id="print-full-size" type="checkbox"> Actual size</label></details>
+    <div class="sheet-view" id="sheets" tabindex="0" role="region" aria-label="Print preview sheets"></div>
   </main>
   <script type="module" src="assets/print.mjs"></script>
 </body>

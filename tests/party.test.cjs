@@ -52,7 +52,7 @@ test('First full answer beats a faster partial. Secret points only appear at the
   game.seed.year = game.songs[0].year + 1;
   send('place', keys[0], { slot: 1 });
   send('quiet', keys[3], { answers: full });
-  send('quiet', keys[1], { answers: full });
+  assert.throws(() => send('quiet', keys[1], { answers: full }), /without steals/);
   advance(30100);
   assert.equal(game.phase, 'steal');
   assert.throws(() => send('steal', keys[0], { answers: full }), /steal/);
@@ -62,6 +62,7 @@ test('First full answer beats a faster partial. Secret points only appear at the
   assert.equal(view(0).players[3].timeline.length, 1);
   send('steal', keys[1], { answers: { title: 'Csillag' } });
   assert.throws(() => send('steal', keys[1], { answers: full }), /Already/);
+  assert.throws(() => send('quiet', keys[1], { answers: full }), /without steals/);
   assert.equal(view(2).players[1].credits, 1);
   send('steal', keys[2], { answers: full });
   assert.equal(view(0).winner, 2);
@@ -72,7 +73,7 @@ test('First full answer beats a faster partial. Secret points only appear at the
   send('play', game.host);
   advance(50100);
   assert.equal(view(0).phase, 'finished');
-  assert.deepEqual(view(0).dots, [0, 1, 0, 1]);
+  assert.deepEqual(view(0).dots, [0, 0, 0, 1]);
   send('again', game.host);
   assert.ok(game.players.every(p => !p.credits && !p.dots && p.timeline.length === 1));
 });
@@ -161,6 +162,8 @@ test('TV and three guest browsers play from an imported deck through the final r
   await tv.getByLabel('Encore', { exact: true }).check();
   await tv.getByText('4 unique songs').waitFor();
   await tv.getByRole('button', { name: 'Create room', exact: true }).click();
+  const lobbyStart = await tv.getByRole('button', { name: 'Start game' }).boundingBox();
+  assert.ok(lobbyStart.y + lobbyStart.height <= 768);
   const code = await tv.locator('.code').innerText();
   await tv.addScriptTag({ url: base + 'assets/vendor/jsqr.min.js' });
   const invite = new URL(await decodeQR());
@@ -254,7 +257,11 @@ test('TV and three guest browsers play from an imported deck through the final r
   await ada.getByRole('button', { name: 'Steal', exact: true }).click();
   await ada.fill('[name=title]', second.title + 'x');
   await ada.getByText('Scroll years').click();
-  await ada.locator('.year-wheel').getByRole('button', { name: String(second.year), exact: true }).click();
+  await ada.locator('.year-wheel').press('End');
+  await ada.keyboard.press('Enter');
+  assert.equal(await ada.locator('[name=year]').inputValue(), String(Math.max(2026, new Date().getFullYear())));
+  await ada.getByText('Scroll years').click();
+  await ada.locator('.year-wheel').getByRole('option', { name: String(second.year), exact: true }).click();
   assert.equal(await ada.locator('[name=year]').inputValue(), String(second.year));
   await ada.getByText('Submit steal').click();
   await tv.getByRole('button', { name: 'Review steals' }).click();

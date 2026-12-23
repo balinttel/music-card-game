@@ -16,8 +16,11 @@ const selected = new Set(['party']);
 const selectedTracks = () => playableMix(decks.filter(deck => selected.has(deck.id)), 'qrsong');
 
 function updateRoomMix() {
+  const chosen = decks.filter(deck => selected.has(deck.id));
   const size = selectedTracks().length;
-  el('mix-count').textContent = size + ' unique songs' + (size > 300 ? ' · 300 randomly selected per game' : '');
+  const repeats = chosen.reduce((count, deck) => count + deck.cards.length, 0) - size;
+  el('mix-count').title = chosen.map(deck => deck.name).join(' · ');
+  el('mix-count').textContent = size + ' unique songs' + ' · ' + chosen.length + ' decks' + (repeats ? ' · ' + repeats + ' repeats removed' : '') + (size > 300 ? ' · 300 randomly selected per game' : '');
   el('create').disabled = size < 2;
 }
 
@@ -59,6 +62,7 @@ async function initDecks() {
     summary.textContent = name;
     const list = document.createElement('div');
     list.className = 'deck-options';
+    if (name === 'Standard decks') list.classList.add('standard-options');
     group.append(summary, list);
     el('music-grid').append(group);
     groups.set(name, list);
@@ -160,9 +164,18 @@ async function initDecks() {
   el('back-to-rules').onclick = () => deckStep(false);
   updateRoomMix();
   loadCatalog();
+  function updateStealSummary() {
+    const fields = new FormData(setup).getAll('field').join(' + ');
+    const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
+    el('steal-summary').textContent = 'Steals · ' + (fields || 'Choose fields') + ' · ' + spending[el('spending').value];
+  }
+  setup.addEventListener('change', updateStealSummary);
+  updateStealSummary();
   const computers = el('computers');
   function setMode() {
     const practice = setup.elements.mode.value === 'practice';
+    el('setup-title').textContent = practice ? 'Solo practice' : 'Play together';
+    el('party-help').hidden = el('music-help').hidden = practice;
     el('practice-help').hidden = !practice;
     el('privacy').closest('label').hidden = el('privacy-help').hidden = practice;
     computers.options[0].disabled = practice;
@@ -282,7 +295,10 @@ async function send(action, details = {}) {
     } else {
       if (!passive || notice.dataset.offline) notice.textContent = '';
       delete notice.dataset.offline;
-      if (data.closed) reset();
+      if (data.closed) {
+        reset();
+        showError('The host closed this room.');
+      }
       else display(data);
     }
   } catch {

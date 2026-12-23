@@ -26,9 +26,9 @@
     <div id="landing">
       <div class="intro">
         <div class="sleeve" aria-hidden="true"><i class="vinyl"></i><i class="groove"></i><i class="sound"></i></div>
-        <h1>Play together</h1>
-        <p>Open this screen on your TV or laptop. Friends join on their phones.</p>
-        <p>Use QRSong on a player’s phone or a spare phone. Start the timer when you hear the song.</p>
+        <h1 id="setup-title">Play together</h1>
+        <p id="party-help">Open this screen on your TV or laptop. Friends join on their phones.</p>
+        <p id="music-help">Use QRSong on a player’s phone or a spare phone. Start the timer when you hear the song.</p>
         <a href="soundcheck.html" class="button">Test QRSong</a>
       </div>
       <form id="setup" class="panel">
@@ -64,6 +64,7 @@
           <option value="friends">Friends · Anyone with the room code</option>
         </select></label>
         <p class="small" id="privacy-help">Choose Strict if your invite might be shared outside the group.</p>
+        <details class="rule-options"><summary id="steal-summary">Steal settings</summary>
         <fieldset><legend>Steal with</legend>
           <div class="checks">
             <label><input type="checkbox" name="field" value="title" checked>Title</label>
@@ -77,7 +78,7 @@
         <label>Spend a steal<select id="spending">
           <option value="submit">On submission</option><option value="win">Only on a win</option><option value="keep">Never · keep eligibility</option>
         </select></label>
-        <details class="rule-options"><summary>Spelling, card and tip rules</summary>
+
           <label>Typo tolerance<select id="spelling" aria-describedby="spelling-help">
             <option value="strict">Strict · exact spelling</option>
             <option value="standard" selected>Standard · 1 typo from 5 characters</option>
@@ -95,8 +96,8 @@
             <option value="title">Title</option><option value="artist">Artist</option>
             <option value="both">Title and artist</option>
           </select></label>
-        </details>
         <p class="small" id="rules">Fastest complete answer wins. If nobody gets all the fields, the first partial match wins.</p>
+        </details>
         <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
         </section>
         <section id="decks-step" aria-labelledby="decks-heading" hidden>

@@ -1,5 +1,11 @@
 # Myster beta handoff
 
+## UI and UX implementation
+
+The approved review is implemented on `review/ui-ux`. TV setup prioritizes game settings, the lobby keeps Start visible, and the active timeline stays above paged timelines. Phone play has a keyboard-selectable year wheel, touch placement feedback and scoring hints. Quiet points require zero steal credits, and a submitted steal blocks a quiet tip for the same song. Library actions precede the song list, with illustrated standard choices and explicit playback counts. The scanner offers image upload inline on camera failure, and the print preview supports keyboard access and actual-size zoom.
+
+The [original audit](docs/ux/README.md) records the pre-change baseline. Physical Xiaomi, TV distance and remote-control checks are the next milestone. The production Sites worker needs a synchronized release of the scoring and interface changes after review.
+
 ## UI and UX review · awaiting discussion
 
 [PR #13](https://github.com/balinttel/music-card-game/pull/13) merged at `4cc7cc5`. GitHub CI passed. Pages served matching home, room, join, service worker and catalogue files. The [illustrated audit](docs/ux/README.md) on `review/ui-ux` covers 65 captured states, including a three-player walkthrough. Discuss TV layout, quiet-point eligibility and provider selection before implementation. The release remains unchanged.

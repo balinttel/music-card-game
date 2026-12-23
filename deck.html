@@ -16,6 +16,7 @@
   <main class="deck play-deck">
     <section>
       <h1>QR deck</h1>
+      <p class="qr-source-note">Choose the scanner that will read this card.</p>
       <label>Active deck <select id="active-deck"></select></label>
       <p id="base-error" hidden>Base decks unavailable. Saved decks are still available.</p>
         <details class="mix-pick"><summary>Include more decks</summary>
@@ -39,6 +40,7 @@
       </div>
     </section>
     <section class="card" aria-label="Music card">
+      <p class="qr-scanner-name" id="qr-scanner-name"></p>
       <div id="qr"></div>
       <div class="answer-copy" id="answer" aria-live="polite" hidden>
         <strong class="answer-year" id="year"></strong>

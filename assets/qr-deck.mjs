@@ -33,6 +33,7 @@ function setupDeck() {
   mode.disabled = spotifyOnly;
   if (spotifyOnly) mode.value = 'qrsong';
   const youtube = mode.value === 'youtube';
+  element('qr-scanner-name').textContent = youtube ? 'Scan in Myster' : 'Scan in QRSong';
   cards = playableMix(decks, mode.value);
   const id = mixId(decks);
   storageKey = youtube ? 'myster.qr.progress.youtube' : 'myster.qr.progress';

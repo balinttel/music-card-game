@@ -216,6 +216,7 @@ export function act(game, input, now) {
       else if (game.phase === 'steal' && !pending(game)) finish(game, game.partial);
     } else {
       check(me !== game.turn, 'Use your turn’s tip.');
+      check(game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me), 'Quiet tips are for players without steals.');
       check(!game.quiet[me], 'Already submitted.');
       game.quiet[me] = true;
       if (title || artist) game.players[me].dots++;
@@ -310,6 +311,7 @@ export function view(game, key) {
     ...(phase === 'finished' ? { dots: game.players.map(p => p.dots) } : {}),
     submitted: me === turn ? !!game.tipped : phase === 'turn' ? !!game.quiet?.[me] : Object.hasOwn(game.guesses, me),
     quietSubmitted: Boolean(game.quiet?.[me]),
+    quietEligible: me >= 0 && me !== turn && game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me),
     ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
     choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
     ...((host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),

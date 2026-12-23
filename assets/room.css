@@ -218,3 +218,48 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 .year-wheel button { display: block; height: 40px; min-height: 40px; width: 100%; border: 0; border-radius: 0; background: transparent; font-variant-numeric: tabular-nums; scroll-snap-align: center; }
 .year-wheel button:hover { background: #e7d9f2; }
 .actions button[aria-pressed="true"] { background: #d7e8db; border-color: #759681; }
+
+/* Keep room controls within reach while the roster or a timeline grows. */
+.room main { padding-top: clamp(14px, 3vh, 30px); }
+#rules-step .rule-options { margin-block: 12px; }
+#setup :is(p, label) { margin-top: .55rem; }
+#game[data-phase="lobby"] > .actions {
+  position: sticky; top: 0; z-index: 3; margin: 0 0 14px; padding: 8px 0;
+  background: var(--paper);
+}
+#game[data-phase="lobby"] .stage-grid { align-items: start; }
+#game[data-phase="lobby"] .tile { width: min(100%, 42vh, 380px); }
+#game[data-phase="lobby"] .board { margin-block: .7rem; }
+#game[data-phase="lobby"] label { max-width: 20rem; }
+#game[data-phase="lobby"] .join-request { padding-block: 3px; }
+#music-grid { max-height: none; overflow: visible; }
+#music-grid .deck-options { max-height: min(31dvh, 280px); overflow: auto; padding: 3px; }
+#game .tv-timelines { margin-top: 16px; }
+.tv-line .timeline { flex-wrap: nowrap; overflow-x: auto; padding: 2px 3px 6px; }
+.tv-line .year { flex: 0 0 clamp(63px, 7vw, 94px); }
+.tv-line .year span { font-size: .9rem; }
+.timeline-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; margin-block: .45rem; }
+.other-timelines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: .5rem; }
+.room #game[data-phase="turn"][data-practice="false"] .timer,
+.room #game[data-phase="steal"][data-practice="false"] .timer { width: min(100%, 21vh); font-size: 8vh; }
+#game .guess-field.optional-answer { padding: .25rem 0; background: transparent; }
+#game .scoring-answer .answer-hint { color: #355a45; }
+#game #place > .primary, #game #guess > .primary { position: sticky; bottom: .4rem; z-index: 1; }
+.year-wheel { padding-block: 80px; scroll-padding: 80px 0; scroll-snap-type: none; }
+.year-wheel [aria-selected="true"] { background: #d7e8db; font-weight: 750; }
+.final-song { margin-block: .75rem; }
+@media (min-width: 761px) {
+  #game[data-phase="finished"] .stage-grid { display: block; }
+  #game[data-phase="finished"] .answer { max-width: 250px; margin: .75rem 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game[data-phase="reveal"] .answer,
+  #game[data-phase="finished"] .result { animation: reveal-card 200ms ease-out both; }
+  @keyframes reveal-card { from { opacity: .65; transform: translateY(6px); } }
+}
+.room #game:not([data-phase="lobby"]) .board { gap: .35rem; margin-block: .6rem; }
+.room #game:not([data-phase="lobby"]) .person { padding: .3rem .6rem; }
+@media (max-width: 760px) {
+  #choose-decks { position: sticky; bottom: .4rem; z-index: 1; }
+  .room #landing:has(#decks-step:not([hidden])) > .intro { display: none; }
+}

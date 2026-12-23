@@ -393,3 +393,33 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .track-grid > .number { display: none }
   .track-grid .sources { grid-column: 1 / -1; flex-direction: row; padding-left: 0 }
 }
+
+.party-entry:has(+ .choose) { margin-bottom: 16px; }
+.library .footer-tools { margin-block: .65rem 1rem; flex-wrap: wrap; }
+.library .cover-art { position: relative; }
+#library-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; z-index: 1; }
+.library-collection { display: block; font-size: .76rem; color: #44524b; }
+#base-deck-options label { display: grid; grid-template-columns: 48px minmax(0, 1fr) 22px; align-items: center; gap: .6rem; }
+#base-deck-options .catalog-cover { border-radius: 8px; }
+#base-deck-options small { display: block; }
+#base-deck-options { max-height: 53dvh; overflow-y: auto; }
+#camera-image { position: absolute; bottom: 8%; z-index: 1; }
+#scan-view:has(#camera-image:not([hidden])) #scan-hint { padding-bottom: 34px; }
+@media screen and (max-width: 760px) {
+  .card-print:not(:has(#print-full-size:checked)) .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .card-print:not(:has(#print-full-size:checked)) .sheet > * { width: 100%; height: auto; min-width: 0; aspect-ratio: 1; }
+  .card-print:not(:has(#print-full-size:checked)) .sheet svg { width: 80%; height: auto; }
+  .song-row .song-text :is(strong,small) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media print { .print-zoom { display: none; } }
+@media (max-width: 760px) {
+  .play-deck:not(:has(.youtube-player)) .qr-source-note { margin-block: .35rem; }
+  .play-deck .card:has(#qr) { max-width: min(100%, 38svh); margin-inline: auto; }
+  .play-deck section:has(#next) > .actions { position: sticky; bottom: 0; z-index: 1; background: var(--paper); padding-block: .35rem; }
+  .song-row .track-actions { margin-top: 0; }
+}
+.scanner:has(#camera-image:not([hidden])) .scan-links a[href="scan-image.html"] { display: none; }
+
+.qr-scanner-name { position: absolute; inset: 3% 6% auto; margin: 0; font-size: clamp(.65rem, 3.8cqi, 1rem); font-weight: 700; }
+.card:has(#qr[hidden]) .qr-scanner-name { display: none; }
+.song-row .track-actions { align-self: center; }
