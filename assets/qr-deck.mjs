@@ -1,8 +1,12 @@
-import qrcode from './vendor/qrcode.mjs';
-import { activeDeck, cardPayload, setupDeckPicker, shuffled } from './cards.mjs';
+import { cardPayload, shuffled } from './cards.mjs';
+import { playLink, songQR } from './music-link.mjs';
+import { loadBaseDecks, mixId, setupGameDeckPicker } from './deck-picker.mjs';
+import { playableMix } from './deck-mix.mjs';
 
 const element = id => document.getElementById(id);
 const mode = element('deck-mode');
+const controls = document.querySelectorAll('.play-deck button, .play-deck select');
+controls.forEach(control => { control.disabled = true; });
 let cards;
 let storageKey;
 let signature;
@@ -24,16 +28,20 @@ function loadRound() {
 }
 
 function setupDeck() {
+  const decks = readDecks();
+  const spotifyOnly = decks[0].id.startsWith('base-') && !decks.some(d => d.cards.some(card => card.youtubeId));
+  mode.disabled = spotifyOnly;
+  if (spotifyOnly) mode.value = 'qrsong';
   const youtube = mode.value === 'youtube';
-  const deck = activeDeck();
-  cards = deck.cards.filter(card => cardPayload(card, mode.value));
+  cards = playableMix(decks, mode.value);
+  const id = mixId(decks);
   storageKey = youtube ? 'myster.qr.progress.youtube' : 'myster.qr.progress';
-  if (deck.id !== 'default') storageKey += '.' + deck.id;
+  if (id !== 'default') storageKey += '.' + id;
   signature = JSON.stringify(cards);
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
   element('scan-instructions').textContent = youtube
-    ? 'Open Scan QR on a second device and scan this card, then turn that phone face down.'
+    ? 'On a second device, choose Scan a card. Scan this code, then turn that phone face down.'
     : 'On a second device, select Spotify in QRSong and scan this card.';
   render();
 }
@@ -52,6 +60,7 @@ function render() {
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;
   element('reveal').textContent = round.revealed ? 'Show QR again' : 'Reveal';
+  element('direct-play').replaceChildren();
   element('qr').replaceChildren();
   for (const id of ['song', 'artist', 'year']) element(id).textContent = '';
   if (!card) return;
@@ -61,11 +70,12 @@ function render() {
     element('year').textContent = card.year;
     return;
   }
-  const qr = qrcode(0, 'M');
-  qr.addData(cardPayload(card, mode.value));
-  qr.make();
-  element('qr').innerHTML = qr.createSvgTag({ scalable: true,
-    alt: mode.value === 'youtube' ? 'Scan this music card with Myster' : 'Scan this music card with QRSong' });
+  if (mode.value === 'qrsong') {
+    const link = playLink(cardPayload(card, mode.value));
+    if (link) element('direct-play').append(link);
+  }
+  const description = mode.value === 'youtube' ? 'Scan this music card with Myster' : 'Scan this music card with QRSong';
+  element('qr').append(songQR(cardPayload(card, mode.value), description, 'code-image'));
 }
 
 element('reveal').addEventListener('click', () => {
@@ -90,5 +100,9 @@ mode.addEventListener('change', () => {
   try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
   setupDeck();
 });
-setupDeckPicker(element('active-deck'), setupDeck);
+let catalog = [];
+try { catalog = await loadBaseDecks(); }
+catch { element('base-error').hidden = false; }
+controls.forEach(control => { control.disabled = false; });
+const readDecks = setupGameDeckPicker(element('active-deck'), element('mix-decks'), setupDeck, catalog);
 setupDeck();

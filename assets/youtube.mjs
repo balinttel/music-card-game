@@ -1,23 +1,32 @@
 // Derived from the working countdown-test.html prototype.
-import { activeDeck, setupDeckPicker } from './cards.mjs';
+import { mixId, setupGameDeckPicker } from './deck-picker.mjs';
+import { playableMix } from './deck-mix.mjs';
+import { icon } from './navigation.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
 const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
-const deck = activeDeck();
 const deckPicker = document.getElementById('active-deck');
-setupDeckPicker(deckPicker);
-const songs = deck.cards.filter(card => card.youtubeId);
+const mixPicker = document.getElementById('mix-decks');
+const gameDecks = setupGameDeckPicker(deckPicker, mixPicker)();
+const deckId = mixId(gameDecks);
+const songs = playableMix(gameDecks, 'youtube');
+if (scannedId) mixPicker.closest('details').hidden = true;
 const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
-if (selected === -1) songs.unshift({ youtubeId: scannedId });
+const hasExtraScan = selected === -1;
+if (hasExtraScan) songs.unshift({ youtubeId: scannedId });
 const answer = document.getElementById('song-answer');
 const answerButton = document.getElementById('answer-button');
 const nextSong = document.getElementById('next-song');
+const diagnostics = pageUrl.searchParams.get('diagnostics') === '1';
+const debugPanel = document.getElementById('debug-panel');
+if (diagnostics) debugPanel.hidden = false;
+else debugPanel.remove();
 const diagnosticOutput = document.getElementById('diagnostics');
 const events = [];
-document.getElementById('copy-diagnostics').addEventListener('click', async () => {
+document.getElementById('copy-diagnostics')?.addEventListener('click', async () => {
   const status = document.getElementById('copy-status');
   const timing = document.getElementById('timing').textContent;
   try {
@@ -29,18 +38,25 @@ document.getElementById('copy-diagnostics').addEventListener('click', async () =
 });
 
 function logEvent(name) {
+  if (!diagnostics) return;
   events.push(`${Math.round(performance.now())} ms  ${name}`);
   if (events.length > 100) events.shift();
   diagnosticOutput.textContent = events.join('\n');
 }
 
-document.getElementById('clear-diagnostics').addEventListener('click', () => {
+document.getElementById('clear-diagnostics')?.addEventListener('click', () => {
   events.length = 0;
   diagnosticOutput.textContent = '';
   document.getElementById('timing').textContent = '';
 });
 
 let currentSong = selected > 0 ? selected : 0;
+function updateSongCount() {
+  const offset = hasExtraScan ? 1 : 0;
+  const position = currentSong + 1 - offset;
+  document.getElementById('song-count').textContent = position === 0
+    ? 'Scanned video' : `Song ${position} of ${songs.length - offset}`;
+}
 answerButton.addEventListener('click', () => {
   const song = songs[currentSong];
   document.getElementById('song-year').textContent = song.year;
@@ -48,19 +64,20 @@ answerButton.addEventListener('click', () => {
   document.getElementById('song-artist').textContent = song.artist;
   answer.hidden = !answer.hidden;
   cover.hidden = !answer.hidden;
-  answerButton.textContent = answer.hidden ? 'Reveal song' : 'Hide song';
+  answerButton.querySelector('span').textContent = answer.hidden ? 'Reveal song' : 'Hide song';
 });
 
 function hideAnswer() {
   answer.hidden = true;
   cover.hidden = false;
-  answerButton.textContent = 'Reveal song';
+  answerButton.querySelector('span').textContent = 'Reveal song';
 }
 
 nextSong.disabled = songs.length < 2;
 nextSong.addEventListener('click', () => {
   if (round || !songs.length) return;
   currentSong = (currentSong + 1) % songs.length;
+  updateSongCount();
   hideAnswer();
   answerButton.disabled = true;
   message('Ready to play?', 'Start the round, then turn your phone face down.');
@@ -71,8 +88,14 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deck.id === 'default' ? '' : '.deck.' + deck.id);
+const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
 let round = null;
+
+function setAction(label, symbol) {
+  action.dataset.icon = symbol;
+  action.querySelector('svg')?.replaceWith(icon(symbol));
+  action.querySelector('span').textContent = label;
+}
 
 function message(heading, description) {
   title.textContent = heading;
@@ -82,14 +105,14 @@ function message(heading, description) {
 function finish(heading, description) {
   const previous = round;
   round = null;
-  deckPicker.disabled = false;
+  mixPicker.disabled = deckPicker.disabled = false;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
   removeVideo(previous);
   try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
   message(heading, description);
-  action.textContent = 'Start round';
+  setAction('Start round', 'play');
 }
 
 function removeVideo(test) {
@@ -116,7 +139,7 @@ function pauseOnPickup(test, prepareResume = true) {
   test.started = false;
   test.manual = false;
   try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position })); } catch { /* Keep the in-memory position. */ }
-  action.textContent = 'End round';
+  setAction('End round', 'stop');
   message('Paused', 'Turn your phone face down to continue.');
   if (prepareResume) preparePlayer(test);
 }
@@ -169,7 +192,7 @@ function connect(test) {
           test.started = true;
           test.hasPlayed = true;
           logEvent('YouTube playing event');
-          if (test.playAt && !test.reported) {
+          if (diagnostics && test.playAt && !test.reported) {
             test.reported = true;
             const end = performance.now();
             const ms = duration => Math.round(duration) + ' ms';
@@ -206,7 +229,7 @@ function connect(test) {
         }
         logEvent('YouTube error ' + data);
         const description = data === 100 ? 'This video was removed or made private. Try another song.' :
-          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Manage deck.' :
+          [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Deck library.' :
           'YouTube could not play this song. Try again or choose another song.';
         finish('Song unavailable', description);
       }
@@ -248,7 +271,7 @@ function openVideo(test) {
     removeVideo(test);
   }
   cover.hidden = true;
-  action.textContent = 'Stop';
+  setAction('Stop', 'stop');
   message('Opening YouTube…', 'The music may take a moment to load.');
   if (!test.frame) createFrame(test, false);
   const frame = test.frame;
@@ -297,14 +320,15 @@ function handleOrientation({beta, gamma}) {
 async function start() {
   const song = songs[currentSong];
   if (!song) return;
+  warmApi();
   hideAnswer();
   answerButton.disabled = true;
   nextSong.disabled = true;
   logEvent('Round requested');
   const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
   round = test;
-  deckPicker.disabled = true;
-  action.textContent = 'Cancel';
+  mixPicker.disabled = deckPicker.disabled = true;
+  setAction('Cancel', 'close');
   try {
     if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
         await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
@@ -319,7 +343,7 @@ async function start() {
   test.armed = true;
   logEvent('Round armed');
   message('Waiting for the flip', 'Turn your phone face down to start playback.');
-  document.getElementById('timing').textContent = '';
+  if (diagnostics) document.getElementById('timing').textContent = '';
   preparePlayer(test);
   openIfReady(test);
 }
@@ -345,25 +369,38 @@ try {
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
-    deckPicker.disabled = true;
+    mixPicker.disabled = deckPicker.disabled = true;
     nextSong.disabled = true;
     round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
-    action.textContent = 'End round';
+    setAction('End round', 'stop');
     message('Paused', 'Turn your phone face down to continue.');
   }
 } catch { /* Start normally if storage is unavailable. */ }
-if (!songs.length) {
+if (songs.length) {
+  updateSongCount();
+} else {
   action.disabled = true;
-  message('No YouTube songs', 'Add a card with a YouTube video ID in your deck.');
+  action.hidden = true;
+  nextSong.parentElement.hidden = true;
+  document.getElementById('edit-links').hidden = false;
+  message('No YouTube songs', 'Choose another deck or add YouTube links in the deck library.');
 }
 
 window.onYouTubeIframeAPIReady = () => {
   logEvent('Iframe API available');
   if (round) connect(round);
 };
-const api = document.createElement('script');
-api.src = 'https://www.youtube.com/iframe_api';
-document.head.append(api);
+// Fetch the API on play intent. Scans and restored rounds warm it immediately.
+let api;
+function warmApi() {
+  if (api || window.YT?.Player) return;
+  api = document.createElement('script');
+  api.src = 'https://www.youtube.com/iframe_api';
+  api.onerror = () => { api.remove(); api = null; };
+  document.head.append(api);
+}
+for (const event of ['focus', 'pointerenter', 'pointerdown']) action.addEventListener(event, warmApi);
+if (round || new URL(document.referrer || location.href).origin === location.origin && document.referrer) warmApi();
 
 if (!earlyPlayer) document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=0';
 

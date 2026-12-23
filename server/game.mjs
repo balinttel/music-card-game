@@ -1,0 +1,324 @@
+import { planOpponents } from './opponents.mjs';
+import { matches } from './matching.mjs';
+import { randomUUID } from 'node:crypto';
+import { cardPayload, normalizeCard, shuffled } from '../assets/cards.mjs';
+
+export class GameError extends Error {}
+export function check(ok, message) {
+  if (!ok) throw new GameError(message);
+}
+const answer = ({ year, title, artist }) => ({ year, title, artist });
+const fields = ['title', 'artist', 'year'];
+
+// Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
+export function createGame({ cards, seconds, target, stealSeconds, required, spending = 'submit', cardRule = 'miss-year', tipRule = 'either', spelling = 'standard',
+  practice = false, computers = 0, difficulty = 'medium' }) {
+  check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
+    'Choose up to four computer players.');
+  check(['easy', 'medium', 'hard'].includes(difficulty), 'Choose a difficulty.');
+  check(['strict', 'standard', 'relaxed'].includes(spelling), 'Unknown spelling rule.');
+  check(['submit', 'win', 'keep'].includes(spending), 'Unknown steal rule.');
+  check(Array.isArray(required) && required.length > 0 && required.length <= 3 &&
+    new Set(required).size === required.length && required.every(f => fields.includes(f)), 'Pick at least one steal field.');
+  check(['miss-year', 'none', 'any-year', 'miss'].includes(cardRule), 'Unknown card rule.');
+  check(['either', 'title', 'artist', 'both'].includes(tipRule), 'Unknown tips rule.');
+  check(Number.isInteger(stealSeconds) && stealSeconds >= 10 && stealSeconds <= 60, 'Choose 10 to 60 seconds to steal.');
+  check(Number.isInteger(seconds) && seconds >= 30 && seconds <= 60, 'Choose 30 to 60 seconds.');
+  check(Number.isInteger(target) && target >= 2 && target <= 10, 'Choose a goal of 2 to 10 cards.');
+  check(Array.isArray(cards) && cards.length >= 2 && cards.length <= 300, 'Choose 2 to 300 playable songs.');
+  const tracks = new Map();
+  for (const item of cards) {
+    let card;
+    try { card = normalizeCard(item); } catch { throw new GameError('Check the song data in this deck.'); }
+    const payload = cardPayload(card, 'qrsong');
+    check(payload, 'Every song needs a Spotify track or QRSong card.');
+    tracks.set(payload, { ...answer(card), payload });
+  }
+  check(tracks.size >= 2, 'Choose at least two different tracks.');
+  const [seed, ...songs] = shuffled([...tracks.values()]);
+  const game = {
+    practice, computers, difficulty, host: randomUUID(), seconds, target, stealSeconds, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
+  };
+  if (practice) {
+    seatPlayer(game, 'You');
+    start(game);
+  }
+  return game;
+}
+
+function start(game) {
+  check(game.players.length && game.players.length + (game.computers ?? 0) >= 2, 'Wait for two players to join.');
+  check(game.players.length + (game.computers ?? 0) <= 10, 'The room is full.');
+  const computers = game.computers ?? 0;
+  let number = 1;
+  for (let i = 0; i < computers; i++) {
+    let name;
+    do { name = 'Computer ' + number++; } while (game.players.some(p => p.name.toLowerCase() === name.toLowerCase()));
+    addSeat(game, name, randomUUID(), true);
+  }
+  cue(game);
+}
+
+function cue(game) {
+  game.phase = 'cue';
+  game.tasks = [];
+  game.round++;
+  game.guesses = {};
+  game.attempts = [];
+  game.result = null;
+  game.partial = null;
+  game.cursor = null;
+  game.tipped = false;
+  game.quiet = {};
+  game.missed = false;
+  game.placed = false;
+  game.challenger = null;
+  game.bonus = false;
+  game.winner = null;
+  game.until = 0;
+}
+
+function cardRecipient(game, challenger) {
+  if (challenger !== null) {
+    const exact = game.guesses[challenger].includes('year');
+    const takeMiss = !game.placed && (game.cardRule === 'miss' || game.cardRule === 'miss-year' && exact);
+    if (takeMiss || game.cardRule === 'any-year' && exact) return challenger;
+  }
+  return game.placed ? game.turn : null;
+}
+
+// Snapshot after submission costs and quiet guesses, before awarding this song.
+// Rejudging always recomputes from here, including a change of card recipient.
+function finish(game, challenger = null) {
+  game.result = {
+    original: challenger, bonus: game.bonus,
+    scores: game.players.map(p => ({ credits: p.credits, timeline: p.timeline.slice() })),
+    reviewable: game.attempts.some(a => a.index !== challenger && a.canAward),
+  };
+  settle(game, challenger);
+}
+
+function settle(game, challenger) {
+  const result = game.result;
+  game.players.forEach((p, i) => {
+    p.credits = result.scores[i].credits;
+    p.timeline = result.scores[i].timeline.slice();
+  });
+  game.challenger = challenger;
+  game.bonus = challenger === null && result.bonus;
+  game.winner = cardRecipient(game, challenger);
+  if (game.bonus) game.players[game.turn].credits++;
+  if (challenger !== null) {
+    const player = game.players[challenger];
+    if (game.spending === 'win') player.credits--;
+    player.credits++;
+  }
+  if (game.winner !== null) {
+    const timeline = game.players[game.winner].timeline;
+    timeline.push(answer(game.songs[game.round - 1]));
+    timeline.sort((a, b) => a.year - b.year);
+  }
+  const end = game.round === game.songs.length || game.players.some(p => p.timeline.length >= game.target);
+  // Do not reveal secret scores until a disputed winning card is confirmed.
+  result.confirm = end && result.reviewable;
+  result.id = randomUUID();
+  game.phase = end && !result.confirm ? 'finished' : 'reveal';
+  game.until = 0;
+}
+
+function correct(game, slot) {
+  const line = game.players[game.turn].timeline;
+  const { year } = game.songs[game.round - 1];
+  return (slot === 0 || line[slot - 1].year <= year) && (slot === line.length || year <= line[slot].year);
+}
+
+const canSteal = (game, i) => i !== game.turn && game.players[i]?.credits > 0;
+
+function pending(game) {
+  return (!game.missed && !game.tipped) ||
+    game.players.some((_, i) => canSteal(game, i) && !Object.hasOwn(game.guesses, i));
+}
+
+function overtime(game) {
+  game.missed = !Object.hasOwn(game.guesses, game.turn);
+  if (!pending(game)) return finish(game);
+  game.phase = 'steal';
+  game.balances = game.players.map(p => p.credits);
+  if (game.computers) game.tasks = planOpponents(game, game.until);
+  game.until += game.stealSeconds * 1000;
+}
+
+// Transitions are anchored to server deadlines, even if all browsers sleep through them.
+export function advance(game, now) {
+  while (game.phase === 'turn' || game.phase === 'steal') {
+    const task = game.tasks?.[0];
+    if (task && task.at <= now && task.at < game.until) {
+      game.tasks.shift();
+      act(game, { ...task, phase: game.phase, round: game.round, key: game.players[task.index].key }, task.at);
+    } else if (now < game.until) return;
+    else if (game.phase === 'turn') overtime(game);
+    else finish(game, game.partial);
+  }
+}
+
+export function validJoinName(game, name) {
+  check(game.phase === 'lobby', 'This game has already started.');
+  check(game.players.length < 10 - (game.computers ?? 0), 'This room is full.');
+  check(typeof name === 'string' && name.length <= 18 && name.trim().length > 0 &&
+    !/[\p{Cc}\p{Cf}]/u.test(name), 'Use a name with 1 to 18 characters.');
+  const clean = name.trim();
+  check(!game.players.some(p => p.name.toLowerCase() === clean.toLowerCase()), 'Choose another name.');
+  return clean;
+}
+
+export function seatPlayer(game, name, key = randomUUID()) {
+  return addSeat(game, validJoinName(game, name), key, false);
+}
+
+function addSeat(game, name, key, computer) {
+  game.players.push({ name, key, computer, timeline: [game.seed], credits: 0, dots: 0 });
+  return key;
+}
+
+export function act(game, input, now) {
+  const { action, name, slot } = input;
+  if (action === 'join') {
+    return seatPlayer(game, name);
+  }
+  const host = game.host === input.key;
+  const me = host && game.practice ? 0 : game.players.findIndex(p => p.key === input.key);
+  check(host || me >= 0, 'This session has ended.');
+  if (action === 'state') return input.key;
+  const crossedDeadline = (action === 'tip' || action === 'quiet') && input.phase === 'turn' && game.phase === 'steal';
+  check(game.round === input.round && (game.phase === input.phase || crossedDeadline), 'This turn has changed.');
+  const song = game.songs[game.round - 1];
+  if (action === 'place' || action === 'preview') {
+    check(game.phase === 'turn' && me === game.turn, 'Wait for your turn.');
+    check(!Object.hasOwn(game.guesses, me), 'You already placed this song.');
+    check(Number.isInteger(slot) && slot >= 0 && slot <= game.players[me].timeline.length, 'Choose a gap.');
+    if (action === 'place') {
+      game.guesses[me] = slot;
+      game.placed = correct(game, slot);
+    } else game.cursor = slot;
+  } else if (action === 'tip' || action === 'quiet') {
+    check((game.phase === 'turn' || game.phase === 'steal') && me >= 0,
+      'This turn has ended.');
+    const title = matches('title', input.answers?.title, song, game.spelling);
+    const artist = matches('artist', input.answers?.artist, song, game.spelling);
+    const hit = { either: title || artist, both: title && artist, title, artist }[game.tipRule];
+    if (action === 'tip') {
+      check(me === game.turn && Object.hasOwn(game.guesses, me), 'Place the song first.');
+      check(!game.tipped, 'Tips already submitted.');
+      game.tipped = true;
+      game.bonus = hit;
+      if (hit) finish(game);
+      else if (game.phase === 'steal' && !pending(game)) finish(game, game.partial);
+    } else {
+      check(me !== game.turn, 'Use your turn’s tip.');
+      check(!game.quiet[me], 'Already submitted.');
+      game.quiet[me] = true;
+      if (title || artist) game.players[me].dots++;
+    }
+  } else if (action === 'steal') {
+    check(game.phase === 'steal' && me >= 0 && me !== game.turn, 'Wait for a steal.');
+    check(!Object.hasOwn(game.guesses, me), 'Already submitted.');
+    check(canSteal(game, me), 'You have no steals.');
+    const answers = input.answers;
+    check(answers && game.required.some(field => typeof answers[field] === 'string' && answers[field].trim()),
+      'Enter at least one answer.');
+    const considered = [...new Set([...game.required, 'year'])];
+    const submitted = {};
+    for (const field of considered) {
+      const value = answers[field] ?? '';
+      check(typeof value === 'string' && value.length <= 200, 'Check the length of your answer.');
+      if (value.trim()) submitted[field] = value.trim();
+    }
+    const hits = considered.filter(field => matches(field, submitted[field], song, game.spelling));
+    game.attempts.push({ index: me, answers: submitted, hits, canAward: !!(submitted.title || submitted.artist) });
+    game.guesses[me] = hits;
+    if (game.spending === 'submit') game.players[me].credits--;
+    if (game.required.every(f => hits.includes(f))) finish(game, me);
+    else {
+      // A year alone is only sufficient when the host explicitly selects year only.
+      if (hits.some(f => f !== 'year') && game.partial === null) game.partial = me;
+      if (!pending(game)) finish(game, game.partial);
+    }
+  } else {
+    const controlsMusic = game.musicKey && input.key === game.musicKey;
+    check(host || (controlsMusic && action === 'play'), 'Only the host can do this.');
+    if (action === 'music' && game.phase === 'lobby') {
+      const player = game.players[input.index];
+      check(Number.isInteger(input.index) && player && player.name === name, 'Choose a seated player.');
+      game.musicKey = game.musicKey === player.key ? null : player.key;
+    } else if (action === 'start' && game.phase === 'lobby') {
+      start(game);
+    } else if (action === 'play' && game.phase === 'cue') {
+      game.phase = 'turn';
+      game.until = now + game.seconds * 1000;
+      if (game.computers) game.tasks = planOpponents(game, now);
+    } else if (game.phase === 'reveal' && ['award', 'undo', 'confirm', 'next'].includes(action)) {
+      const result = game.result;
+      if (result.reviewable) check(input.reviewId === result.id, 'This result has changed. Review it again.');
+      if (action === 'award') {
+        check(result.reviewable && input.index !== game.challenger && input.index !== result.original &&
+          game.attempts.some(a => a.index === input.index && a.canAward), 'Choose a submitted title or artist.');
+        settle(game, input.index);
+      } else if (action === 'undo') {
+        check(game.challenger !== result.original, 'No override to undo.');
+        settle(game, result.original);
+      } else if (action === 'confirm') {
+        check(result.confirm, 'No final result to confirm.');
+        game.phase = 'finished';
+      } else {
+        check(!result.confirm, 'Confirm the final result first.');
+        game.turn = (game.turn + 1) % game.players.length;
+        cue(game);
+      }
+    } else if (action === 'skip' && game.phase === 'cue' && game.round < game.songs.length) {
+      cue(game);
+    } else if (action === 'remove' && game.phase === 'lobby' && Number.isInteger(input.index)
+      && game.players[input.index] && game.players[input.index].name === name) {
+      game.players.splice(input.index, 1);
+    } else if (action === 'again' && game.phase === 'finished') {
+      // A replay keeps the lobby and uses the same shared starting card.
+      game.songs = shuffled(game.songs);
+      game.players.forEach(p => { p.timeline = [game.seed]; p.credits = p.dots = 0; });
+      game.turn = (game.turn + 1) % game.players.length;
+      game.round = 0;
+      cue(game);
+    } else throw new GameError('This action is no longer available.');
+  }
+  return input.key;
+}
+
+export function view(game, key) {
+  const host = game.host === key;
+  const playing = game.phase === 'turn' || game.phase === 'steal';
+  const me = host && game.practice && playing ? 0 : game.players.findIndex(p => p.key === key);
+  check(host || me >= 0, 'This session has ended.');
+  const { phase, round, turn, until, seconds, target, winner } = game;
+  const song = game.songs[round - 1];
+  const reveal = phase === 'reveal' || phase === 'finished';
+  return {
+    practice: game.practice, computers: game.computers, music: game.players.findIndex(p => p.key === game.musicKey),
+    phase, round, turn, until, seconds, target, winner, me, required: game.required, stealSeconds: game.stealSeconds, total: game.songs.length,
+    spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
+    players: game.players.map(({ name, timeline, credits }, i) => ({
+      name, timeline, credits: phase === 'steal' && i !== me ? game.balances[i] : credits,
+    })),
+    ...(phase === 'finished' ? { dots: game.players.map(p => p.dots) } : {}),
+    submitted: me === turn ? !!game.tipped : phase === 'turn' ? !!game.quiet?.[me] : Object.hasOwn(game.guesses, me),
+    quietSubmitted: Boolean(game.quiet?.[me]),
+    ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
+    choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
+    ...((host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
+    ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),
+    ...(host && phase === 'reveal' && game.result.reviewable ? {
+      reviewId: game.result.id, confirmFinal: game.result.confirm, original: game.result.original,
+      attempts: game.attempts.map(a => ({ ...a, recipient: cardRecipient(game, a.index) })),
+    } : {}),
+    ...(reveal ? { song: answer(song), bonus: game.bonus, challenger: game.challenger,
+      hits: game.challenger === null ? [] : game.guesses[game.challenger] } : {}),
+  };
+}

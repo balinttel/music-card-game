@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f9f4ec">
+  <meta name="description" content="Play Myster, a music timeline game. Guess release years with friends, scan song cards and build your own decks from playlists.">
+  <meta name="theme-color" content="#faf9f6">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="assets/style.css">
@@ -11,23 +12,54 @@
   <title>Myster · Music timeline</title>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="./">Myster</a>
-    <nav aria-label="Play modes">
-      <a href="deck.html">QR deck</a>
-      <a href="youtube.html">YouTube</a>
-      <a href="manage.html">Manage deck</a>
-      <a href="scan.html">Scan QR</a>
-    </nav>
-  </header>
+  <header class="site-header"></header>
   <main class="home">
-    <h1>Play the timeline</h1>
-    <p>Listen to the song, guess its year, then turn the card over.</p>
+    <h1>Let’s play</h1>
     <div class="choose">
-      <a class="card" href="scan.html"><span class="lens" aria-hidden="true"></span><h2>Scan a card</h2><span>Play a QR card on this phone</span></a>
-      <a class="card" href="youtube.html"><span class="record" aria-hidden="true"></span><h2>YouTube</h2><span>Play from your deck</span></a>
-      <a class="card" href="deck.html"><span class="stack" aria-hidden="true"></span><h2>QR deck</h2><span>Show cards on this screen</span></a>
+      <a class="card" href="scan.html">
+        <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
+          <path fill="none" d="M25 7H15a8 8 0 0 0-8 8v10m64-18h10a8 8 0 0 1 8 8v10M7 71v10a8 8 0 0 0 8 8h10m64-18v10a8 8 0 0 1-8 8H71"/>
+          <rect class="shadow" x="22" y="23" width="56" height="56" rx="8"/>
+          <rect x="19" y="19" width="56" height="56" rx="8"/>
+          <g id="qr-mark" fill="none">
+            <path d="M28 28h12v12H28zm26 0h12v12H54zM28 54h12v12H28zM54 54h5v6h7m-12 6h2m10-12v1m0 11h-2"/>
+          </g>
+          <path class="scan-line" d="M9 47h78"/>
+        </svg>
+        <h2>Scan a card</h2>
+        <span>Open the camera</span>
+      </a>
+      <a class="card" href="youtube.html">
+        <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
+          <rect class="shadow" x="8" y="22" width="84" height="58" rx="15"/>
+          <rect class="video-tile" x="5" y="17" width="84" height="58" rx="15"/>
+          <path d="M37 31v30l26-15z"/>
+        </svg>
+        <h2>Play a deck</h2>
+        <span>With YouTube</span>
+      </a>
+      <a class="card" href="deck.html">
+        <svg class="mode-icon" viewBox="0 0 96 96" aria-hidden="true">
+          <g transform="rotate(10 56 53)">
+            <rect class="shadow" x="28" y="26" width="60" height="60" rx="9"/>
+            <rect class="back-card" x="25" y="22" width="60" height="60" rx="9"/>
+          </g>
+          <g transform="rotate(-9 40 43)">
+            <rect class="shadow" x="13" y="17" width="60" height="60" rx="9"/>
+            <rect x="10" y="13" width="60" height="60" rx="9"/>
+            <use href="#qr-mark" x="-7" y="-4"/>
+          </g>
+        </svg>
+        <h2>Show QR cards</h2>
+        <span>For others to scan</span>
+      </a>
     </div>
+    <div class="party-entry">
+      <a href="room.html" data-icon="tv">Host on TV</a>
+      <a href="join.html" data-icon="phone">Join a room</a>
+    </div>
+    <a href="room.html?practice=1" class="library-entry"><span data-icon="play">Solo practice</span><span data-icon="arrow">Play against the computer</span></a>
+    <a href="manage.html" class="library-entry"><span data-icon="library">Deck library</span><span data-icon="arrow">Import playlists and edit cards</span></a>
   </main>
 </body>
 </html>

@@ -1,12 +1,121 @@
 # Myster beta handoff
 
+## Release checkpoint · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+GitHub app snapshot `af5ac66` consolidates the local party work through `c339a20` plus the Pages routing fix. GitHub Pages serves the static app. Host, Join and Solo on Pages open the separate [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) at Sites revision `312a1c3`. Its Worker and database are maintained separately. A GitHub merge does not redeploy them. Browser storage is per origin. Export a backup to move personal decks.
+
+Next review the UI and UX plan with the owner before implementing changes. Physical Xiaomi and TV checks remain open, including the timer handoff, year wheel, long timelines and reconnecting. Preserve the no-countdown face-down gate, pickup stop, bookmark and visible player. Keep QRSong on Spotify. The provider confirmed no supported custom link generator, playback callback or automatic return. Host or music phone starts the timer by ear.
+
+## TV timelines and phone controls at `84026e6`
+
+[Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join on a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1)
+
+Public release `appgdep_6b2bb92c7d60819193c13f5a0ab30d3c` uses Sites commit `312a1c3`. The deck picker has Standard decks with Party mix and 20 catalogue covers, then My decks with simple color and pattern covers. Backup imports appear under My decks. The TV shows all collected cards with artist and year. The active phone shows a year-only timeline and supports dragging the mystery card or using the arrows.
+
+The active player can draft the artist, title and year immediately and submit after locking the placement. Optional fields have a different background and a label. Guests open a form with Tip or Steal. A quiet tip remains available even to players holding steals. It scores independently. Steal still opens during overtime and uses the room's selected scoring rules. The year can be typed or chosen through the scroll control.
+
+All 55 app tests and five hosted Worker tests passed. A separate three-guest test used simulated touch to drag the mystery card, checked draft preservation and selected a year with the scroll control. Verify the controls on a real phone and TV next. The YouTube matching backlog is tracked separately below.
+
+## YouTube candidate search
+
+The v2 workspace review sheet contains 871 tracks without a candidate, 418 tracks with
+candidates to review and 19 selected official-audio or Topic links. A further
+parallel search did not yield a bulk source for the remaining rows. Direct
+YouTube search returned 403 and public Songlink pages did not include YouTube
+destinations for the sampled tracks. MusicBrainz returned 503.
+
+The [candidate search script](scripts/find-youtube-candidates.mjs) uses the
+official YouTube Data API when a key is available through the runner's
+environment. A fixture confirmed ranking, resuming, and retaining prior results
+when quota stops the run. Live requests without credentials returned
+`PERMISSION_DENIED`. The full 871-row Gemini input was prepared. No returned results have been verified. Reconcile by Spotify URL when available. Keep intro judgments
+separate from candidate metadata.
+
+## Classical decks and two-step room setup at `c7c6b71`
+
+[Room setup](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Deck library](https://myster-phone-beta.balynth.chatgpt.site/manage.html) · [QR deck](https://myster-phone-beta.balynth.chatgpt.site/deck.html?mode=qrsong)
+
+The public Site runs source `5d0f509` in deployment `appgdep_6b2b6d340f408191b31138734e466512`. The catalogue has 20 packs and 1,627 card entries. Room rules come first. The second step shows deck icons, three-word descriptions, counts and a deduplicated mix. Each library row has its own Edit and Delete buttons. Deletion requires a dialog confirmation and respects the library lock.
+
+All 47 targeted app regressions and five Worker tests passed. Six mobile and desktop Lighthouse runs across room, library and QR deck each scored 100 in all categories. Signed-out live checks matched the app files and completed Strict and Private admission, timer control, scoring and solo setup. Physical-device playback was outside these checks.
+
+The [catalogue](DECK_CATALOG.md) has the recording sources and date convention. The workspace review sheet `/workspace/Myster-YouTube-Review.csv` covers 1,308 distinct Spotify URLs. Added 19 official-audio or artist Topic matches identified from metadata. There are 36 exact-ID candidates needing review, 205 more with the same title and artist, and 1,048 without a candidate from these searches. Actual opening audio and regional embed availability remain unverified. The next bounded audio task is to listen to a short batch of matched tracks and distinguish video-only intros from introductions on the recordings.
+
+## Public party beta at app revision `13c1efc`
+
+[Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join on a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)
+
+Sites source `a739d93` deployed as version 3 in `appgdep_6b2b586cfe148191945511d838b63821`. The public beta needs no ChatGPT account. Private rooms use the invitation QR or host approval and Strict rooms require approval for every guest. All 15 base decks load directly into room setup and the QR deck picker. A player can control the round timer from the assigned music phone. Solo practice and computer seats use the same turn and scoring rules.
+
+All 55 app and five hosted adapter tests passed. Signed-out production requests matched deployed files and exercised Strict and Private rooms, cross-room credential isolation, the assigned music seat, a 30-second timer, placement, tip, reveal and solo practice. All 20 combined mobile and desktop initial-page audits scored 100 in every category. Six unchanged pages retain measurements from the full sweep and the other four were rerun after moving QR rendering off the main thread. See [test results](TEST_RESULTS.md).
+
+The owner reported QRSong played an ordinary Spotify track through Spotify Web Player in a background PC tab. The owner did not specify whether this used the Android link button or the scan path. Room integration and playback on physical devices should now be checked together. Select a built-in deck, assign a music phone, start one round when the audio begins and check what the phone shows when returning to the game. QR scanning remains available as a fallback.
+
+The app work is on local `feature/party-rooms`. GitHub [draft PR #13](https://github.com/balinttel/music-card-game/pull/13) still covers the earlier deck-library work. The hosted beta has its own deployment checkout at `/workspace/sites/myster-phone-beta`.
+
+## Sites phone beta
+
+[Open the owner-only test site](https://myster-phone-beta.balynth.chatgpt.site/). The earlier Cloud portal denied the owner's access on both Android and PC, even though its backend was healthy. The new Site belongs to the connected Sites account and uses its own sign-in and access policy.
+
+The separate Sites checkout is `/workspace/sites/myster-phone-beta` at `aea5cce` and uses Myster app revision `88e69ab` as its source. The Site Worker preserves the existing game rules and stores room state in D1. Conditional updates protect simultaneous writes. Closing a room deletes its state. An expired room becomes inaccessible and is removed on the next room creation. The Site runs independently of the Cloud computer.
+
+All four hosted-adapter tests passed locally with SQLite-backed storage. After production publication, protected service requests matched the deployed app files and 15-deck catalog, and the room API was reachable. The service identity supplies no player session. Next verify owner sign-in, a real hosted room across PC and Android, and playback on the phone. Keep the Site owner-only unless the user requests a change in audience.
+
+## Superseded Cloud preview
+
+Private `feature/party-rooms` app revision `77e9ed2` serves the full beta from the [Cloud preview](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/), including the live [TV host](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/room.html) and [guest page](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/join.html). The owner account signs in to the Cloud gateway. The registered Node process restarts when the environment wakes. Rooms stay in process memory until expiry, shutdown or restart. This replaces the earlier static preview while preserving its entry links. No public PR or Pages deployment.
+
+Verified both Cloud network interfaces, all requested app routes and the deployed listener using the preview host and origin. Two simulated guests joined a Strict room, were approved and started a 30-second round. The cue uses Spotify, and the invitation points to the HTTPS guest page. The unauthenticated gateway returned its expected sign-in page. Next, open the preview from the owner's Android account, join a room with a phone browser and play a QRSong card.
+
+## Base catalog and mixed decks
+
+Private `feature/party-rooms` app revision `836fffb`. **Deck library → Browse base decks** adds selected packs to the current browser. **Include more decks** combines saved decks in solo play, and the TV can load the base catalog for a room without importing it into the library. Exact repeats are skipped in a mix. Retained repeats in a single deck are preserved. Possible covers and alternate recordings are marked for review.
+
+The 15-pack [catalog](DECK_CATALOG.md) has 1,244 cards and covers every base year. Spotify returned metadata for 44 of 44 sampled tracks. A~E was read as a curation reference. All 50 app regressions passed. All 18 fresh Lighthouse audits scored 100 in all categories. Private Wi-Fi and CSV/JSON downloads are ready. Next, play a mixed deck on home Wi-Fi and verify both dates and QRSong audio for a 1950s pick, a Hungarian archival track and one 2026 electronic song.
+
+## Private room admission
+
+Local `feature/party-rooms` at `356244e` adds three join policies. Private is the default. Scan the private TV invitation for direct admission, or type the room code and wait for the host. Strict requires approval for everyone. Friends allows code-only joining. The TV can rotate invitations, lock a lobby and accept or decline requests. Starting a game closes admission. Existing seats can reconnect. Each room has its own timer, deck and credentials.
+
+All 47 regressions passed. All 18 fresh Lighthouse audits scored 100 in every category. The unpacked Wi-Fi build also served two simultaneous games through a local HTTPS proxy with isolated players and independent timers. The app can run behind a configured HTTPS proxy as documented in README. No deployment or PR for this checkpoint. Remote main and Pages were verified at `5603b5b` and draft PR #13 at `6a20483`. Next test Strict approval from a Xiaomi and a second phone on home Wi-Fi, then close and rejoin a separate room.
+
+## Private multiplayer test build
+
+Local branch `feature/party-rooms` at `cc6a379` builds on the unmerged [draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `6a20483`. The owner requested private testing. No public push, PR, site, merge or Pages change for the room. The older Cloud preview does not run the LAN game. Use [the Wi-Fi guide](PLAY-ON-WIFI.md). Keep this branch private until the owner changes that decision.
+
+Room settings now include Strict, Standard (default) and Relaxed spelling. On the TV after a reveal, use **Review steals** to accept an in-time title or artist and **Undo override** to restore the automatic result. Earlier cards and exact year checks stay protected. The host confirms any reviewable final result before the pirospont standings appear.
+
+All 44 regressions passed. The nine app pages each scored 100 in five Lighthouse categories with mobile and desktop presets. A real 30-second server test used three simulated players on the machine's network address. See [results](TEST_RESULTS.md) for the browser limitation.
+
+Next, test one room on home Wi-Fi with a laptop, Xiaomi and a second phone. Confirm both guests can join and the music phone can scan the song via QRSong. Earn a steal, then intentionally misspell a title in Strict mode. Use Review steals, award it, undo, and verify both phone balances and timelines. Check that an earlier card cannot move. Separately check direct YouTube startup and automatic scanner entry on the secure app after resource-loading changes.
+
+## Matching and shared-phone edits
+
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `17ba98a` adds optional Spotify-to-YouTube suggestions and a local library edit PIN. The starter action is gone. Existing decks stay intact. The CSV and 21 example pairs remain available. No release tag or SSO was introduced. Pages was last verified at `5603b5b`.
+
+All 26 local tests passed. Live Wikidata returned the expected video among candidates for 20 of 21 examples on a completed run. An earlier run timed out. The [temporary Cloud library](https://9029cb1e94308191882517dd47b0c8c8--3000--preview.chatgpt.site/library/manage.html) requires sign-in and a running server. Its files matched the tested build on port 3000. Android access and these new features on physical hardware are unconfirmed.
+
+Next on Xiaomi, import a short playlist, open **Match YouTube**, review a suggestion and save it. Check the same card in both modes, including the original Spotify QR. Then set a PIN on a test library, reload, verify guests can play and cannot delete a deck, and unlock to remove the PIN. Keep a JSON backup.
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `efbede9` updates the YouTube round screen, controls and square reveal. Playback diagnostics are opt-in for developers. All 21 local browser checks passed. On the Xiaomi, check a normal round, pickup, resume and reveal before testing the same route with `?diagnostics=1` if needed.
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `b8023c7` labels the home actions **Scan a card**, **Play a deck** with YouTube, and **Show QR cards**. All 20 local tests passed. On the Xiaomi, check the three choices at the usual display size and confirm that Play a deck opens the YouTube round screen.
+
+## Public Spotify playlist links
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) at `7822857` supports **Import playlist → Spotify playlist link → Load playlist**. The shortcut is `manage.html?import=spotify`. QRSong receives the playlist ID on submit and may retain or feature the playlist. See the [import guide](README.md#import-a-playlist). Keep direct import Spotify-only. All 20 local tests passed and a real QRSong preview produced 23 cards. The next check is to paste one public user-owned playlist on the Xiaomi, compare the counts and scan one saved card with QRSong on a second device. Pages remains at `5603b5b`.
+
+## Deck library preview
+
+[Draft PR #13](https://github.com/balinttel/music-card-game/pull/13) at `defc826` adds the side menu, mobile drawer and local playlist import. Pages was verified on `5603b5b`. The preview is separate from Pages. All 17 automated checks passed locally. The next device check is to open Deck library → Import playlist in Android Chrome, choose one real Exportify CSV and confirm the count and years before saving as a new deck. Test Play deck with QRSong set to Spotify on another device. See the [import guide](README.md#import-a-playlist).
+
 [PR #11](https://github.com/balinttel/music-card-game/pull/11) brings the beta to `main`, including the [flip-to-play changes in PR #12](https://github.com/balinttel/music-card-game/pull/12). The live app is published by GitHub Pages from `main`. The 21-song starter deck includes matched Spotify tracks and separate YouTube IDs. The [starter CSV](decks/myster-starter.csv) contains the same cards.
 
 The owner's test device is a Xiaomi 17T Pro with Android and Chrome. Use the balinttel GitHub connection. The [live Pages countdown](https://balinttel.github.io/music-card-game/countdown-test.html) is the baseline from [PR #1](https://github.com/balinttel/music-card-game/pull/1) at `114defe`. PR #2 was rejected after slow, stuttering resume. Preserve the baseline behavior and the rejected experiment's status. Review the [tracker](PROJECT_TRACKER.md), [decision log](DECISIONS.md), [known issues](BUGS.md) and [test results](TEST_RESULTS.md) before further work.
 
 ## Phone checks
 
-1. Open the [beta YouTube preview](https://balinttel.github.io/music-card-game/youtube.html?video=dQw4w9WgXcQ). Tap Start round and confirm silence while face up. Flip immediately, listen, pick up and flip again. Run the [cold-start comparison](https://balinttel.github.io/music-card-game/youtube.html?prepare=0&video=dQw4w9WgXcQ) with the same song. Compare a quick pickup with a three-second pause. Copy diagnostics after each start or resume and note when sound becomes audible. Try lock and unlock separately.
+1. Open the [beta YouTube preview](https://balinttel.github.io/music-card-game/youtube.html?diagnostics=1&video=dQw4w9WgXcQ). Tap Start round and confirm silence while face up. Flip immediately, listen, pick up and flip again. Run the [cold-start comparison](https://balinttel.github.io/music-card-game/youtube.html?prepare=0&diagnostics=1&video=dQw4w9WgXcQ) with the same song. Compare a quick pickup with a three-second pause. Copy diagnostics after each start or resume and note when sound becomes audible. Try lock and unlock separately.
 2. On another screen, show the [QR deck in QRSong mode](https://balinttel.github.io/music-card-game/deck.html?mode=qrsong). Select Spotify in QRSong, then scan a sample. The owner confirmed the QRSong test worked. Check the direct Spotify-track example and the Android lock screen separately.
 3. In the [camera scanner](https://balinttel.github.io/music-card-game/scan.html), scan a direct YouTube card. Confirm that the camera opens on entry and the round arms without tapping. Try an unmapped code, then a valid one. Open Scan an image and verify camera release and photo selection. Measure scan-to-sound time and post-flip time separately.
 4. Save a card, export CSV and JSON, restore a copy, then switch decks and check both play modes. Install the PWA and check cached navigation offline. Print a single duplex sheet at actual size and scan the cards.

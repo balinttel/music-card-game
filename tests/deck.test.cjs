@@ -99,25 +99,36 @@ test('CSV import is atomic and exports the edited deck', async t => {
   const picker = page.locator('#csv-file');
   const importCsv = async data => {
     await picker.setInputFiles({ name: 'deck.csv', mimeType: 'text/csv', buffer: Buffer.from(data) });
-    await page.getByRole('button', { name: 'Import CSV' }).click();
+    await page.locator('#review').waitFor();
   };
   const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
+  await page.locator('#open-import').click();
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
-  await page.getByText('Card 2 in the CSV.', { exact: false }).waitFor();
-  assert.equal(await page.locator('#cards option').count(), 6);
+  assert.match(await page.locator('#review-stats').textContent(), /1 invalid/);
+  assert.ok(await page.locator('#import-csv').isDisabled());
+  assert.equal(await page.locator('.song-row').count(), 5);
+  await page.locator('#pick-again').click();
   await importCsv(header + record);
-  await page.getByText('Imported 1 cards.').waitFor();
+  await page.locator('#destination').selectOption('append');
+  await page.locator('#import-csv').click();
+  await page.getByText('Imported 1 song.').waitFor();
+  await page.locator('.song-row').filter({ hasText: 'Title, with comma' }).getByRole('button', { name: /^Edit/ }).click();
   assert.equal(await page.getByRole('textbox', { name: 'Title', exact: true }).inputValue(), 'Title, with comma');
   await page.getByLabel('Original year').fill('1999');
   await page.getByRole('button', { name: 'Save card' }).click();
   await page.getByText('Card saved.').waitFor();
+  await page.locator('#deck-tools').click();
   const exportEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   const exported = await exportEvent;
   assert.equal(exported.suggestedFilename(), 'myster-deck.csv');
   const csv = await require('node:fs/promises').readFile(await exported.path(), 'utf8');
   assert.match(csv, /"Title, with comma",Artist,1999/);
+  const row = page.locator('.song-row').filter({ hasText: 'Title, with comma' });
+  await row.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog', { name: 'Delete this track?' }).getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(await row.count(), 1);
   await page.goto('https://myster.test/deck.html');
   await page.getByText('Card 1 of 4').waitFor();
   await page.getByLabel('Playback mode').selectOption('qrsong');
@@ -125,6 +136,12 @@ test('CSV import is atomic and exports the edited deck', async t => {
   await page.goto('https://myster.test/print.html');
   await page.locator('.sheet svg').first().waitFor();
   assert.equal(await page.locator('.sheet svg').count(), 3);
+  await page.goto('https://myster.test/manage.html');
+  await row.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('button', { name: 'Delete track', exact: true }).click();
+  await page.getByText('Card deleted.').waitFor();
+  await page.reload();
+  assert.equal(await row.count(), 0);
 });
 
 test('PWA works offline and print preview mirrors the answer columns', async t => {
@@ -147,9 +164,16 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   await page.locator('#qr svg').waitFor();
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await context.setOffline(true);
+  await page.goto(base + '/manage.html?deck=default');
+  await page.locator('.song-row').first().waitFor();
+  await page.locator('#play-deck').click();
+  await page.locator('#qr svg').waitFor();
+  await page.goto(base + '/deck.html');
   await page.reload();
   await page.locator('#qr svg').waitFor();
   await page.goto(base + '/print.html');
+  await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
+  assert.equal(await page.locator('.sheet svg').count(), 3);
   const back = page.getByRole('region', { name: 'Answer side' }).locator('.print-card');
   assert.match(await back.nth(2).textContent(), /Let It Be/);
   assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
@@ -177,6 +201,20 @@ test('home, QR and playback cards stay square on small and wide screens', async 
         const box = await card.boundingBox();
         assert.ok(Math.abs(box.width - box.height) < 1, name + ' at ' + width);
       }
+      if (name === 'index') {
+        assert.equal(await cards.count(), 3);
+        for (const [href, action, detail] of [
+          ['scan.html', 'Scan a card', 'Open the camera'],
+          ['youtube.html', 'Play a deck', 'With YouTube'],
+          ['deck.html', 'Show QR cards', 'For others to scan'],
+        ]) {
+          const card = page.locator('.choose a[href="' + href + '"]');
+          assert.ok(await card.getByRole('heading', { name: action }).isVisible());
+          assert.ok(await card.getByText(detail, { exact: true }).isVisible());
+          assert.ok(await card.locator('svg[aria-hidden="true"]').isVisible());
+          assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+        }
+      }
       if (name === 'deck') {
         await page.locator('#reveal').click();
         const box = await cards.first().boundingBox();
@@ -203,21 +241,30 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
     { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
   ])));
   await page.reload();
-  await page.getByLabel('Title', { exact: true }).waitFor();
+  await page.locator('.song-row').filter({ hasText: 'Legacy track' }).getByRole('button', { name: /^Edit/ }).click();
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
 
-  await page.getByRole('button', { name: 'Add starter songs' }).click();
-  assert.ok(await page.locator('#cards option').count() >= 20);
-  await page.getByLabel('Deck name').fill('Party');
-  await page.getByRole('button', { name: 'Rename', exact: true }).click();
-  await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
-  assert.equal(await page.getByLabel('Deck name').inputValue(), 'Party copy');
+  await page.locator('#editor [data-close]').click();
+  assert.equal(await page.locator('#starter-deck').count(), 0);
+  await page.locator('#open-import').click();
+  await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
+  await page.locator('#import-csv').click();
+  assert.equal(await page.locator('.song-row').count(), 21);
+  await page.locator('#deck-tools').click();
+  await page.locator('#rename-deck').click();
+  await page.locator('#deck-name').fill('Party');
+  await page.locator('#save-deck').click();
+  await page.locator('#deck-tools').click();
+  await page.locator('#duplicate-deck').click();
+  assert.equal(await page.locator('#deck-title').textContent(), 'Party copy');
   await page.getByLabel('Find cards').fill('Wonderwall');
-  assert.ok(await page.locator('#cards option').count() < 5);
+  assert.equal(await page.locator('.song-row').count(), 1);
 
+  await page.locator('#backup').click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backup = await (await downloadPromise).path();
+  await page.locator('#backup').click();
   await page.locator('#backup-file').setInputFiles(backup);
   await page.getByText('Restore as copies', { exact: true }).click();
   await page.getByText('Restored 3 decks as copies.').waitFor();
@@ -242,9 +289,81 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   assert.equal(await page.url(), base + 'youtube.html');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
+  await page.locator('.sheet svg').first().waitFor();
   assert.equal(await page.locator('.sheet svg').count(), 1);
   assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
   await page.getByText('Select cards', { exact: true }).click();
   await page.getByRole('button', { name: 'Clear selection' }).click();
   assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isDisabled(), true);
+});
+
+test('Duplicate review distinguishes the same recording, another version and a possible cover', async () => {
+  const { duplicateFlags, playableMix } = await import('../assets/deck-mix.mjs');
+  const { starterSongs: tracks } = await import('../assets/starter.mjs');
+  const original = { ...tracks[0], title: 'Hallelujah', artist: 'Leonard Cohen', year: 1984 };
+  const alias = { ...original, spotifyUrl: '', qrPayload: original.spotifyUrl, year: 2024 };
+  const remaster = { ...tracks[1], title: 'Hallelujah - 2014 Remaster', artist: 'Leonard Cohen', year: 2014 };
+  const cover = { ...tracks[2], title: 'Hallelujah', artist: 'Jeff Buckley', year: 1994 };
+  assert.deepEqual(duplicateFlags([alias, remaster, cover], [original], { earlierOnly: true }).map(flag => flag.type),
+    ['exact', 'version', 'cover']);
+  assert.deepEqual(playableMix([{ cards: [original] }, { cards: [alias, remaster, cover] }], 'qrsong'),
+    [original, remaster, cover]);
+});
+
+test('Catalog covers every requested base year and all specialist decks use valid Spotify URLs', async () => {
+  const { readFile } = require('node:fs/promises');
+  const { normalizeLibrary, cardPayload } = await import('../assets/cards.mjs');
+  const raw = JSON.parse(await readFile(path.join(__dirname, '../decks/myster-base-decks.json')));
+  const { decks } = normalizeLibrary(raw);
+  assert.equal(decks.length, 20);
+  const classical = decks.filter(d => d.id.startsWith('base-classical-'));
+  assert.equal(classical.length, 5);
+  assert.equal(classical[0].cards.length, 150);
+  assert.ok(classical.every(d => d.cards.every(c => c.year < 2020)));
+
+  for (const [id, first, min, max] of [['base-intl', 1950, 2, 5], ['base-hungary', 1970, 1, 2]]) {
+    const deck = decks.find(d => d.id === id);
+    for (let year = first; year <= 2026; year++) {
+      const count = deck.cards.filter(c => c.year === year).length;
+      assert.ok(count >= min && count <= max, id + ' ' + year + ' count ' + count);
+    }
+  }
+  for (const deck of decks) {
+    assert.equal(new Set(deck.cards.map(c => c.spotifyUrl)).size, deck.cards.length, deck.id);
+    if (!deck.id.startsWith('base-classical-') && !['base-intl', 'base-hungary'].includes(deck.id)) assert.ok(deck.cards.length >= 50 && deck.cards.length <= 100, deck.id);
+    assert.ok(deck.cards.every(c => c.spotifyUrl && cardPayload(c, 'qrsong') === c.spotifyUrl &&
+      (!c.youtubeId || /^[\w-]{11}$/.test(c.youtubeId))));
+  }
+  const beats = decks.find(d => d.id === 'base-edm').cards;
+  assert.ok(beats.every(c => c.year >= 2000 && c.year <= 2026));
+  assert.ok(beats.some(c => c.year === 2000));
+  assert.ok(beats.some(c => c.year === 2026));
+  for (const name of ['Skrillex', 'Timmy Trumpet', 'HUGEL']) assert.ok(beats.some(c => c.artist.includes(name)), name);
+});
+
+test('Phone deck library adds selected base packs, then makes a combined QR deck', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const { playableMix } = await import('../assets/deck-mix.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 393, height: 851 } });
+  await page.goto(origin + '/manage.html');
+  await page.getByRole('button', { name: 'Browse base decks' }).click();
+  for (const id of ['base-intl', 'base-intl-00s']) await page.locator('#base-deck-options input[value="' + id + '"]').check();
+  await page.getByRole('button', { name: 'Add selected decks' }).click();
+  await page.getByText('Added 2 base decks.').waitFor();
+  const decks = await page.evaluate(() => JSON.parse(localStorage.getItem('myster.deck.library')).decks);
+  assert.equal(decks.length, 3);
+  await page.locator('#play-deck').click();
+  await page.getByText('Include more decks').click();
+  await page.locator('#mix-decks input[value="base-intl-00s"]').check();
+  const count = playableMix(decks.slice(1), 'qrsong').length;
+  assert.ok(count < decks[1].cards.length + decks[2].cards.length);
+  await page.getByText('Card 1 of ' + count).waitFor();
+  await page.reload();
+  await page.getByText('Card 1 of ' + count).waitFor();
 });

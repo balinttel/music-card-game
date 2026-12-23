@@ -1,5 +1,82 @@
 # Myster test results
 
+## PR #13 · party release at `af5ac66`
+
+- 55/55 baseline and 56/56 final tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Default Chrome was absent on the runner. The added Chromium check intercepts the Pages entry URLs and confirms Host, Join and Solo practice route to the hosted origin without forwarding private fragments.
+- Hosted checkout `312a1c3` passed 5/5 Worker tests. Public `assets/room.mjs` matched the source byte for byte. No Worker deployment in this merge.
+- These checks use simulated devices and mocked playback. Previous Lighthouse results cover initial loads only. Physical Android gestures, real TV readability, streaming time and video intros still require observation.
+
+## Classical catalogue and deck workflow at `c7c6b71`
+
+- Passed 47 targeted Chromium app regressions and five Worker tests. The new flows cover mixed selection across Back and Continue, classical counts, and track deletion cancellation and confirmation.
+- Public deployment `appgdep_6b2b6d340f408191b31138734e466512` verified by matching file bytes after edge propagation and by running signed-out room requests. The catalogue contains 20 decks and 1,627 card entries.
+- Six Lighthouse 13.9.1 runs scored 100 across all categories. They cover the initial room, library and QR deck pages with mobile and desktop presets. The audit excludes active play and third-party playback.
+- Exact Spotify-ID lookup completed for all 1,308 distinct tracks. A second Wikidata pass checked title and artist for tracks without exact-ID candidates, followed by an audio metadata check for the strongest matches. Added 19 audio links to 20 card entries. Left 241 candidate tracks for review and 1,048 without a match. No playback timestamps or intro verdicts were inferred from video titles.
+
+## Public party beta at app revision `13c1efc`
+
+- Local Chromium app tests passed 55 of 55. The compiled Sites Worker passed all five SQLite-backed tests.
+- Signed-out production checks on Sites commit `a739d93` and deployment `appgdep_6b2b586cfe148191945511d838b63821` verified the app file bytes, 15 decks and 1,244 cards. Live tests covered Strict approval, Private invitations, isolation between rooms, approval expiry on game start, designated music controls, a 30-second round, placement, a correct tip, reveal and practice. These checks used HTTP clients and closed their rooms.
+- Lighthouse 13.9.1 and Chromium 156 scored 100 in all five categories for mobile and desktop on 10 initial pages. The first mobile QR deck and Sound check runs scored 97 and 99 in performance. Moving QR generation into a worker brought both to 100. The final set combines reruns of QR deck, Sound check, host and join with the full sweep's six unchanged entry pages. Actual streaming and in-game performance were outside the audits.
+- Physical-device evidence from the owner. Earlier QRSong sample links played, including audio in a background Spotify Web Player PC tab. On December 22, the owner also reported that an ordinary Spotify track played through QRSong in that setup. The route used to start the ordinary track was unspecified. Physical multiplayer and automatic return from QRSong to Myster remain unverified.
+
+## Owner-only Sites test deployment `aea5cce`
+
+- Deployment `appgdep_6b2abda4babc8191b05e4f9fc4f5f4e0` succeeded at [Myster Phone Beta](https://myster-phone-beta.balynth.chatgpt.site/). The connected Sites account is the only user on its access policy.
+- Verified HTTP 200 and file hashes through authorized service access for home, TV, guest, library, YouTube, scanner and the catalog. The room endpoint returned its own identity check. Service access does not authenticate as the user.
+- Four tests against the packaged Worker with SQLite backing passed, including distinct rooms, Strict acceptance, Spotify cue, a 30-second turn, and competing requests. Hosted signed-in room creation and physical device testing remain pending.
+
+## Cloud phone preview at `77e9ed2`
+
+- All 51 tests passed with headless Chromium and `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. The new case verifies the preview hostname and browser origin, invite origin, streamed request bodies, old entry link redirects, and Strict approval.
+- The deployed app returned HTTP 200 on loopback and both Cloud interfaces for home, host, join, both playback pages, scan, deck library and the base catalog. The deployed room backend accepted two simulated Strict guests, returned a Spotify cue and ran a 30-second round. The HTTPS edge returned its expected owner sign-in screen before authentication. An Android phone with the owner session still needs testing.
+- Registered the foreground Node host in the Cloud preview launcher so it can start again when the environment wakes. Live Pages and PR #13 are separate from this deployment.
+
+## Base decks and multi-deck setup at `836fffb`
+
+- All 50 tests passed using headless Chromium. Tests cover shared Spotify IDs across fields, potential covers and alternate versions, complete year coverage, 15 valid decks, mobile base deck selection, combined QR progress across reload and a four-song TV room drawn from two overlapping decks.
+- Preserved repeated entries in a single deck when the user explicitly kept them during import. A mix excludes exact repeats. The TV room still uses the selected tracks' Spotify or QRSong QR payloads.
+- Verified the 55-file Wi-Fi ZIP against the checkout and the catalog archive's 15 CSV files against the backup. Spotify returned public metadata for all 44 sampled tracks across the 15 packs. This checks that sampled track pages resolve. Physical Android, QRSong streaming and release date review across the full catalog are pending.
+
+- Lighthouse 13.9.1 on local Chromium 156 scored 100 in all five categories on every initial app page with both mobile and desktop presets. Reports cover 18 fresh runs and exclude active gameplay and streams.
+
+## Private room admission at `356244e` on `feature/party-rooms`
+
+- `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test` passed 47/47. The browser flow decoded the real TV invitation QR, joined from one invited phone and used host approval and reload for two others. API and server checks covered cross-room credentials, Strict and Friends, denial, rotation, expiry, locking, rate limits and HTTPS proxy headers.
+- Verified all 51 files in the Wi-Fi archive. The extracted build hosted two simultaneous rooms through a local, certificate-verified HTTPS proxy. It preserved separate player lists and 30- and 60-second clocks. This was loopback testing. Home Wi-Fi, Android and television hardware remain unverified.
+- Lighthouse 13.9.1 and Chromium 156 scored 100 in all five categories on all 18 fresh initial page loads. The nine routes were each tested with mobile and desktop presets. Audits do not measure active gameplay or playback.
+
+## Private spelling and review build `cc6a379` on `feature/party-rooms`
+
+- `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test` passed 44/44. Tests cover normalized text, letter swaps and other edits, short names, digits, exact years, tips, quiet guesses, reassignment, undo, stale actions, all three spending rules and earlier card protection.
+- All 50 files in the download matched the checkout. A second run from the extracted server and client files passed the simulated TV and three-guest Chromium test, including Strict mode, a rejected title, award, undo, re-award and confirmation before final scoring. No physical TV or Xiaomi test yet.
+- Repeated Lighthouse 13.9.1 on room and join with the mobile and desktop presets. All four initial loads scored 100 in each of the five categories. The combined report retains the previous measurements for the seven unchanged pages. These audits exclude in-game interactions.
+
+## Private LAN build `5f10aed` on `feature/party-rooms`
+
+- Baseline from PR #13 passed 26/26. Final `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test` passed 40/40. A TV and three isolated guest contexts used a local host, an imported deck, decoded Spotify QR pixels, simulated deadlines, a placement, a separate tip, a quiet answer, a steal and a final reveal. Other cases cover entry permissions, expiry, replay, timing races, exact year rules, the hidden scoreboard, equal years, spending choices and preservation of previous cards.
+- The unpacked archive started on port 3234 through the shell launcher. Three HTTP clients on the local non-loopback address ran two rounds including a real 30-second deadline, a winning overtime tip and room closure. Chromium on localhost completed room flow checks. The Cloud Chromium proxy returned 503 for the network IP, so these results do not verify a second physical device. Windows launcher, native TV browser, Android audio and real QRSong scanning remain unconfirmed.
+- Lighthouse 13.9.1, headless Chromium 156, local loopback. Both standard simulated mobile and desktop presets scored 100 each for performance, accessibility, best practices, SEO and agentic browsing on index, manage, youtube, deck, scan, scan-image, print, room and join. Audits cover initial page loads with default data. They exclude prototypes, active rounds, actual streams and real Wi-Fi. See README for reproduction.
+- Initial mobile scores included 90 SEO on the original seven pages, 96 performance on manage, 97 on scan and 96 best practices on YouTube. A loaded run gave 99 performance on manage and 92 on print. Reserved layout space, descriptions, on-demand resource loading and off-thread print QR generation addressed those findings. Check timing on a phone since direct YouTube entry now requests its API at play intent, while scans and restored rounds start loading immediately.
+
+## Deck protection and video matching at `17ba98a` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+- All 26 tests passed locally with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Cases include exact and conflicting pairings, manual choices, unchanged Spotify links and existing videos, partial results on HTTP 429, PIN setup and removal, a wrong PIN, another tab, reload, QR editor entry, a simulated five-minute idle period and locked deck switching. Player and motion checks are simulated.
+- Live Chromium lookup used the 21 example cards with videos stripped and local matching disabled. One run timed out. On retry four Wikidata requests succeeded. Five tracks preselected their expected video, 15 included it among the review choices and Uptown Funk had no match. This checks video IDs only. Availability and accuracy on other playlists remain open. A separate local lookup saved all three selected examples.
+- Checked the library dialogs at 393 × 851 in Chromium. Files served on port 3000 under `/library/` matched the workspace build. The external HTTPS preview returned HTTP 401 without authentication. A signed-in Xiaomi test is pending.
+
+YouTube round design at `efbede9` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 21 local tests. Chromium with simulated motion and a fake YouTube player covered normal and diagnostic sessions, a square reveal, advancing to another song and a Spotify-only deck. Checked layouts at 320, 393, 681, 801, 950 and 1280 CSS pixels. The smallest embedded viewport measured 284 × 200. Real phone playback remains unverified for this change. An independent local check resolved all 21 known Spotify URLs against the starter deck and rejected conflicting mappings. It did not discover any new pairings.
+
+Home actions at `b8023c7` in [PR #13](https://github.com/balinttel/music-card-game/pull/13) passed all 20 local tests. The home cards fit at 320, 393, 559, 681, 801, 1024 and 1280 CSS pixels. Chromium touch emulation opened each destination from its icon. All three explanations stayed visible offline. Android hardware remains untested for this change.
+
+## Direct playlist import at `7822857` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+All 20 local checks passed. Fixtures covered link validation, share parameter removal, omitted songs, duplicate controls, original year selection, rate limiting, cancellation and file fallback. The static preview on port 3000 matched the committed app files. In a separate Chromium test with live QRSong responses, `/library/manage.html?import=spotify` loaded [Guess the year](https://open.spotify.com/playlist/5hAC4oIL7LG6TVgaUBVpKs) with 23 of 23 entries, including 12 duplicate candidates. The saved deck contained 23 QRSong sources and zero YouTube IDs. The first QR decoded to Spotify track `10H17JhicnxEQgCTRaYFCQ`. Android import and actual playback of this deck remain unverified.
+
+## Deck library at `defc826` in [PR #13](https://github.com/balinttel/music-card-game/pull/13)
+
+All 17 local Chromium checks passed. Synthetic fixtures covered a 150-track Exportify CSV, a repeat import with all 150 duplicates flagged, Spotify playlist JSON selection, a skipped unsupported row, matching and entering years, QRSong routing, tab-separated data, atomic saves, backup restore and offline navigation via query links. Browser simulations covered camera input and YouTube playback. Checked seven pages at 320, 393, 820 and 1280 px without horizontal page overflow. The temporary server on port 3000 served matching files under `/library/`. The external endpoint requires authentication. Real Android export files, file picker and playback of imported tracks remain unverified.
+
 ## Beta evidence
 
 | Check | Result |

@@ -43,10 +43,10 @@ export function resolveScan(payload, cards) {
     (track && track === spotifyId(card.spotifyUrl, asHttpsUrl(card.spotifyUrl))));
   const ids = [...new Set(matches.map(card => card.youtubeId).filter(isYouTubeId))];
   if (ids.length === 1) return { videoId: ids[0] };
-  if (ids.length > 1) return { message: 'This code matches more than one YouTube video in your deck. Check the matching cards in Manage deck.' };
+  if (ids.length > 1) return { message: 'This code matches more than one YouTube video in your deck. Check the matching cards in Deck library.' };
 
   if (track || matches.length || url?.hostname === 'api.qrsong.io' || url?.hostname === 'qrsong.io') {
-    return { message: 'Code read. No YouTube video is linked to this card. Add a card with this code and a YouTube video ID in Manage deck.' };
+    return { message: 'Code read. No YouTube video is linked to this card. Add a card with this code and a YouTube video ID in Deck library.' };
   }
   return { message: 'Code read. Scan a YouTube video QR, or a music card linked to a YouTube video in your deck.' };
 }

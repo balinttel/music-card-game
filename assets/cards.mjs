@@ -1,3 +1,5 @@
+import { isLocked } from './library-lock.mjs';
+
 // Sample payloads come from the public QRSong example PDF. Use the center
 // column so the answer still lines up when the reverse is mirrored.
 export const sampleCards = [
@@ -45,7 +47,12 @@ export function normalizeLibrary(source) {
 }
 
 export function saveLibrary(library) {
-  localStorage.setItem(libraryKey, JSON.stringify(normalizeLibrary(library)));
+  const normalized = normalizeLibrary(library);
+  // Guests can switch the active deck, but every content change needs edit access.
+  if (isLocked() && JSON.stringify(normalized.decks) !== JSON.stringify(normalizeLibrary(getLibrary()).decks)) {
+    throw new Error('Unlock the library to make changes.');
+  }
+  localStorage.setItem(libraryKey, JSON.stringify(normalized));
 }
 
 export function activeDeck(library = getLibrary()) {
@@ -56,11 +63,12 @@ export function getCards() {
   return activeDeck().cards;
 }
 
-export function setupDeckPicker(select, onChange = () => location.reload()) {
+export function setupDeckPicker(select, onChange = () => location.reload(), temporaryIds = []) {
   const library = getLibrary();
   select.replaceChildren(...library.decks.map(deck => new Option(deck.name, deck.id)));
   select.value = library.active;
   select.addEventListener('change', () => {
+    if (temporaryIds.includes(select.value)) return;
     const latest = getLibrary();
     if (!latest.decks.some(deck => deck.id === select.value)) return location.reload();
     try {
@@ -107,7 +115,7 @@ export function shuffled(items) {
   return result;
 }
 
-export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition'];
+export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition', 'youtubeIntro'];
 
 export function normalizeCard(source) {
   const card = Object.fromEntries(cardFields.map(field => [field, String(source[field] ?? '').trim()]));
@@ -131,6 +139,7 @@ export function normalizeCard(source) {
   if (!card.spotifyUrl && !card.qrPayload && !card.youtubeId) {
     throw new Error('Add at least one playback source.');
   }
+  if (!card.youtubeId || !['clean', 'video-intro'].includes(card.youtubeIntro)) delete card.youtubeIntro;
   card.year = Number(card.year);
   return card;
 }

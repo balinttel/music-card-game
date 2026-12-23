@@ -38,7 +38,7 @@ for (const filename of ['countdown-test.html', 'youtube.html']) {
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 393, height: 851 }, isMobile: true });
     page.setDefaultTimeout(6000);
-    const url = 'https://myster.test/' + filename + (prototype ? '' : '?prepare=0');
+    const url = 'https://myster.test/' + filename + (prototype ? '' : '?prepare=0&diagnostics=1');
     const embeds = [];
     await page.route('**/*', route => {
       const request = route.request().url();

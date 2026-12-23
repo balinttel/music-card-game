@@ -5,6 +5,19 @@ const status = document.getElementById('scan-status');
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
+let decoder;
+function loadDecoder() {
+  if (window.jsQR) return Promise.resolve();
+  decoder ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.onload = resolve;
+    script.onerror = () => { decoder = null; reject(new Error('Cannot load the QR reader.')); };
+    script.src = 'assets/vendor/jsqr.min.js';
+    document.head.append(script);
+  });
+  return decoder;
+}
+
 function readImage(source, width, height) {
   const scale = Math.min(1, 960 / Math.max(width, height));
   canvas.width = Math.max(1, Math.round(width * scale));
@@ -130,6 +143,11 @@ function setupCamera(video) {
     status.textContent = 'Waiting for camera permission…';
     try {
       const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      try { await loadDecoder(); }
+      catch (error) {
+        opened.getTracks().forEach(track => track.stop());
+        throw error;
+      }
       if (attempt !== generation) {
         opened.getTracks().forEach(track => track.stop());
         return;
@@ -197,6 +215,7 @@ photo?.addEventListener('change', async () => {
   status.textContent = 'Reading image…';
   const attempt = ++imageRequest;
   try {
+    await loadDecoder();
     const bitmap = await createImageBitmap(file);
     try {
       if (attempt !== imageRequest) return;

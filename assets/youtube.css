@@ -1,40 +1,52 @@
-.youtube { width: min(100% - 2rem, 26rem); text-align: center }
-.youtube h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); margin: 1.1rem 0 .5rem }
-.youtube .actions { margin-top: .6rem }
-.youtube .actions button { flex: 1 }
-.star { display: none }
-#screen iframe { display: block; border: 0; width: 100%; height: max(200px, min(56vw, 250px)) }
-#action { background: #38263e; color: white; width: 100% }
-#detail { margin: .4rem auto 1rem; font-size: .94rem }
-.youtube details { text-align: left; padding: .8rem 0; border: none; background: none; font-size: .88rem }
-summary { cursor: pointer }
+.youtube { max-width: 860px }
+.youtube h1 { margin-bottom: 26px }
+.round-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center }
+.round-art,.round-controls { min-width: 0 }
+.stage { align-content: center; grid-template-columns: 100% }
+.round-art:has(#song-answer:not([hidden])) .stage, #screen:empty { display: none }
+#cover { display: flex; margin-bottom: 6cqi }
+#cover .mode-icon { width: 42cqi; height: 42cqi }
+#title { font-size: clamp(1.4rem, 9cqi, 2.2rem) }
+#detail { margin: 3cqi auto 0; max-width: 29ch; font-size: clamp(.87rem, 5cqi, 1.06rem); line-height: 1.38; color: #424048 }
+.youtube .answer-year { font-family: inherit; font-weight: 800 }
+.youtube .answer-year::after { width: 17%; border-top: 4px solid var(--orange); border-radius: 4px }
+.youtube .answer-copy h2 { letter-spacing: -.035em }
+.deck-caption { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px }
+.deck-caption label { margin: 0 }
+#song-count { font-size: .86rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.round-controls select { background-color: white }
+.round-controls button, #edit-links { min-height: 48px }
+#action,#edit-links { width: 100%; min-height: 54px; margin-top: 20px; font-size: 1rem }
+#action .glyph { fill: currentColor }
+#action[data-icon="play"],#edit-links { background: #ff734b; color: var(--ink); border-color: transparent }
+#action[data-icon="play"]:hover,#edit-links:hover { background: #ff875e }
+.youtube .actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 10px }
+.youtube .actions button { padding-inline: 4px }
+#next-song { flex-direction: row-reverse }
+#debug-panel { margin-top: 20px; font-size: .88rem }
 #diagnostics, #timing { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem }
 #timing { display: block; font-weight: bold }
 
-/* Keep the entire YouTube viewport clear of app controls. */
+/* The player occupies its own row. Keep all decoration and controls outside its viewport. */
 .stage:has(iframe) {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  aspect-ratio: 1;
-  padding: 4%;
-  margin-bottom: 1.25rem;
-  background: linear-gradient(145deg, #302338, #47304e, #553957);
-  color: #fff6ee;
-  border-radius: 6%;
-  box-shadow: 0 4px #bba1bf, 0 12px 24px #47334d20;
+  padding: 0;
+  border: none;
+  grid-template-rows: auto minmax(0,1fr);
+  align-content: start;
 }
-.stage:has(iframe) .status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .8rem;
-  padding-top: .75rem;
+.stage:has(iframe)::before,.stage:has(iframe)::after { display: none }
+#screen { width: 100%; background: var(--ink); padding-top: 6cqi }
+#screen iframe { display: block; border: 0; width: 100%; height: max(200px, 56.25cqi) }
+.stage:has(iframe) .status { padding: 0 4%; max-height: 100%; overflow-y: auto }
+.stage:has(iframe) h2 { font-size: clamp(1.1rem, 7cqi, 1.75rem) }
+.stage:has(iframe) #detail { margin-top: 1cqi; font-size: clamp(.8rem, 4.1cqi, 1rem); max-width: 36ch; line-height: 1.25 }
+@media (max-width: 680px), (min-width: 801px) and (max-width: 948px) {
+  .youtube { max-width: 420px }
+  .youtube h1 { font-size: clamp(1.6rem,7vw,2rem); margin-bottom: 18px }
+  .round-layout { grid-template-columns: 100%; gap: 24px }
+  #action,#edit-links { margin-top: 14px }
 }
-.stage:has(iframe) h1 { margin: 0; color: inherit }
-.stage:has(iframe) #detail { margin: .35rem 0 0; color: #f5dcec; line-height: 1.3 }
-@media (max-width: 370px) {
-  .stage:has(iframe) { padding: 2% }
-  .stage:has(iframe) .status { padding-top: .3rem; gap: .4rem }
-  .stage:has(iframe) h1 { font-size: 1.15rem }
-  .stage:has(iframe) #detail { font-size: .8rem; margin-top: .2rem }
+@media (max-width: 360px) {
+  .youtube .actions button { font-size: .8rem; gap: 4px }
+  .youtube .actions svg { width: 16px }
 }

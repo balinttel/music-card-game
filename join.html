@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Join a Myster music room on your phone. Place songs on your timeline and race to identify the song, artist or release year.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/room.css">
+  <title>Myster · Join a room</title>
+  <script>
+    // GitHub Pages has no room API. Keep unrelated parameters and fragments private.
+    if (location.hostname === 'balinttel.github.io') {
+      location.replace('https://myster-phone-beta.balynth.chatgpt.site/' + 'join.html');
+    }
+  </script>
+</head>
+<body class="party join">
+  <header class="party-bar">
+    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a>
+    <a id="switch" class="button" href="room.html">Host a room</a>
+    <button id="leave" hidden>Exit room</button>
+  </header>
+  <main>
+    <div id="landing">
+      <div class="intro">
+        <div class="sleeve" aria-hidden="true"><i class="vinyl"></i><i class="groove"></i><i class="sound"></i></div>
+        <h1>Join a room</h1>
+        <p>Scan the invitation or enter the code from the big screen.</p>
+      </div>
+      <form id="setup" class="panel">
+        <label>Room code<input id="code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
+        <label>Your name<input id="name" required maxlength="18" autocomplete="nickname" placeholder="Name on the scoreboard"></label>
+        <button class="primary wide">Join room</button>
+      </form>
+    </div>
+    <div id="game" hidden></div>
+    <p id="notice" role="alert"></p>
+  </main>
+  <script type="module" src="assets/room.mjs"></script>
+</body>
+</html>

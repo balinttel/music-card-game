@@ -29,7 +29,7 @@ function fakeAPI() {
   window.onYouTubeIframeAPIReady();
 }
 
-test('early player prepares without selecting a video, then prepares a fresh player for bookmark resume', async t => {
+async function playerPage(t) {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
@@ -46,6 +46,43 @@ test('early player prepares without selecting a video, then prepares a fresh pla
     }
     return route.fulfill({ body: '' });
   });
+  return page;
+}
+
+test('regular YouTube rounds have no diagnostics and reveal a square answer card', async t => {
+  const page = await playerPage(t);
+  await page.goto('https://myster.test/youtube.html');
+  assert.equal(await page.locator('#debug-panel, #diagnostics, #timing').count(), 0);
+  await page.getByText('Song 1 of 3').waitFor();
+  await page.getByRole('button', { name: 'Start round' }).click();
+  await page.waitForFunction(() => window.players?.length === 1);
+  const tilt = beta => page.evaluate(beta => {
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma: 0 }));
+  }, beta);
+  await tilt(179);
+  await page.getByText('Playing', { exact: true }).waitFor();
+  await tilt(0);
+  await page.getByRole('button', { name: 'End round' }).click();
+  await page.getByRole('button', { name: 'Reveal song' }).click();
+  const card = page.locator('#song-answer');
+  assert.match(await card.textContent(), /Never Gonna Give You Up/);
+  const box = await card.boundingBox();
+  assert.equal(box.width, box.height);
+  assert.equal(await page.locator('.stage').isVisible(), false);
+  await page.getByRole('button', { name: 'Next song' }).click();
+  await page.getByText('Song 2 of 3').waitFor();
+  assert.equal(await card.isVisible(), false);
+  await page.evaluate(() => localStorage.setItem('myster.shared.deck', JSON.stringify([
+    { title: 'Example', artist: 'Artist', year: 1987, spotifyUrl: 'https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8' }
+  ])));
+  await page.reload();
+  await page.getByText('No YouTube songs').waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Open deck library' }).getAttribute('href'), 'manage.html');
+  assert.equal(await page.locator('#action').isVisible(), false);
+});
+
+test('early player prepares without selecting a video, then prepares a fresh player for bookmark resume', async t => {
+  const page = await playerPage(t);
   const tilt = beta => page.evaluate(beta => {
     window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma: 0 }));
   }, beta);
@@ -53,10 +90,11 @@ test('early player prepares without selecting a video, then prepares a fresh pla
   const action = page.locator('#action');
   const frame = page.locator('#screen iframe');
   const id = 'dQw4w9WgXcQ';
-  await page.goto('https://myster.test/youtube.html?video=' + id + '&arm=1');
+  await page.goto('https://myster.test/youtube.html?video=' + id + '&arm=1&diagnostics=1');
   await page.waitForFunction(() => document.querySelector('#diagnostics').textContent.includes('Empty player ready'));
   assert.equal(new URL(await frame.getAttribute('src')).pathname, '/embed/');
   assert.equal(await page.locator('#cover').isVisible(), false);
+  assert.ok(await page.getByText('Playback diagnostics').isVisible());
   const stage = await page.locator('.stage').boundingBox();
   assert.equal(stage.width, stage.height);
   const box = await frame.boundingBox();
