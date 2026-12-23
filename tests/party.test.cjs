@@ -152,6 +152,7 @@ test('TV and three guest browsers play from an imported deck through the final r
   assert.equal(await tv.locator('#spelling').inputValue(), 'standard');
   await tv.locator('#spelling').selectOption('strict');
   await tv.getByRole('button', { name: 'Choose decks' }).click();
+  await tv.locator('#music-grid > details > summary').last().waitFor();
   assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Standard decks', 'My decks']);
   await tv.locator('#backup-file').setInputFiles({
     name: 'decks.json', mimeType: 'application/json',

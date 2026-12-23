@@ -157,14 +157,26 @@ async function initDecks() {
     finally { button.disabled = false; }
   }
   button.onclick = loadCatalog;
-  el('choose-decks').onclick = () => {
+  updateRoomMix();
+  loadCatalog();
+}
+
+function setupRoomSettings() {
+  let deckInitialization;
+  el('choose-decks').onclick = async () => {
     if (!new FormData(setup).getAll('field').length) return showError('Choose at least one field for steals.');
     notice.textContent = '';
     deckStep(true);
+    try {
+      deckInitialization ??= initDecks();
+      await deckInitialization;
+    } catch {
+      deckInitialization = null;
+      deckStep(false);
+      showError('Deck settings could not load. Check your connection and try again.');
+    }
   };
   el('back-to-rules').onclick = () => deckStep(false);
-  updateRoomMix();
-  loadCatalog();
   function updateStealSummary() {
     const fields = new FormData(setup).getAll('field').join(' + ');
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
@@ -355,7 +367,7 @@ setup.onsubmit = async event => {
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), stealSeconds: Number(el('window').value),
   });
 };
-if (host) await initDecks();
+if (host) setupRoomSettings();
 else if (requested) el('code').value = requested;
 try { session = JSON.parse(sessionStorage.getItem(storage)); } catch { /* Start fresh. */ }
 if (session && (!requested || session.code === requested)) send('state');
