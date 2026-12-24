@@ -514,7 +514,7 @@ export function render(root, s, send, interaction = {}) {
     area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
     const seats = s.players.length + (s.computers || 0);
     area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
-    if (!host && s.me === s.music) note('You control the music. Start the timer when you hear the song.');
+    if (!host && s.me === s.music) note('Use Scan & play to start each song and timer.');
     if (host && s.players.length) {
       const label = node('label', 'Music phone ');
       const picker = node('select');
@@ -544,18 +544,22 @@ export function render(root, s, send, interaction = {}) {
         const link = playLink(s.payload);
         if (link) actions.append(link);
         if (host) {
-          note(s.practice ? 'Scan with QRSong or start without music to practise the rules.'
-            : 'Scan the square in QRSong with Spotify selected. Start the timer when you hear the song.');
+          note(s.practice ? 'Start without music to practise, or scan with QRSong.'
+            : s.music >= 0 ? 'The music phone scans this code in Myster.' : 'Scan in QRSong and start the timer when you hear music.');
           grid.append(qr(s.payload, 'Scan this song in QRSong with Spotify selected'));
         } else {
-          note('Scan the TV with QRSong or use a spare phone. Once you hear music, return here to start the timer.');
+          note('Scan the TV to play the song and start the timer.');
+          command('Scan & play', 'scan');
         }
-        const start = command('Start timer', 'play');
+        const start = command('Start timer', 'play', host);
         start.title = 'Start when you hear music';
         if (host && s.round < s.total) command('Skip song', 'skip', false);
       } else {
         note(mine ? 'Listen for the music. Place the song when the timer starts.' : 'Waiting for the music to start.');
       }
+    } else if (s.phase === 'lead-in') {
+      heading('Starting music');
+      note('The turn begins after the scan delay.');
     } else if (s.phase === 'turn') {
       if (mine) {
         heading(s.submitted ? 'Tips saved' : 'Your turn');
@@ -646,6 +650,7 @@ export function render(root, s, send, interaction = {}) {
         else command('Next song', 'next');
       } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
     }
+    if (s.canRestartTimer) command('Restart timer', 'restart-timer', false);
     if (host || s.song || s.practice) {
       const scores = scoreboard(s, send);
       if (host && !s.practice && s.phase !== 'finished') scores.classList.add('tv-scores');

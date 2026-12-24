@@ -340,3 +340,14 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 #game .year-field .year-picker > button { margin: 0; }
 #game .year-field input { margin-bottom: 0; }
 #game .year-field .year-picker { padding-bottom: 0; }
+
+.room-scanner video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: #20342d;
+}
+.room-scanner .button { margin-inline-end: 8px; }

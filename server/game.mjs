@@ -12,9 +12,10 @@ const fields = ['title', 'artist', 'year'];
 
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
 export function createGame({ cards, seconds, target, required, spending = 'submit', cardRule = 'miss-year', tipRule = 'either', spelling = 'standard',
-  practice = false, computers = 0, difficulty = 'medium' }) {
+  practice = false, computers = 0, difficulty = 'medium', scanDelay = 3 }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
+  check(Number.isInteger(scanDelay) && scanDelay >= 0 && scanDelay <= 10, 'Choose a scan delay of 0 to 10 seconds.');
   check(['easy', 'medium', 'hard'].includes(difficulty), 'Choose a difficulty.');
   check(['strict', 'standard', 'relaxed'].includes(spelling), 'Unknown spelling rule.');
   check(['submit', 'win', 'keep'].includes(spending), 'Unknown steal rule.');
@@ -36,7 +37,7 @@ export function createGame({ cards, seconds, target, required, spending = 'submi
   check(tracks.size >= 2, 'Choose at least two different tracks.');
   const [seed, ...songs] = shuffled([...tracks.values()]);
   const game = {
-    practice, computers, difficulty, host: randomUUID(), seconds, target, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, host: randomUUID(), seconds, scanDelay, target, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
   if (practice) {
@@ -68,6 +69,7 @@ function cue(game) {
   game.result = null;
   game.partial = null;
   game.cursor = null;
+  game.scanRound = false;
   game.tipped = false;
   game.quiet = {};
   game.missed = false;
@@ -139,6 +141,17 @@ function pending(game) {
     game.players.some((_, i) => canSteal(game, i) && !Object.hasOwn(game.guesses, i));
 }
 
+function startTurn(game, at) {
+  game.phase = 'turn';
+  game.until = at + game.seconds * 1000;
+  if (game.computers) game.tasks = planOpponents(game, at);
+}
+
+function canRestartTimer(game) {
+  return game.scanRound && (game.phase === 'lead-in' || (game.phase === 'turn' &&
+    !Object.keys(game.guesses).length && !Object.keys(game.quiet).length));
+}
+
 function overtime(game) {
   game.missed = !Object.hasOwn(game.guesses, game.turn);
   if (game.bonus || !pending(game)) return finish(game);
@@ -150,6 +163,7 @@ function overtime(game) {
 
 // Transitions are anchored to server deadlines, even if all browsers sleep through them.
 export function advance(game, now) {
+  if (game.phase === 'lead-in' && now >= game.until) startTurn(game, game.until);
   while (game.phase === 'turn' || game.phase === 'steal') {
     const task = game.tasks?.[0];
     if (task && task.at <= now && (game.phase === 'steal' || task.at < game.until)) {
@@ -189,7 +203,8 @@ export function act(game, input, now) {
   check(host || me >= 0, 'This session has ended.');
   if (action === 'state') return input.key;
   const crossedDeadline = (action === 'tip' || action === 'quiet') && input.phase === 'turn' && game.phase === 'steal';
-  check(game.round === input.round && (game.phase === input.phase || crossedDeadline), 'This turn has changed.');
+  const crossedLeadIn = action === 'restart-timer' && input.phase === 'lead-in' && game.phase === 'turn';
+  check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn), 'This turn has changed.');
   const song = game.songs[game.round - 1];
   if (action === 'place' || action === 'preview') {
     check(game.phase === 'turn' && me === game.turn, 'Wait for your turn.');
@@ -245,7 +260,7 @@ export function act(game, input, now) {
     }
   } else {
     const controlsMusic = game.musicKey && input.key === game.musicKey;
-    check(host || (controlsMusic && action === 'play'), 'Only the host can do this.');
+    check(host || (controlsMusic && ['play', 'scan-play'].includes(action)), 'Only the host can do this.');
     if (action === 'music' && game.phase === 'lobby') {
       const player = game.players[input.index];
       check(Number.isInteger(input.index) && player && player.name === name, 'Choose a seated player.');
@@ -253,9 +268,19 @@ export function act(game, input, now) {
     } else if (action === 'start' && game.phase === 'lobby') {
       start(game);
     } else if (action === 'play' && game.phase === 'cue') {
-      game.phase = 'turn';
-      game.until = now + game.seconds * 1000;
-      if (game.computers) game.tasks = planOpponents(game, now);
+      startTurn(game, now);
+    } else if (action === 'scan-play' && game.phase === 'cue') {
+      check(input.payload === song.payload, 'Scan the QR for the current song.');
+      game.scanRound = true;
+      const delay = game.scanDelay ?? 3;
+      if (delay === 0) startTurn(game, now);
+      else {
+        game.phase = 'lead-in';
+        game.until = now + delay * 1000;
+      }
+    } else if (action === 'restart-timer' && canRestartTimer(game)) {
+      game.scanRound = false;
+      startTurn(game, now);
     } else if (action === 'end-steals' && game.phase === 'steal') {
       finish(game, game.partial);
     } else if (game.phase === 'reveal' && ['award', 'undo', 'confirm', 'next'].includes(action)) {
@@ -303,7 +328,7 @@ export function view(game, key) {
   const reveal = phase === 'reveal' || phase === 'finished';
   return {
     practice: game.practice, computers: game.computers, music: game.players.findIndex(p => p.key === game.musicKey),
-    phase, round, turn, until: phase === 'turn' ? until : 0, seconds, target, winner, me, required: game.required, total: game.songs.length,
+    phase, round, turn, until: ['lead-in', 'turn'].includes(phase) ? until : 0, seconds, scanDelay: game.scanDelay ?? 3, target, winner, me, required: game.required, total: game.songs.length,
     spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
     players: game.players.map(({ name, timeline, credits }, i) => ({
       name, timeline, credits: phase === 'steal' && i !== me ? game.balances[i] : credits,
@@ -312,6 +337,7 @@ export function view(game, key) {
     submitted: me === turn ? !!game.tipped : phase === 'turn' ? !!game.quiet?.[me] : Object.hasOwn(game.guesses, me),
     quietSubmitted: Boolean(game.quiet?.[me]),
     quietEligible: me >= 0 && me !== turn && game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me),
+    ...(host && canRestartTimer(game) ? { canRestartTimer: true } : {}),
     ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
     choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
     ...((host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),

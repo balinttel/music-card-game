@@ -1,5 +1,10 @@
 # Myster beta tracker
 
+## Room scan timing
+
+- Draft PR #14 adds Scan & play to the designated music phone, a server-timed grace period and a host restart for a stalled handoff.
+- Next device check is whether QRSong opens from an asynchronous scan on Xiaomi Chrome and how long playback takes to start.
+
 ## Round timing playtest
 
 - Editable placement until zero, six turn lengths and untimed steals implemented for draft PR #14 and the separate playtest.

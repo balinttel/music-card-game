@@ -232,7 +232,8 @@ function tick() {
   for (const control of el('game').querySelectorAll('#place button, [data-placement-edit]')) {
     control.disabled = left === 0;
   }
-  timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / state.seconds) + '%');
+  const duration = state.phase === 'lead-in' ? state.scanDelay : state.seconds;
+  timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / duration) + '%');
 }
 setInterval(tick, 100);
 
@@ -280,6 +281,7 @@ function display(data) {
         waiting: 'Request sent to the room host.',
         lobby: 'The room lobby is open.',
         cue: 'The next song is ready.',
+        'lead-in': 'Song scanned. The turn is about to start.',
         turn: 'The placement clock has started.',
         steal: 'The steal window has opened.',
         reveal: 'The song answer is available.',
@@ -311,6 +313,15 @@ function preview(slot) {
 }
 
 async function send(action, details = {}) {
+  if (action === 'scan') {
+    const { payload, phase, round } = state;
+    try {
+      const { scanRoomSong } = await import('./room-scan.mjs');
+      if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
+      scanRoomSong(payload, async code => Boolean(await send('scan-play', { phase, round, payload: code })));
+    } catch { showError('Cannot open the room scanner. Start the timer manually.'); }
+    return;
+  }
   if (action === 'preview') {
     if (!state.practice) preview(details.slot);
     return;
@@ -344,7 +355,10 @@ async function send(action, details = {}) {
         reset();
         showError('The host closed this room.');
       }
-      else display(data);
+      else {
+        display(data);
+        return data;
+      }
     }
   } catch {
     if (pending === task) {
@@ -392,7 +406,7 @@ setup.onsubmit = async event => {
   return send('create', {
     practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
     cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
-    privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value),
+    privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });
 };
 if (host) setupRoomSettings();

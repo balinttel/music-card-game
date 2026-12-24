@@ -1,5 +1,10 @@
 # Myster test results
 
+## Scan & play
+
+- Room tests cover designated-phone authorization, rejection of a wrong or repeated QR, a three-second grace period that runs on the server, and a host-only timer restart.
+- Chromium tests exercise camera decoding and stopping the simulated camera after a match. The real QRSong handoff and Spotify playback on Xiaomi remain unverified.
+
 ## Round timing changes
 
 - Regression coverage checks that the active player can replace a saved spot before the deadline, including after tips, and a placement sent after the turn closes is rejected.

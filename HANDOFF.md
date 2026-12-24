@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Scan & play experiment
+
+The host can choose a music phone in the lobby and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then attempts the QRSong handoff. If Android Chrome blocks the automatic launch, tap Open QRSong. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
+
 ## Editable placements and untimed steals
 
 The separate [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) is the test destination for these rules. Players can change a saved spot until the turn deadline, including after submitting a tip. The last saved spot counts. Turns offer 30, 40, 50, 60, 75 and 90 seconds. Steals have no countdown. The host can end them and let the current partial result settle. The scoring rules and music providers stay the same.

@@ -142,3 +142,92 @@ test('GitHub Pages routes rooms to the hosted API origin and forwards only pract
     assert.equal(page.url(), site + path);
   }
 });
+
+test('the music phone scan starts the room clock after the configured delay', async t => {
+  const { initial: host, send, advance } = await setup(t, { computers: 1, privacy: 'friends', scanDelay: 3 });
+  const guest = send(host, 'join', { name: 'Eli' });
+  const other = send(host, 'join', { name: 'Sam' });
+  send(host, 'music', { index: 0, name: 'Eli' });
+  const cue = send(host, 'start');
+  const music = send(guest, 'state');
+  const player = send(other, 'state');
+  assert.throws(() => send(player, 'scan-play', { payload: cue.payload }), /host/);
+  assert.throws(() => send(music, 'scan-play', { payload: 'different song' }), /current song/);
+  let scanned = send(music, 'scan-play', { payload: cue.payload });
+  assert.equal(scanned.phase, 'lead-in');
+  assert.equal(scanned.until - scanned.now, 3000);
+  assert.throws(() => send(music, 'scan-play', { payload: cue.payload }), /changed/);
+  assert.throws(() => send(scanned, 'place', { slot: 0 }), /turn/);
+  advance(2999);
+  assert.equal(send(host, 'state').phase, 'lead-in');
+  advance(1);
+  scanned = send(host, 'state');
+  assert.equal(scanned.phase, 'turn');
+  assert.equal(scanned.until - scanned.now, 30000);
+  assert.equal(scanned.canRestartTimer, true);
+  assert.throws(() => send(send(guest, 'state'), 'restart-timer'), /host/);
+  advance(1500);
+  scanned = send(scanned, 'restart-timer', { phase: 'lead-in' });
+  assert.equal(scanned.until - scanned.now, 30000);
+  assert.equal(scanned.canRestartTimer, undefined);
+});
+
+test('the room camera ignores a different QR and arms the timer on the current code', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const { starterSongs } = await import('../assets/starter.mjs');
+  const server = startServer(() => 1000);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function request(action, details) {
+    const response = await fetch(origin + '/api/room', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...details }),
+    });
+    assert.ok(response.ok, await response.clone().text());
+    return response.json();
+  }
+  const created = await request('create', {
+    cards: starterSongs.slice(0, 5), required: ['title'], privacy: 'friends',
+    seconds: 30, target: 3, computers: 1, scanDelay: 3,
+  });
+  const session = { code: created.code, key: created.key };
+  const hostLobby = { ...session, phase: 'lobby', round: 0 };
+  const guest = await request('join', { code: session.code, name: 'Eli' });
+  await request('music', { ...hostLobby, name: 'Eli', index: 0 });
+  const cue = await request('start', hostLobby);
+
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ userAgent: 'Mozilla/5.0 (Android 13) Chrome/133.0', serviceWorkers: 'block' });
+  page.setDefaultTimeout(8000);
+  page.on('popup', popup => popup.close());
+  await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+  await page.addInitScript(({ code, key }) => {
+    sessionStorage.setItem('myster.party.phone', JSON.stringify({ code, key }));
+    window.testCode = 'different song';
+    window.jsQR = () => ({ data: window.testCode });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const stream = canvas.captureStream(10);
+      let color = 0;
+      const frame = setInterval(() => {
+        if (stream.getVideoTracks()[0].readyState === 'ended') return clearInterval(frame);
+        context.fillStyle = (++color % 2) ? 'black' : 'white';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      }, 100);
+      window.testCamera = stream.getVideoTracks()[0];
+      return stream;
+    };
+  }, { code: guest.code, key: guest.key });
+  await page.goto(origin + '/join.html');
+  await page.getByRole('button', { name: 'Scan & play' }).click();
+  await page.getByText('That QR is for a different song.', { exact: false }).waitFor();
+  assert.equal((await request('state', session)).phase, 'cue');
+  await page.evaluate(payload => { window.testCode = payload; }, cue.payload);
+  await page.getByRole('link', { name: 'Open QRSong' }).waitFor();
+  assert.equal(await page.evaluate(() => window.testCamera.readyState), 'ended');
+  assert.equal((await request('state', session)).phase, 'lead-in');
+});

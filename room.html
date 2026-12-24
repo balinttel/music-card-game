@@ -28,7 +28,7 @@
         <div class="sleeve" aria-hidden="true"><i class="vinyl"></i><i class="groove"></i><i class="sound"></i></div>
         <h1 id="setup-title">Play together</h1>
         <p id="party-help">Open this screen on your TV or laptop. Friends join on their phones.</p>
-        <p id="music-help">Use QRSong on a player’s phone or a spare phone. Start the timer when you hear the song.</p>
+        <p id="music-help">Choose a music phone in the lobby to use Scan &amp; play.</p>
         <a href="soundcheck.html" class="button">Test QRSong</a>
       </div>
       <form id="setup" class="panel">
@@ -49,6 +49,13 @@
             <option value="3">3 cards</option><option value="5">5 cards</option><option value="7">7 cards</option><option value="10" selected>10 cards</option>
           </select></label>
         </div>
+        <label>Scan delay
+          <select id="scan-delay">
+            <option value="0">No delay</option><option value="2">2 seconds</option>
+            <option value="3" selected>3 seconds</option><option value="5">5 seconds</option>
+            <option value="8">8 seconds</option><option value="10">10 seconds</option>
+          </select>
+        </label>
         <div class="settings">
           <label>Computer players<select id="computers">
             <option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
