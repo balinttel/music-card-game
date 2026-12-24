@@ -360,10 +360,20 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 .party-nav button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 }
 #scan-invitation { margin-bottom: .75rem }
 
-.goal-controls { display: grid; gap: .35rem }
-.goal-controls > div { display: grid; grid-template-columns: auto 1fr auto; gap: .3rem }
-.goal-controls input { min-width: 0; text-align: center; appearance: textfield }
-.goal-controls input::-webkit-inner-spin-button { appearance: none }
+.round-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end }
+.round-settings > label, .round-settings select { min-width: 0 }
+.goal-controls { display: flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .9rem }
+.goal-controls label { flex: none; margin: 0 }
+.goal-stepper { display: flex; align-items: stretch; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: white; overflow: hidden }
+.goal-stepper input { width: 2.25rem; min-width: 0; padding: 0; border: 0; text-align: center; appearance: textfield }
+.goal-stepper input:focus-visible { outline-offset: -2px }
+.goal-stepper input::-webkit-inner-spin-button { appearance: none }
+.goal-arrows { display: grid }
+.goal-arrows button { display: grid; place-items: center; width: 30px; min-height: 24px; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0 }
+.goal-arrows button:focus-visible { outline-offset: -2px }
+.goal-arrows button + button { border-top: 1px solid var(--line) }
+.goal-arrows span { width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg) }
+#goal-down span { transform: translateY(-2px) rotate(135deg) }
 .rule-options { display: flex; align-items: center; gap: .6rem }
 .rule-options span:last-child { margin-left: auto }
 .steal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
