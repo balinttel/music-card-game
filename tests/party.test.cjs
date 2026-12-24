@@ -160,9 +160,13 @@ test('TV and three guest browsers play from an imported deck through the final r
   const tv = await page(1366, 768);
   await tv.goto(base + 'room.html');
   await tv.locator('#goal').selectOption('3');
+  assert.equal(await tv.locator('#steal-summary').textContent(), 'Steal: Title • Artist • spend on submit');
   await tv.locator('#steal-summary').click();
   assert.equal(await tv.locator('#spelling').inputValue(), 'standard');
   await tv.locator('#spelling').selectOption('strict');
+  await tv.locator('[name=field][value=title]').uncheck();
+  assert.equal(await tv.locator('#steal-summary').textContent(), 'Steal: Artist • spend on submit');
+  await tv.locator('[name=field][value=title]').check();
   await tv.locator('#close-steal-options').click();
   await tv.getByRole('button', { name: 'Choose decks' }).click();
   await tv.locator('#music-grid > details > summary').last().waitFor();

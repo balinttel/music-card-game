@@ -194,9 +194,10 @@ function setupRoomSettings() {
   };
   el('back-to-rules').onclick = () => deckStep(false);
   function updateStealSummary() {
-    const fields = new FormData(setup).getAll('field').join(' + ');
+    const fields = new FormData(setup).getAll('field')
+      .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
-    el('steal-summary').textContent = 'Steals · ' + (fields || 'Choose fields') + ' · ' + spending[el('spending').value];
+    el('steal-summary').textContent = 'Steal: ' + [...(fields.length ? fields : ['Choose fields']), spending[el('spending').value]].join(' • ');
   }
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
