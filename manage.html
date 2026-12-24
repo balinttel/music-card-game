@@ -58,7 +58,7 @@
       <select id="card-filter" aria-label="Playback source">
         <option value="">All sources</option><option value="youtube">YouTube</option><option value="qr">QRSong (Spotify)</option>
         <option value="missing-youtube">Missing YouTube</option><option value="missing-qr">Missing QRSong</option>
-        <option value="video-intro">Long video intros</option><option value="duplicates">Duplicates and possible covers</option>
+        <option value="video-intro">Long video intros</option><option value="bingo-unverified">Artist type unverified</option><option value="duplicates">Duplicates and possible covers</option>
       </select>
       <select id="card-sort" aria-label="Sort cards">
         <option value="">Deck order</option><option value="title">Title</option><option value="artist">Artist</option><option value="year">Year</option>
@@ -141,6 +141,13 @@
       <div class="page-line"><h2 id="editor-title">Edit song</h2><button type="button" class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
       <label>Title <input name="title" required maxlength="200" autofocus></label>
       <label>Artist <input name="artist" required maxlength="200"></label>
+      <div class="pair">
+        <label>Artist type <select name="artistType">
+          <option value="">Use known credits</option><option value="solo">Solo artist</option>
+          <option value="group">Group</option><option value="collaboration">Collaboration</option>
+        </select></label>
+        <label>Featured artists <input name="featuredArtists" maxlength="200"></label>
+      </div>
       <div class="pair">
         <label>Original year <input name="year" type="number" min="1000" max="9999" required></label>
         <label>Edition <input name="edition" maxlength="100"></label>

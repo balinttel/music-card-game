@@ -1,3 +1,4 @@
+import { bingoCreditLabel, bingoCredits } from './bingo.mjs';
 import { cardPayload, getLibrary, shuffled } from './cards.mjs';
 import { songQR } from './music-link.mjs';
 import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
@@ -6,7 +7,7 @@ import { playableMix } from './deck-mix.mjs';
 
 const element = id => document.getElementById(id);
 const mode = element('deck-mode');
-const controls = document.querySelectorAll('.play-deck button, .play-deck select');
+const controls = document.querySelectorAll('.play-deck button, .play-deck select, .play-deck input');
 controls.forEach(control => { control.disabled = true; });
 let cards;
 let storageKey;
@@ -14,6 +15,7 @@ let signature;
 let initialOrder;
 let round;
 
+const bingo = element('bingo-ready');
 const newRound = order => ({ signature, order, index: 0, revealed: false });
 
 function loadRound() {
@@ -36,10 +38,13 @@ function setupDeck() {
   const youtube = mode.value === 'youtube';
   element('qr-scanner-name').textContent = youtube ? 'Scan in Myster' : 'Scan in QRSong';
   cards = playableMix(decks, mode.value);
+  if (bingo.checked) cards = cards.filter(card => bingoCredits(card).type);
   const id = mixId(decks);
   storageKey = youtube ? 'myster.qr.progress.youtube' : 'myster.qr.progress';
   if (id !== 'default') storageKey += '.' + id;
-  signature = JSON.stringify(cards);
+  if (bingo.checked) storageKey += '.bingo';
+  // Credits do not change playable cards or the order of a saved round.
+  signature = JSON.stringify(cards.map(({ artistType, featuredArtists, ...card }) => card));
   initialOrder = cards.map((_, index) => index);
   round = loadRound();
   element('scan-instructions').textContent = youtube
@@ -55,7 +60,8 @@ function render() {
   element('qr').hidden = !card || round.revealed;
   element('answer').hidden = !card || !round.revealed;
   element('empty').hidden = Boolean(card);
-  element('empty').textContent = cards.length ? 'Deck complete.' : mode.value === 'youtube'
+  element('empty').textContent = cards.length ? 'Deck complete.' : bingo.checked
+    ? 'Choose a deck with classified artists and compatible playback links.' : mode.value === 'youtube'
     ? 'Add a card with a YouTube video ID.'
     : 'Add a Spotify track link or a supported QRSong card code.';
   element('next').disabled = !card;
@@ -63,11 +69,12 @@ function render() {
   element('shuffle').disabled = !cards.length;
   element('reveal').textContent = round.revealed ? 'Show QR again' : 'Reveal';
   element('qr').replaceChildren();
-  for (const id of ['song', 'artist', 'year']) element(id).textContent = '';
+  for (const id of ['song', 'artist', 'year', 'bingo-credit']) element(id).textContent = '';
   if (!card) return;
   if (round.revealed) {
     element('song').textContent = card.title;
     element('artist').textContent = card.artist;
+    element('bingo-credit').textContent = bingoCreditLabel(card);
     element('year').textContent = card.year;
     return;
   }
@@ -95,6 +102,14 @@ try {
 if (modeFromLink === 'qrsong' || modeFromLink === 'youtube') mode.value = modeFromLink;
 mode.addEventListener('change', () => {
   try { localStorage.setItem('myster.qr.mode', mode.value); } catch {}
+  setupDeck();
+});
+bingo.checked = new URL(location.href).searchParams.get('bingo') === '1';
+bingo.addEventListener('change', () => {
+  const url = new URL(location.href);
+  if (bingo.checked) url.searchParams.set('bingo', '1');
+  else url.searchParams.delete('bingo');
+  history.replaceState(history.state, '', url);
   setupDeck();
 });
 let catalog = [];

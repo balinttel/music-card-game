@@ -9,7 +9,10 @@ export function deckTile(deck, { index = 0, control, label = 'button' } = {}) {
   art.className = 'deck-symbol';
   art.setAttribute('aria-hidden', 'true');
   const [glyph, description] = deckDetails(deck.id);
-  if (hasDeckCover(deck.id) || deck.id === 'party') {
+  if (deck.id === 'base-christmas') {
+    art.classList.add('christmas-cover');
+    art.textContent = glyph;
+  } else if (hasDeckCover(deck.id) || deck.id === 'party') {
     const cover = document.createElement('img');
     cover.src = new URL('./covers/' + deck.id + '.webp', import.meta.url);
     cover.alt = '';

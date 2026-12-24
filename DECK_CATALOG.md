@@ -1,5 +1,12 @@
 # Myster base decks
 
+## Christmas songs and bingo credits
+
+**Christmas songs** adds 30 recordings spanning 1957–2021. Each has a Spotify track ID and an explicit performer classification. Ten also have YouTube IDs whose title and channel metadata matched. Spotify track metadata came from [Spotify Christmas Hits](https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV). Embedding and regional playback still need a device check.
+
+Bingo distinguishes solo artists, groups, and co-billed collaborations. Featured artists are credited separately. Every basic deck has a classified subset. Existing cards use known exact artist names and explicit featuring credits. Classical classifications follow the credited performers for the specific recording. Cards without a verified type can be reviewed using the library filter. Set the type or featured artists in the song editor. CSV and JSON exports preserve those fields. In QR Cards and Print, choose **Only cards with a known artist type** for a classified set.
+
+
 Open **Deck library → Browse base decks** and add the decks you want to keep in this browser. TV rooms, solo practice and QR decks load the catalog automatically. Pick your main deck and check any extras in **Include more decks**. YouTube uses decks saved in your library. The built-in catalog contains Spotify links for QRSong. YouTube play uses cards that have YouTube links.
 
 | Deck | Cards |

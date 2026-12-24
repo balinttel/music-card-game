@@ -1,3 +1,4 @@
+import { bingoCreditLabel } from './bingo.mjs';
 import { playLink, songQR as qr } from './music-link.mjs';
 const count = n => n + (n === 1 ? ' steal' : ' steals');
 const tips = { title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
@@ -672,7 +673,7 @@ export function render(root, s, send, interaction = {}) {
         area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
       }
       const card = node('div', '', revealed ? 'tile answer just-revealed' : 'tile answer');
-      card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist));
+      card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist), node('p', bingoCreditLabel(s.song), 'bingo-credit'));
       if (s.phase === 'finished') {
         const finalSong = node('details', '', 'final-song');
         finalSong.append(node('summary', 'Final song'), card);

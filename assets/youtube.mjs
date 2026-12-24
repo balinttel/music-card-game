@@ -1,5 +1,6 @@
 // Derived from the working countdown-test.html prototype.
 import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
+import { bingoCreditLabel } from './bingo.mjs';
 import { getLibrary } from './cards.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
@@ -93,6 +94,7 @@ answerButton.addEventListener('click', () => {
   document.getElementById('song-year').textContent = song.year;
   document.getElementById('song-title').textContent = song.title;
   document.getElementById('song-artist').textContent = song.artist;
+  document.getElementById('song-bingo-credit').textContent = bingoCreditLabel(song);
   answer.hidden = !answer.hidden;
   cover.hidden = !answer.hidden;
   answerButton.querySelector('span').textContent = answer.hidden ? 'Reveal song' : 'Hide song';

@@ -1,3 +1,4 @@
+import { artistTypes } from './bingo.mjs';
 import { isLocked } from './library-lock.mjs';
 
 // Sample payloads come from the public QRSong example PDF. Use the center
@@ -120,10 +121,14 @@ export function shuffled(items) {
   return result;
 }
 
-export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition', 'youtubeIntro'];
+export const cardFields = ['title', 'artist', 'year', 'spotifyUrl', 'qrPayload', 'youtubeId', 'edition', 'youtubeIntro', 'artistType', 'featuredArtists'];
 
 export function normalizeCard(source) {
   const card = Object.fromEntries(cardFields.map(field => [field, String(source[field] ?? '').trim()]));
+  if (card.artistType && !Object.hasOwn(artistTypes, card.artistType)) throw new Error('Choose a valid artist type.');
+  if (card.featuredArtists.length > 200) throw new Error('Use up to 200 characters for featured artists.');
+  if (!card.artistType) delete card.artistType;
+  if (!card.featuredArtists) delete card.featuredArtists;
   if (!card.title || !card.artist) throw new Error('Enter a title and artist.');
   if (card.title.length > 200 || card.artist.length > 200 || card.edition.length > 100) {
     throw new Error('Use up to 200 characters for title and artist and 100 for edition.');

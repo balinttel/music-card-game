@@ -95,7 +95,10 @@ test('imports all 150 Exportify records and skips repeats when appending', async
   const active = await page.evaluate(() => JSON.parse(localStorage.getItem('myster.deck.library')).active);
   await page.goto(base + 'manage.html?deck=' + active);
   assert.equal(await page.locator('.song-row').count(), 150);
-  assert.match(await page.locator('.song-row').last().textContent(), /Song, 149Björk1997/);
+  const last = page.locator('.song-row').last();
+  assert.equal(await last.locator('strong').textContent(), 'Song, 149');
+  assert.equal(await last.locator('.song-text > small').first().textContent(), 'Björk · Solo artist');
+  assert.equal(await last.locator('.year').textContent(), '1997');
   await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await page.locator('#csv-file').setInputFiles(file);

@@ -1,3 +1,4 @@
+import { bingoCreditLabel, bingoCredits } from './bingo.mjs';
 import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from './library-lock.mjs';
 import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
@@ -161,7 +162,11 @@ function songRow(card, index, flag) {
   const info = node('span', 'song-info');
   const artwork = node('span', 'mini art-' + (index % 5));
   const text = node('span', 'song-text');
-  text.append(node('strong', '', card.title), node('small', '', card.artist));
+  const credit = bingoCredits(card);
+  const summary = credit.type || credit.featured ? card.artist + ' · ' + bingoCreditLabel(card) : card.artist;
+  const artistLabel = node('small', '', summary);
+  artistLabel.title = bingoCreditLabel(card);
+  text.append(node('strong', '', card.title), artistLabel);
   if (flag) {
     const badge = node('small', 'duplicate-note', duplicateLabel[flag.type]);
     badge.title = flag.match.title + ' · ' + flag.match.artist + ' · ' + flag.match.year;
@@ -206,11 +211,11 @@ function renderCards() {
   const flags = duplicateFlags(cards);
   const entries = cards.map((card, index) => ({ card, index, flag: flags[index] }));
   const shown = entries.filter(({ card, flag }) => {
-    const matchesText = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
+    const matchesText = [card.title, card.artist, card.year, card.edition, bingoCreditLabel(card)].join(' ').toLocaleLowerCase().includes(keyword);
     const hasQr = Boolean(cardPayload(card, 'qrsong'));
     const matchesSource = {
       '': true, youtube: Boolean(card.youtubeId), qr: hasQr,
-      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr, duplicates: Boolean(flag), 'video-intro': card.youtubeIntro === 'video-intro',
+      'missing-youtube': !card.youtubeId, 'missing-qr': !hasQr, 'bingo-unverified': !bingoCredits(card).type, duplicates: Boolean(flag), 'video-intro': card.youtubeIntro === 'video-intro',
     }[filter];
     return matchesText && matchesSource;
   });

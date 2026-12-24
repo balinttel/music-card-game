@@ -8,7 +8,9 @@ export class GameError extends Error {}
 export function check(ok, message) {
   if (!ok) throw new GameError(message);
 }
-const answer = ({ year, title, artist }) => ({ year, title, artist });
+const answer = ({ year, title, artist, artistType, featuredArtists }) => ({
+  year, title, artist, ...(artistType ? { artistType } : {}), ...(featuredArtists ? { featuredArtists } : {}),
+});
 const fields = ['title', 'artist', 'year'];
 
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.

@@ -1,3 +1,4 @@
+import { bingoCreditLabel, bingoCredits } from './bingo.mjs';
 import { cardPayload, getLibrary } from './cards.mjs';
 import { loadBaseDecks, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
 import { playableMix } from './deck-mix.mjs';
@@ -35,6 +36,10 @@ function createCard(card, reverse, jobs, index) {
     const year = document.createElement('strong');
     year.textContent = card.year;
     answer.append(year, card.title, document.createElement('br'), card.artist);
+    const credits = document.createElement('p');
+    credits.className = 'print-credits';
+    credits.textContent = bingoCreditLabel(card);
+    answer.append(credits);
     tile.append(answer);
   } else {
     jobs.push({ tile, payload: cardPayload(card, mode.value) });
@@ -111,6 +116,7 @@ function renderSheets() {
 
 function showCards() {
   cards = playableMix(readDecks(), mode.value);
+  if (element('bingo-ready').checked) cards = cards.filter(card => bingoCredits(card).type);
   chosenCards = new Set(cards.keys());
   element('choose-print-cards').textContent = 'Select cards · ' + chosenCards.size;
   renderSheets();
@@ -120,7 +126,7 @@ function showSelection() {
   const keyword = element('print-search').value.trim().toLocaleLowerCase();
   const source = element('print-filter').value;
   const entries = cards.map((card, index) => ({ card, index })).filter(({ card }) => {
-    const match = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
+    const match = [card.title, card.artist, card.year, card.edition, bingoCreditLabel(card)].join(' ').toLocaleLowerCase().includes(keyword);
     const linked = source === 'both' ? cardPayload(card, 'youtube') && cardPayload(card, 'qrsong')
       : !source || cardPayload(card, source);
     return match && linked;
@@ -152,6 +158,7 @@ const mix = element('mix-decks');
 const readDecks = setupGameDeckPicker(active, mix, showCards, catalog);
 setupDeckGrid(element('choose-deck-grid'), active, mix, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
 mode.addEventListener('change', showCards);
+element('bingo-ready').addEventListener('change', showCards);
 style.addEventListener('change', renderSheets);
 element('choose-print-cards').onclick = () => {
   draft = new Set(chosenCards);
@@ -178,5 +185,6 @@ element('apply-print-cards').onclick = () => {
   element('choose-print-cards').textContent = 'Select cards · ' + chosenCards.size;
   renderSheets();
 };
+element('bingo-ready').checked = new URL(location.href).searchParams.get('bingo') === '1';
 showCards();
 printButton.addEventListener('click', () => window.print());

@@ -319,7 +319,7 @@ test('Catalog covers every requested base year and all specialist decks use vali
   const { normalizeLibrary, cardPayload } = await import('../assets/cards.mjs');
   const raw = JSON.parse(await readFile(path.join(__dirname, '../decks/myster-base-decks.json')));
   const { decks } = normalizeLibrary(raw);
-  assert.equal(decks.length, 20);
+  assert.equal(decks.length, 21);
   const classical = decks.filter(d => d.id.startsWith('base-classical-'));
   assert.equal(classical.length, 5);
   assert.equal(classical[0].cards.length, 150);
@@ -334,7 +334,7 @@ test('Catalog covers every requested base year and all specialist decks use vali
   }
   for (const deck of decks) {
     assert.equal(new Set(deck.cards.map(c => c.spotifyUrl)).size, deck.cards.length, deck.id);
-    if (!deck.id.startsWith('base-classical-') && !['base-intl', 'base-hungary'].includes(deck.id)) assert.ok(deck.cards.length >= 50 && deck.cards.length <= 100, deck.id);
+    if (!deck.id.startsWith('base-classical-') && !['base-intl', 'base-hungary', 'base-christmas'].includes(deck.id)) assert.ok(deck.cards.length >= 50 && deck.cards.length <= 100, deck.id);
     assert.ok(deck.cards.every(c => c.spotifyUrl && cardPayload(c, 'qrsong') === c.spotifyUrl &&
       (!c.youtubeId || /^[\w-]{11}$/.test(c.youtubeId))));
   }

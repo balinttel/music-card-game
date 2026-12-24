@@ -104,7 +104,7 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
     ['30 seconds', '40 seconds', '50 seconds', '60 seconds', '75 seconds', '90 seconds']);
   await page.locator('#duration').selectOption('90');
   await page.getByRole('button', { name: 'Choose decks' }).click();
-  await page.getByText('20 base decks available').waitFor();
+  await page.getByText('21 base decks available').waitFor();
   await page.getByLabel('Classical Top 150', { exact: true }).check();
   assert.match(await page.locator('#mix-count').textContent(), /171 unique songs/);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
