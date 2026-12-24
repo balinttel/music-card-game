@@ -1,5 +1,11 @@
 # Myster beta handoff
 
+## Christmas songs and bingo playtest
+
+The [no-login Christmas deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) is in Sites version 11, source `50a7396`, deployment `appgdep_6b2d2d725dcc81919756792e8de723ad`. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
+The deck has 30 recordings with Spotify track links and 10 with YouTube links. Artist type and featured credits appear after reveal and on printed answer sides. Use the filter for cards with classified artists. Device checks still need to confirm actual playback and a printed bingo round. Production release requires separate approval.
+
 ## Public TV release with a dedicated music phone
 
 The [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) runs Sites version 6, source `f84ea1f`, deployment `appgdep_6b2d231d30f08191a8a3f9bda9fa0558`. App source is `b6d65ed` on `review/ui-ux`.

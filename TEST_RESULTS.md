@@ -1,5 +1,11 @@
 # Myster test results
 
+## Christmas songs and bingo verification
+
+All 65 app tests and five playtest worker tests passed. The final targeted browser checks covered Christmas card selection, hidden credits before reveal, the solo and group labels on the QR cards, and the featured artist on the printed back. CSV credit fields round-tripped, every built-in deck had classified Spotify cards, and signed-out HTTPS QR cards, Live deck and Print routes matched the published build. Provider checks used metadata. Real audio and physical print checks remain pending.
+
+App `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Sites revision `50a7396` is live as playtest version 11.
+
 ## Direct TV playback production contingency
 
 App `b6d65ed` passed eight last-check tests covering invitation privacy, the separate music phone, automatic song selection without a song QR, face-down playback, pause and resume, Next song, two-phone QR cards, and the original player and countdown. Tests used simulated orientation and player events.

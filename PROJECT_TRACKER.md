@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Christmas songs and bingo
+
+Playtest version 11 adds the [Christmas songs deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) and bingo credits in the library, reveals, and print. The 21 built-in decks contain 961 classified card entries out of 1,657. Unclassified credits can be reviewed and edited in the library. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). See [verification](TEST_RESULTS.md).
+
 ## Beta 1.0 playtest
 
 The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) serves Sites version 10, built from source `2a609c7`. App revision `28a972d` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
