@@ -1,5 +1,10 @@
 # Myster beta tracker
 
+## Round timing playtest
+
+- Editable placement until zero, six turn lengths and untimed steals implemented for draft PR #14 and the separate playtest.
+- Next phone check: save a spot, change it, wait for the deadline, then check that the host can end the untimed steal round.
+
 ## UI refinement · draft PR #14
 
 - Finger placement and compact phone actions, TV timeline and score layout, searchable deck covers and library sheets implemented on `review/ui-ux`.

@@ -334,7 +334,7 @@ function tvTimelines(s, interaction, revealed) {
     const line = node('div', '', active ? 'tv-line active-line' : 'tv-line');
     line.append(node('h2', player.name + ' · ' + player.timeline.length +
       (player.timeline.length === 1 ? ' card' : ' cards') + ' · ' + count(player.credits)));
-    const slot = s.phase === 'turn' && active ? s.choice ?? s.cursor ?? null : null;
+    const slot = s.phase === 'turn' && active ? s.cursor ?? s.choice ?? null : null;
     const track = timeline(player.timeline, slot, true);
     if (revealed && s.winner === index) {
       const match = player.timeline.findIndex(card => card.title === s.song.title &&
@@ -509,7 +509,7 @@ export function render(root, s, send, interaction = {}) {
       heading('You’re in, ' + me.name);
       note('Wait for the host to start. Keep this tab open.');
     }
-    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · ' + s.stealSeconds + 's steals', 'small'));
+    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · Untimed steals', 'small'));
     area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + awards[s.cardRule], 'small'));
     area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
     const seats = s.players.length + (s.computers || 0);
@@ -562,20 +562,43 @@ export function render(root, s, send, interaction = {}) {
         if (s.choice === null) {
           if (active.timeline.length === 1) note('Drag the ? card into a gap.');
           area.append(placement(active.timeline, send, interaction));
-        } else area.append(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'));
+        } else {
+          const position = node('div');
+          function showSaved() {
+            const edit = button('Change placement', () => {
+              interaction.slot = s.choice;
+              position.replaceChildren(
+                placement(active.timeline, (action, details) => {
+                  if (action === 'place' && details.slot === s.choice) showSaved();
+                  else send(action, details);
+                }, interaction),
+                button('Keep saved placement', () => {
+                  send('preview', { slot: s.choice });
+                  showSaved();
+                }),
+              );
+              position.querySelector('.mystery').focus({ preventScroll: true });
+            });
+            edit.dataset.placementEdit = '';
+            position.replaceChildren(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'), edit);
+          }
+          showSaved();
+          area.append(position);
+        }
         if (!s.submitted) {
           note('Earn a steal with the correct ' + tips[s.tipRule] + '.');
           area.append(answerForm(s, send, 'tip', interaction));
         }
       } else if (host) {
         heading(active.name + '’s turn');
-        note(s.choice === null ? 'Choosing a spot' : 'Placement locked');
+        note(s.choice === null ? 'Choosing a spot' : 'Placement saved');
       } else {
         heading(s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
         guestAnswers(area, s, send, interaction);
       }
     } else if (s.phase === 'steal') {
       heading(host || mine ? 'Overtime' : s.submitted ? 'Answer sent' : 'Steal window');
+      if (host) command('End steals', 'end-steals');
       if (mine) {
         note(s.missed ? 'No placement in time. Your earlier cards are safe.' : s.submitted ? 'Your tips are in.' : 'Submit now. A correct steal closes your tips.');
         if (!s.missed && !s.submitted) area.append(answerForm(s, send, 'tip', interaction));

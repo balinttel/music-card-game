@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 async function gameFor(required = ['title', 'artist']) {
   const rules = await import('../server/game.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const game = rules.createGame({ cards: starterSongs, seconds: 30, target: 5, stealSeconds: 20, required });
+  const game = rules.createGame({ cards: starterSongs, seconds: 30, target: 5, required });
   const send = (action, key, extra = {}) => rules.act(game, {
     phase: game.phase, round: game.round, reviewId: game.result?.id, key, action, ...extra,
   }, 100);
@@ -27,14 +27,19 @@ test('Only the active player can place. Equal years work, and a correct placemen
   assert.equal(view(0).choice, null);
   assert.throws(() => send('tip', keys[0]), /first/);
   send('place', keys[0], { slot: 1 });
-  assert.throws(() => send('place', keys[0], { slot: 0 }), /already/);
+  send('place', keys[0], { slot: 0 });
+  assert.equal(view(0).choice, 0);
   advance(30099);
   assert.equal(view(1).phase, 'turn');
   assert.equal(view(1).song, undefined);
   assert.equal(view(1).payload, undefined);
   assert.equal(view(1).players[0].credits, 0);
   send('tip', keys[0], { answers: { artist: game.songs[0].artist } });
+  assert.equal(view(0).phase, 'turn');
+  send('place', keys[0], { slot: 1 });
   advance(30100);
+  assert.equal(view(0).choice, 1);
+  assert.throws(() => send('place', keys[0], { phase: 'turn', slot: 0 }), /changed/);
   assert.equal(view(1).phase, 'reveal');
   assert.equal(view(1).players[0].timeline.length, 2);
   assert.equal(view(1).players[0].credits, 1);
@@ -72,13 +77,15 @@ test('First full answer beats a faster partial. Secret points only appear at the
   send('next', game.host);
   send('play', game.host);
   advance(50100);
+  assert.equal(view(0).phase, 'steal');
+  send('end-steals', game.host);
   assert.equal(view(0).phase, 'finished');
   assert.deepEqual(view(0).dots, [0, 0, 0, 1]);
   send('again', game.host);
   assert.ok(game.players.every(p => !p.credits && !p.dots && p.timeline.length === 1));
 });
 
-test('Earliest partial wins on expiry, and single-field steals use first correct receipt', async () => {
+test('Earliest partial wins when the host ends steals, and single-field steals use first correct receipt', async () => {
   for (const required of [['artist', 'year'], ['title', 'year', 'artist'], ['year']]) {
     const { game, keys, send, view, advance } = await gameFor(required);
     game.players[2].credits = game.players[1].credits = 1;
@@ -88,8 +95,13 @@ test('Earliest partial wins on expiry, and single-field steals use first correct
     if (required.length === 1) {
       assert.throws(() => send('steal', keys[1], { answers }), /steal/);
       assert.equal(view(1).players[1].credits, 1);
-    } else send('steal', keys[1], { answers });
-    advance(50100);
+    } else {
+      advance(300100);
+      assert.equal(view(0).phase, 'steal');
+      assert.equal(view(0).until, 0);
+      assert.throws(() => send('end-steals', keys[3]), /host/);
+      send('end-steals', game.host);
+    }
     assert.equal(view(0).winner, required.length === 1 ? 2 : null);
     assert.equal(view(0).challenger, 2);
     assert.deepEqual(view(1).hits, Object.keys(answers));
@@ -104,7 +116,7 @@ test('Private room API limits access, rejects replay and expires stale rooms', a
   let now = 0;
   const { request, stop } = rooms(() => now);
   t.after(stop);
-  const options = { action: 'create', privacy: 'friends', cards, seconds: 60, target: 7, stealSeconds: 20, required: ['year'] };
+  const options = { action: 'create', privacy: 'friends', cards, seconds: 60, target: 7, required: ['year'] };
   assert.throws(() => request({ ...options, seconds: 29 }), /seconds/);
   assert.throws(() => request({ ...options, required: [] }), /field/);
   assert.throws(() => request({ ...options, cards: cards.slice(0, 2).map(c => ({ ...c, spotifyUrl: '' })) }), /Spotify/);
@@ -239,7 +251,9 @@ test('TV and three guest browsers play from an imported deck through the final r
   await ada.getByText('Lock in').click();
   assert.equal(await ada.locator('[name=artist]').inputValue(), first.artist);
   await ada.getByText('Submit tips').click();
-  await ada.locator('.answer').waitFor();
+  await ada.getByText('Tips saved').waitFor();
+  await ada.getByRole('button', { name: 'Change placement' }).click();
+  await ada.getByRole('button', { name: 'Keep saved placement' }).click();
   time += 30001;
   await tv.getByText('Ada placed it!').waitFor();
   await tv.getByText('Next song').click();
@@ -300,6 +314,8 @@ test('Wrong placement can still earn a bonus. A silent score cannot win a card',
   send('quiet', keys[1], { answers });
   assert.equal(JSON.stringify(view(2)), before);
   send('tip', keys[0], { answers });
+  assert.equal(view(0).phase, 'turn');
+  advance(30100);
   assert.equal(view(0).phase, 'reveal');
   assert.throws(() => send('steal', keys[3], { answers }), /steal/);
   assert.equal(view(3).players[3].credits, 1);
@@ -316,7 +332,7 @@ test('Room codes and host privileges stay separate, and lobby seats can be relea
   const { starterSongs: cards } = await import('../assets/starter.mjs');
   const { request, stop } = rooms();
   t.after(stop);
-  const options = { action: 'create', privacy: 'friends', cards, seconds: 45, target: 5, stealSeconds: 30, required: ['title'] };
+  const options = { action: 'create', privacy: 'friends', cards, seconds: 50, target: 5, required: ['title'] };
   const first = request(options), second = request(options);
   const guest = request({ action: 'join', name: 'Ada', code: first.code });
   assert.throws(() => request({ action: 'state', code: second.code, key: guest.key }), /session/);
@@ -466,9 +482,9 @@ test('Room spelling applies to quiet guesses, on-turn tips and steals', async ()
     assert.equal(game.players[3].dots, Number(rule !== 'strict'));
     send('place', keys[0], { slot: 1 });
     send('tip', keys[0], { answers: { title: 'Septambor' } });
+    advance(30100);
     if (rule === 'relaxed') assert.equal(view(0).bonus, true);
     else {
-      advance(30100);
       send('steal', keys[1], { answers: { title: 'Septmber' } });
       assert.equal(view(0).challenger, rule === 'strict' ? null : 1);
     }
@@ -537,7 +553,7 @@ test('Private invitations, host approval, rotation, expiry and room isolation', 
   let now = 0;
   const { request, stop } = rooms(() => now);
   t.after(stop);
-  const options = { action: 'create', cards, seconds: 45, target: 5, stealSeconds: 30, required: ['title'] };
+  const options = { action: 'create', cards, seconds: 50, target: 5, required: ['title'] };
   const a = request(options);
   const b = request({ ...options, privacy: 'strict' });
   const join = (room, name, invite) => request({ action: 'join', code: room.code, name, invite });
@@ -615,7 +631,7 @@ test('HTTPS proxy mode expects the configured Host and Origin', async t => {
   t.after(() => server.close());
   function create(host, origin) {
     return new Promise((resolve, reject) => {
-      const body = JSON.stringify({ action: 'create', cards, seconds: 30, target: 10, stealSeconds: 20, required: ['title'] });
+      const body = JSON.stringify({ action: 'create', cards, seconds: 30, target: 10, required: ['title'] });
       const req = http.request({ host: '127.0.0.1', port: server.address().port, path: '/api/room', method: 'POST',
         headers: { Host: host, Origin: origin, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
       }, res => {
@@ -667,7 +683,7 @@ test('Cloud preview serves the app and keeps invitations and room requests on it
   assert.equal((await send('/decks/myster-base-decks.json')).headers['content-type'], 'application/json');
   assert.equal((await send('/library/manage.html?base=1')).headers.location, '/manage.html?base=1');
   assert.equal((await send('/room.html', { host: 'different.example' })).status, 403);
-  const create = { action: 'create', cards: starterSongs.slice(0, 4), seconds: 30, stealSeconds: 20,
+  const create = { action: 'create', cards: starterSongs.slice(0, 4), seconds: 30,
     target: 3, required: ['title'], privacy: 'strict' };
   const path = '/api/room';
   assert.equal((await send(path, { body: create, from: 'https://different.example' })).status, 400);

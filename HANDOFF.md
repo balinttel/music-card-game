@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Editable placements and untimed steals
+
+The separate [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) is the test destination for these rules. Players can change a saved spot until the turn deadline, including after submitting a tip. The last saved spot counts. Turns offer 30, 40, 50, 60, 75 and 90 seconds. Steals have no countdown. The host can end them and let the current partial result settle. The scoring rules and music providers stay the same.
+
 ## Touch and layout refinement
 
 Draft [PR #14](https://github.com/balinttel/music-card-game/pull/14) carries the second UI pass. Phone placement uses the square mystery card with a floating drag preview and a separate Lock in action. The TV shows the active timeline and compact scores, with other timelines in a dialog. Tip, Steal, release-year selection, library actions and advanced room rules open on demand. The catalogue step has square covers, search and a persistent mix summary. Game scoring and playback integrations are unchanged.

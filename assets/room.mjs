@@ -229,8 +229,10 @@ function tick() {
   const left = Math.max(0, Math.ceil((state.until - offset - Date.now()) / 1000));
   if (timer.textContent !== String(left)) timer.textContent = left;
   timer.parentElement.classList.toggle('urgent', left <= 5);
-  const duration = state.phase === 'steal' ? state.stealSeconds : state.seconds;
-  timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / duration) + '%');
+  for (const control of el('game').querySelectorAll('#place button, [data-placement-edit]')) {
+    control.disabled = left === 0;
+  }
+  timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / state.seconds) + '%');
 }
 setInterval(tick, 100);
 
@@ -300,7 +302,7 @@ function preview(slot) {
   clearTimeout(movement);
   const { round, phase } = state;
   movement = setTimeout(() => {
-    if (!session || busy || state.round !== round || state.phase !== phase || state.choice !== null) return;
+    if (!session || busy || state.round !== round || state.phase !== phase) return;
     fetch('api/room', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...session, round, phase, action: 'preview', slot }),
@@ -390,7 +392,7 @@ setup.onsubmit = async event => {
   return send('create', {
     practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
     cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
-    privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), stealSeconds: Number(el('window').value),
+    privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value),
   });
 };
 if (host) setupRoomSettings();

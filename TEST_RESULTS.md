@@ -1,5 +1,11 @@
 # Myster test results
 
+## Round timing changes
+
+- Regression coverage checks that the active player can replace a saved spot before the deadline, including after tips, and a placement sent after the turn closes is rejected.
+- A partial steal remains pending after five simulated minutes. Only the host can end the steal period manually. The earliest eligible partial answer still wins if nobody submits a complete answer.
+- Chromium room and practice checks exercise changing placement, all six turn lengths in setup, and practice with a 90-second turn. The Xiaomi touch and TV viewing checks remain open.
+
 ## Touch and layout refinement
 
 - A simulated TV and three guest browsers completed a round sequence with a touch drag, Lock in, on-turn tips, a quiet tip, a year-wheel selection, an overtime steal and a host override. The test checks that neither placement arrow is rendered.

@@ -8,7 +8,7 @@ async function setup(t, config) {
   let now = 100;
   const { request, stop } = rooms(() => now);
   t.after(stop);
-  const options = { cards: starterSongs.slice(0, 6), required: ['title', 'artist'], seconds: 30, target: 3, stealSeconds: 10 };
+  const options = { cards: starterSongs.slice(0, 6), required: ['title', 'artist'], seconds: 30, target: 3 };
   const initial = request({ action: 'create', ...options, ...config });
   const send = (s, action, extra) => ({ key: s.key, ...request({ code: s.code, key: s.key, phase: s.phase, round: s.round,
     reviewId: s.reviewId, action, ...extra }) });
@@ -30,6 +30,7 @@ test('same-screen practice runs through sleep, scoring, computer turns and repla
     assert.equal(s.payload, undefined);
     advance(65000);
     s = send(s, 'state');
+    if (s.phase === 'steal') s = send(s, 'end-steals');
     assert.ok(s.song);
     if (s.confirmFinal) s = send(s, 'confirm');
     if (s.phase === 'finished') break;
@@ -99,6 +100,9 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   await page.getByText('Card 1 of 112').waitFor();
   assert.equal(await page.locator('#deck-mode').inputValue(), 'qrsong');
   await page.goto(base + '/room.html?practice=1');
+  assert.deepEqual(await page.locator('#duration option').allTextContents(),
+    ['30 seconds', '40 seconds', '50 seconds', '60 seconds', '75 seconds', '90 seconds']);
+  await page.locator('#duration').selectOption('90');
   await page.getByRole('button', { name: 'Choose decks' }).click();
   await page.getByText('20 base decks available').waitFor();
   await page.getByLabel('Classical Top 150', { exact: true }).check();

@@ -11,7 +11,7 @@ const answer = ({ year, title, artist }) => ({ year, title, artist });
 const fields = ['title', 'artist', 'year'];
 
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
-export function createGame({ cards, seconds, target, stealSeconds, required, spending = 'submit', cardRule = 'miss-year', tipRule = 'either', spelling = 'standard',
+export function createGame({ cards, seconds, target, required, spending = 'submit', cardRule = 'miss-year', tipRule = 'either', spelling = 'standard',
   practice = false, computers = 0, difficulty = 'medium' }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
@@ -22,8 +22,7 @@ export function createGame({ cards, seconds, target, stealSeconds, required, spe
     new Set(required).size === required.length && required.every(f => fields.includes(f)), 'Pick at least one steal field.');
   check(['miss-year', 'none', 'any-year', 'miss'].includes(cardRule), 'Unknown card rule.');
   check(['either', 'title', 'artist', 'both'].includes(tipRule), 'Unknown tips rule.');
-  check(Number.isInteger(stealSeconds) && stealSeconds >= 10 && stealSeconds <= 60, 'Choose 10 to 60 seconds to steal.');
-  check(Number.isInteger(seconds) && seconds >= 30 && seconds <= 60, 'Choose 30 to 60 seconds.');
+  check([30, 40, 50, 60, 75, 90].includes(seconds), 'Choose a turn length of 30, 40, 50, 60, 75 or 90 seconds.');
   check(Number.isInteger(target) && target >= 2 && target <= 10, 'Choose a goal of 2 to 10 cards.');
   check(Array.isArray(cards) && cards.length >= 2 && cards.length <= 300, 'Choose 2 to 300 playable songs.');
   const tracks = new Map();
@@ -37,7 +36,7 @@ export function createGame({ cards, seconds, target, stealSeconds, required, spe
   check(tracks.size >= 2, 'Choose at least two different tracks.');
   const [seed, ...songs] = shuffled([...tracks.values()]);
   const game = {
-    practice, computers, difficulty, host: randomUUID(), seconds, target, stealSeconds, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, host: randomUUID(), seconds, target, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
   if (practice) {
@@ -142,23 +141,22 @@ function pending(game) {
 
 function overtime(game) {
   game.missed = !Object.hasOwn(game.guesses, game.turn);
-  if (!pending(game)) return finish(game);
+  if (game.bonus || !pending(game)) return finish(game);
   game.phase = 'steal';
   game.balances = game.players.map(p => p.credits);
-  if (game.computers) game.tasks = planOpponents(game, game.until);
-  game.until += game.stealSeconds * 1000;
+  game.tasks = game.computers ? planOpponents(game, game.until) : [];
+  game.until = 0;
 }
 
 // Transitions are anchored to server deadlines, even if all browsers sleep through them.
 export function advance(game, now) {
   while (game.phase === 'turn' || game.phase === 'steal') {
     const task = game.tasks?.[0];
-    if (task && task.at <= now && task.at < game.until) {
+    if (task && task.at <= now && (game.phase === 'steal' || task.at < game.until)) {
       game.tasks.shift();
       act(game, { ...task, phase: game.phase, round: game.round, key: game.players[task.index].key }, task.at);
-    } else if (now < game.until) return;
-    else if (game.phase === 'turn') overtime(game);
-    else finish(game, game.partial);
+    } else if (game.phase === 'steal' || now < game.until) return;
+    else overtime(game);
   }
 }
 
@@ -195,10 +193,11 @@ export function act(game, input, now) {
   const song = game.songs[game.round - 1];
   if (action === 'place' || action === 'preview') {
     check(game.phase === 'turn' && me === game.turn, 'Wait for your turn.');
-    check(!Object.hasOwn(game.guesses, me), 'You already placed this song.');
+    check(now < game.until, 'Placement is closed.');
     check(Number.isInteger(slot) && slot >= 0 && slot <= game.players[me].timeline.length, 'Choose a gap.');
     if (action === 'place') {
       game.guesses[me] = slot;
+      game.cursor = slot;
       game.placed = correct(game, slot);
     } else game.cursor = slot;
   } else if (action === 'tip' || action === 'quiet') {
@@ -212,8 +211,7 @@ export function act(game, input, now) {
       check(!game.tipped, 'Tips already submitted.');
       game.tipped = true;
       game.bonus = hit;
-      if (hit) finish(game);
-      else if (game.phase === 'steal' && !pending(game)) finish(game, game.partial);
+      if (game.phase === 'steal' && (hit || !pending(game))) finish(game, hit ? null : game.partial);
     } else {
       check(me !== game.turn, 'Use your turn’s tip.');
       check(game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me), 'Quiet tips are for players without steals.');
@@ -258,6 +256,8 @@ export function act(game, input, now) {
       game.phase = 'turn';
       game.until = now + game.seconds * 1000;
       if (game.computers) game.tasks = planOpponents(game, now);
+    } else if (action === 'end-steals' && game.phase === 'steal') {
+      finish(game, game.partial);
     } else if (game.phase === 'reveal' && ['award', 'undo', 'confirm', 'next'].includes(action)) {
       const result = game.result;
       if (result.reviewable) check(input.reviewId === result.id, 'This result has changed. Review it again.');
@@ -303,7 +303,7 @@ export function view(game, key) {
   const reveal = phase === 'reveal' || phase === 'finished';
   return {
     practice: game.practice, computers: game.computers, music: game.players.findIndex(p => p.key === game.musicKey),
-    phase, round, turn, until, seconds, target, winner, me, required: game.required, stealSeconds: game.stealSeconds, total: game.songs.length,
+    phase, round, turn, until: phase === 'turn' ? until : 0, seconds, target, winner, me, required: game.required, total: game.songs.length,
     spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
     players: game.players.map(({ name, timeline, credits }, i) => ({
       name, timeline, credits: phase === 'steal' && i !== me ? game.balances[i] : credits,
