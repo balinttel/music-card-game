@@ -1,5 +1,11 @@
 # Myster test results
 
+## Room recovery and manual steals verification
+
+All 36 focused app tests passed, seven targeted tests passed in the final run, and all six playtest Worker tests passed. Coverage included both accepted steal answers, seat recovery, late-player eligibility, and host actions on the dedicated music phone.
+
+Seven signed-out playtest pages and scripts matched the app build. A live room with synthetic cards confirmed three starting steals, late admission, and seat recovery by the music phone. At the 30-second expiry, the room retained the song payload. Next player closed steals and revealed the round. Next song made the late player eligible. Actual audio and face-down behavior still need a physical phone check. [No-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html)
+
 ## Christmas songs and bingo verification
 
 All 65 app tests and five playtest worker tests passed. The final targeted browser checks covered Christmas card selection, hidden credits before reveal, the solo and group labels on the QR cards, and the featured artist on the printed back. CSV credit fields round-tripped, every built-in deck had classified Spotify cards, and signed-out HTTPS QR cards, Live deck and Print routes matched the published build. Provider checks used metadata. Real audio and physical print checks remain pending.

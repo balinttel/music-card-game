@@ -1,5 +1,11 @@
 # Myster beta handoff
 
+## Room recovery and manual steals
+
+The [no-login TV playtest](https://myster-playtest.balynth.chatgpt.site/room.html) runs Sites version 12, source `201f739`, deployment `appgdep_6b2d4a8c46e48191857edeee1c9f3e5d`. App revision `4b800c6` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
+An existing player can use Rejoin room on their original browser or request their seat by entering the same name on another device. The TV host or approved music phone can approve the recovery without changing the seat or score. Late players enter on the next song. Start a new room for three steals per player and the standard answer rule of artist and title together or the exact year. The countdown opens steals while playback stays available. Next player closes steals and reveals the result, then Next song starts the next round. The music phone exposes the same in-room controls. See [verification](TEST_RESULTS.md).
+
 ## Christmas songs and bingo playtest
 
 The [no-login Christmas deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) is in Sites version 11, source `50a7396`, deployment `appgdep_6b2d2d725dcc81919756792e8de723ad`. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).

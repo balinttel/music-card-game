@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Room recovery and manual steals
+
+Playtest version 12 adds saved-seat rejoining, players joining mid-game, three starting steals, the microphone Steal button, and shared host controls for the dedicated music phone. Countdown expiry keeps the song available until Next player closes steals. Physical phone verification is pending. [No-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html) · [Verification](TEST_RESULTS.md)
+
 ## Christmas songs and bingo
 
 Playtest version 11 adds the [Christmas songs deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) and bingo credits in the library, reveals, and print. The 21 built-in decks contain 961 classified card entries out of 1,657. Unclassified credits can be reviewed and edited in the library. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). See [verification](TEST_RESULTS.md).
