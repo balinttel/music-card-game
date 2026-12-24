@@ -1,19 +1,35 @@
-import { getCards, cardPayload, setupDeckPicker } from './cards.mjs';
+import { cardPayload, getLibrary } from './cards.mjs';
+import { loadBaseDecks, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
+import { playableMix } from './deck-mix.mjs';
+import { setupDeckGrid } from './deck-grid.mjs';
 let worker;
 let version = 0;
 
 const mode = document.getElementById('print-mode');
-const selection = document.getElementById('print-selection');
+const element = id => document.getElementById(id);
+const selection = element('print-selection');
+const dialog = element('print-picker');
+const style = element('print-color');
+const seed = Math.floor(Math.random() * 360);
+let chosenCards = new Set();
+let draft = new Set();
 let cards = [];
 const sheets = document.getElementById('sheets');
 const printButton = document.getElementById('print');
 const columns = 3;
 const perSheet = columns * 4;
 
-function createCard(card, reverse, jobs) {
+function createCard(card, reverse, jobs, index) {
   const tile = document.createElement('div');
   tile.className = 'print-card';
   if (!card) return tile;
+  const treatment = style.value;
+  tile.classList.add('print-' + treatment);
+  if (treatment !== 'mono') {
+    const hue = (seed + index * 137.50776) % 360;
+    tile.style.setProperty('--print-hue', hue.toFixed(1));
+    tile.dataset.pattern = String(index % 3);
+  }
   if (reverse) {
     const answer = document.createElement('div');
     const year = document.createElement('strong');
@@ -64,7 +80,7 @@ function renderSheets() {
   worker?.terminate();
   const jobs = [];
   version++;
-  const chosen = Array.from(selection.querySelectorAll('input:checked'), input => cards[Number(input.value)]);
+  const chosen = cards.map((card, index) => ({ card, index })).filter(({ index }) => chosenCards.has(index));
   const pages = document.createDocumentFragment();
   for (let offset = 0; offset < chosen.length; offset += perSheet) {
     for (const reverse of [false, true]) {
@@ -75,8 +91,13 @@ function renderSheets() {
         const row = Math.floor(index / columns) * columns;
         const column = index % columns;
         const slot = reverse ? row + columns - 1 - column : index;
-        sheet.append(createCard(chosen[offset + slot], reverse, jobs));
+        const item = chosen[offset + slot];
+        sheet.append(createCard(item?.card, reverse, jobs, item?.index));
       }
+      const guide = document.createElement('span');
+      guide.className = 'print-calibration';
+      guide.textContent = '50 mm';
+      sheet.append(guide);
       pages.append(sheet);
     }
   }
@@ -89,28 +110,73 @@ function renderSheets() {
 }
 
 function showCards() {
-  cards = getCards().filter(card => cardPayload(card, mode.value));
-  selection.replaceChildren(...cards.map((card, index) => {
+  cards = playableMix(readDecks(), mode.value);
+  chosenCards = new Set(cards.keys());
+  element('choose-print-cards').textContent = 'Select cards · ' + chosenCards.size;
+  renderSheets();
+}
+
+function showSelection() {
+  const keyword = element('print-search').value.trim().toLocaleLowerCase();
+  const source = element('print-filter').value;
+  const entries = cards.map((card, index) => ({ card, index })).filter(({ card }) => {
+    const match = [card.title, card.artist, card.year, card.edition].join(' ').toLocaleLowerCase().includes(keyword);
+    const linked = source === 'both' ? cardPayload(card, 'youtube') && cardPayload(card, 'qrsong')
+      : !source || cardPayload(card, source);
+    return match && linked;
+  });
+  selection.replaceChildren(...entries.map(({ card, index }) => {
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.value = String(index);
-    checkbox.checked = true;
-    label.append(checkbox, ' ' + card.title + ' — ' + card.artist);
+    checkbox.checked = draft.has(index);
+    label.append(checkbox, ' ' + card.title + ' — ' + card.artist + ' · ' + card.year);
     return label;
   }));
-  renderSheets();
+  if (!entries.length) selection.textContent = 'No cards match these filters.';
+  element('print-selection-count').textContent = draft.size + ' selected';
 }
 
 function setSelection(checked) {
-  for (const checkbox of selection.querySelectorAll('input')) checkbox.checked = checked;
-  renderSheets();
+  for (const checkbox of selection.querySelectorAll('input')) {
+    if (checked) draft.add(Number(checkbox.value));
+    else draft.delete(Number(checkbox.value));
+  }
+  showSelection();
 }
 
-setupDeckPicker(document.getElementById('active-deck'), showCards);
+const catalog = await loadBaseDecks().catch(() => []);
+const active = element('active-deck');
+const mix = element('mix-decks');
+const readDecks = setupGameDeckPicker(active, mix, showCards, catalog);
+setupDeckGrid(element('choose-deck-grid'), active, mix, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
 mode.addEventListener('change', showCards);
-selection.addEventListener('change', renderSheets);
-document.getElementById('select-all').addEventListener('click', () => setSelection(true));
-document.getElementById('select-none').addEventListener('click', () => setSelection(false));
+style.addEventListener('change', renderSheets);
+element('choose-print-cards').onclick = () => {
+  draft = new Set(chosenCards);
+  element('print-search').value = '';
+  element('print-filter').value = '';
+  showSelection();
+  dialog.showModal();
+  element('print-search').focus();
+};
+element('print-search').oninput = showSelection;
+element('print-filter').onchange = showSelection;
+selection.onchange = event => {
+  const index = Number(event.target.value);
+  if (event.target.checked) draft.add(index);
+  else draft.delete(index);
+  element('print-selection-count').textContent = draft.size + ' selected';
+};
+element('select-all').onclick = () => setSelection(true);
+element('select-none').onclick = () => setSelection(false);
+element('cancel-print-cards').onclick = () => dialog.close();
+element('apply-print-cards').onclick = () => {
+  chosenCards = new Set(draft);
+  dialog.close();
+  element('choose-print-cards').textContent = 'Select cards · ' + chosenCards.size;
+  renderSheets();
+};
 showCards();
 printButton.addEventListener('click', () => window.print());

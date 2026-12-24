@@ -406,12 +406,8 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #camera-image { position: absolute; bottom: 8%; z-index: 1; }
 #scan-view:has(#camera-image:not([hidden])) #scan-hint { padding-bottom: 34px; }
 @media screen and (max-width: 760px) {
-  .card-print:not(:has(#print-full-size:checked)) .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .card-print:not(:has(#print-full-size:checked)) .sheet > * { width: 100%; height: auto; min-width: 0; aspect-ratio: 1; }
-  .card-print:not(:has(#print-full-size:checked)) .sheet svg { width: 80%; height: auto; }
   .song-row .song-text :is(strong,small) { white-space: normal; overflow-wrap: anywhere; }
 }
-@media print { .print-zoom { display: none; } }
 @media (max-width: 760px) {
   .play-deck:not(:has(.youtube-player)) .qr-source-note { margin-block: .35rem; }
   .play-deck .card:has(#qr) { max-width: min(100%, 38svh); margin-inline: auto; }
@@ -467,3 +463,65 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 }
 
 .home .choose .card:nth-child(-n+2) { background: linear-gradient(150deg,#e3eed9,#d2e5db,#c3dbd6); border-color: #a9c4b5; box-shadow: 0 4px 0 #b7cfc8, 0 13px 25px #47334d14 }
+
+.deck-grid-sheet { width: min(94vw, 600px); overflow: auto }
+.deck-grid-sheet > button { position: sticky; bottom: 0 }
+.deck-grid-sheet .deck-options, #library-overview .deck-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: .65rem }
+.deck-grid-sheet .deck-group, #library-overview .deck-group { margin: 1rem 0 }
+.deck-grid-sheet summary, #library-overview summary { font-weight: 700; margin-bottom: .6rem }
+.deck-tile[hidden] { display: none }
+.deck-grid-sheet .deck-tile, .library-deck .deck-tile { text-align: start; width: 100%; padding: .5rem; border: 1px solid var(--line); background: white; border-radius: .65rem }
+.deck-tile .deck-symbol, .deck-tile .deck-symbol img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .4rem }
+.deck-tile .personal-cover { background: repeating-radial-gradient(circle at 30% 65%, var(--cover-paper) 0 17%, var(--cover-ink) 18% 19%, var(--cover-paper) 20% 27%) }
+.deck-tile .stripes { background: repeating-linear-gradient(45deg, var(--cover-paper) 0 20px, var(--cover-ink) 21px 23px, var(--cover-paper) 24px 31px) }
+.deck-tile .dots { background: radial-gradient(circle, var(--cover-ink) 13%, var(--cover-paper) 15%) 0 0 / 22px 22px }
+.deck-tile strong, .deck-tile small { display: block }
+.deck-tile[aria-pressed=true] { border-color: #426650; background: var(--mint) }
+
+#library-overview[data-view=list] .deck-options { grid-template-columns: 1fr }
+#library-overview[data-view=list] .library-deck { display: flex; align-items: center; gap: .5rem }
+#library-overview[data-view=list] .deck-tile { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: .75rem; flex: 1 }
+.deck-order { justify-content: center; padding: .3rem 0 }
+.deck-order button, .track-actions button { min-width: 44px; min-height: 44px }
+#restore-basic-decks { display: flex; flex-wrap: wrap; gap: .5rem }
+.song-row .song-text :is(strong,small:first-of-type) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.song-row .source { position: relative }
+.source-tooltip { position: absolute; z-index: 1; bottom: 100%; left: 50%; translate: -50%; white-space: nowrap; border-radius: .35rem; padding: .25rem .4rem; background: var(--dark); color: white; visibility: hidden }
+.source:focus-visible .source-tooltip, .source:hover .source-tooltip { visibility: visible }
+.song-text .duplicate-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.song-row:has(.duplicate-note) .song-info .mini { outline: 2px solid #a36931 }
+@media (max-width: 600px) {
+  .track-grid .sources { display: none }
+  .track-grid.song-row { grid-template-columns: minmax(0, 1fr) 42px auto }
+  .song-row .track-actions { grid-column: auto }
+  .song-row .track-actions button { padding: .35rem }
+}
+
+
+.print-card svg { box-sizing: content-box; padding: 1mm; background: white }
+.print-gradient { background: linear-gradient(140deg, hsl(var(--print-hue) 65% 94%), hsl(calc(var(--print-hue) + 32) 65% 82%)) }
+.print-pattern[data-pattern="0"] { background: repeating-radial-gradient(circle at 30% 65%, hsl(var(--print-hue) 65% 90%) 0 7mm, hsl(var(--print-hue) 55% 78%) 7mm 8mm) }
+.print-pattern[data-pattern="1"] { background: repeating-linear-gradient(45deg, hsl(var(--print-hue) 65% 90%) 0 7mm, hsl(var(--print-hue) 55% 78%) 7mm 8mm) }
+.print-pattern[data-pattern="2"] { background: radial-gradient(circle, hsl(var(--print-hue) 55% 77%) 18%, hsl(var(--print-hue) 65% 90%) 19%) 0 0 / 8mm 8mm }
+.print-gradient, .print-pattern { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+.print-calibration { grid-column: 1 / -1; display: block; width: 50mm; margin: 3mm auto 0; border-top: 1px solid #222; text-align: center; font-size: 9pt }
+#print-picker { width: min(94vw, 560px); max-height: 85dvh }
+#print-selection { display: grid; gap: .3rem; max-height: 38dvh; overflow-y: auto }
+#print-selection label { min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: .3rem }
+.print-picker-footer { position: sticky; bottom: 0; padding-block: .4rem; background: var(--paper) }
+@media screen {
+  .card-print .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 180mm) }
+  .card-print .sheet .print-card { width: 100%; height: auto; min-width: 0; aspect-ratio: 1 }
+  .card-print .sheet svg { width: 80%; height: auto }
+  .print-calibration { width: 27.7778% }
+}
+
+.deck-quickstart { gap: .25rem; padding: .25rem 0 }
+.deck-quickstart .button { font-size: .79rem; padding: .3rem .45rem; min-height: 36px }
+.deck-order .deck-manage { display: none }
+#library-overview[data-view=list] .library-deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem }
+#library-overview[data-view=list] .deck-quickstart { grid-column: 1 }
+#library-overview[data-view=list] .deck-order { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(2, 44px); gap: .2rem }
+#library-overview[data-view=list] .deck-manage { display: grid; place-items: center }
+
+.deck-grid-option > button + button { margin-top: .25rem; width: 100%; font-size: .83rem }

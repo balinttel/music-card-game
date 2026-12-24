@@ -43,13 +43,18 @@ export function normalizeLibrary(source) {
     return { id: deck.id, name, cards: deck.cards.map(normalizeCard) };
   });
   if (!ids.has(source.active)) throw new Error('Select an existing deck.');
-  return { active: source.active, decks };
+  const cleanIds = values => Array.isArray(values) ? [...new Set(values.filter(id => typeof id === 'string' && /^base-[a-z0-9-]+$/.test(id)))].slice(0, 100) : [];
+  const order = cleanIds(source.basicOrder);
+  const hidden = cleanIds(source.hiddenBasics);
+  return { active: source.active, decks, ...(order.length ? { basicOrder: order } : {}), ...(hidden.length ? { hiddenBasics: hidden } : {}) };
 }
 
 export function saveLibrary(library) {
   const normalized = normalizeLibrary(library);
   // Guests can switch the active deck, but every content change needs edit access.
-  if (isLocked() && JSON.stringify(normalized.decks) !== JSON.stringify(normalizeLibrary(getLibrary()).decks)) {
+  const previous = normalizeLibrary(getLibrary());
+  const content = ({ active, ...saved }) => saved;
+  if (isLocked() && JSON.stringify(content(normalized)) !== JSON.stringify(content(previous))) {
     throw new Error('Unlock the library to make changes.');
   }
   localStorage.setItem(libraryKey, JSON.stringify(normalized));

@@ -1,4 +1,4 @@
-import { loadBaseDecks } from './deck-picker.mjs';
+import { loadBaseDecks, onlyPersonalDecks } from './deck-picker.mjs';
 import { cardPayload } from './cards.mjs';
 import { youtubeVideoId } from './scan-target.mjs';
 import { playableMix, recordingDuplicates } from './deck-mix.mjs';
@@ -63,38 +63,20 @@ function reset() {
 async function initDecks() {
   const [{ starterSongs }, { getLibrary, normalizeLibrary }] =
     await Promise.all([import('./starter.mjs'), import('./cards.mjs')]);
-  const { deckDetails } = await import('./deck-details.mjs');
+  const { deckGroup, deckTile, filterDecks } = await import('./deck-grid.mjs');
   const groups = new Map();
-  for (const name of ['Standard decks', 'My decks']) {
-    const group = document.createElement('details');
-    group.className = 'deck-group';
-    group.open = name === 'Standard decks';
-    const summary = document.createElement('summary');
-    summary.textContent = name;
-    const list = document.createElement('div');
-    list.className = 'deck-options';
-    if (name === 'Standard decks') list.classList.add('standard-options');
-    group.append(summary, list);
+  for (const name of ['Basic decks', 'My decks']) {
+    const { group, list } = deckGroup(name, name === 'Basic decks');
+    if (name === 'Basic decks') list.classList.add('standard-options');
     el('music-grid').append(group);
     groups.set(name, list);
   }
-
-  el('deck-search').oninput = event => {
-    const query = event.target.value.trim().toLocaleLowerCase();
-    for (const list of groups.values()) {
-      for (const label of list.children) {
-        label.hidden = !label.textContent.toLocaleLowerCase().includes(query);
-      }
-      if (query && [...list.children].some(label => !label.hidden)) list.parentElement.open = true;
-    }
-  };
+  el('deck-search').oninput = event => filterDecks(el('music-grid'), event.target.value);
 
   function add(name, cards, key, group) {
     const id = key === 'party' ? key : group + '-' + decks.length;
     decks.push({ name, cards, id });
-    const [glyph, description] = deckDetails(key);
     const list = groups.get(group);
-    const label = document.createElement('label');
     const check = document.createElement('input');
     check.type = 'checkbox';
     check.checked = selected.has(id);
@@ -105,43 +87,10 @@ async function initDecks() {
       else selected.delete(id);
       updateRoomMix();
     };
-    const symbol = document.createElement('span');
-    symbol.className = 'deck-symbol';
-    symbol.setAttribute('aria-hidden', 'true');
-    if (group === 'Standard decks') {
-      const cover = document.createElement('img');
-      cover.src = new URL('./covers/' + key + '.webp', import.meta.url);
-      cover.alt = '';
-      cover.width = cover.height = 48;
-      cover.loading = 'lazy';
-      cover.decoding = 'async';
-      cover.onerror = () => { symbol.textContent = glyph; };
-      symbol.append(cover);
-    } else {
-      const index = list.children.length;
-      const hue = ((index * 137.50776 + 18) % 360).toFixed(1);
-      symbol.style.setProperty('--cover-paper', 'hsl(' + hue + ' 45% 86%)');
-      symbol.style.setProperty('--cover-ink', 'hsl(' + hue + ' 32% 32%)');
-      symbol.classList.add('personal-cover', ['rings', 'stripes', 'dots'][index % 3]);
-    }
-    const nameplate = document.createElement('span');
-    const title = document.createElement('strong');
-    title.textContent = name;
-    const subtitle = document.createElement('small');
-    subtitle.textContent = description;
-    const count = document.createElement('small');
-    count.className = 'deck-count';
-    const countFor = mode => {
-      const playable = cards.filter(card => cardPayload(card, mode));
-      return recordingDuplicates(playable).filter(duplicate => !duplicate).length;
-    };
-    count.textContent = countFor('youtube') + ' YouTube · ' + countFor('qrsong') + ' QRSong';
-    nameplate.append(title, subtitle, count);
-    label.append(symbol, nameplate, check);
-    list.append(label);
+    list.append(deckTile({ id: key, name, cards }, { index: list.children.length, control: check, label: 'label' }));
   }
-  add('Party mix', starterSongs, 'party', 'Standard decks');
-  for (const d of getLibrary().decks) add(d.name, d.cards, d.id, 'My decks');
+  add('Party mix', starterSongs, 'party', 'Basic decks');
+  for (const d of onlyPersonalDecks(getLibrary())) add(d.name, d.cards, d.id, 'My decks');
   el('backup-file').onchange = async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -164,7 +113,7 @@ async function initDecks() {
     button.disabled = true;
     try {
       const catalog = await loadBaseDecks();
-      for (const deck of catalog) add(deck.name, deck.cards, deck.id, 'Standard decks');
+      for (const deck of catalog) add(deck.name, deck.cards, deck.id, 'Basic decks');
       status.textContent = catalog.length + ' base decks available';
       button.hidden = true;
       updateRoomMix();
@@ -468,6 +417,13 @@ else {
       openRoomScanner('Scan invitation', 'Point at the invitation QR on the TV.', value => {
         const scanned = parseInvitation(value);
         if (!scanned) return 'This QR is not a Myster room invitation.';
+        const scannedUrl = new URL(value);
+        if (scannedUrl.origin !== location.origin) {
+          scannedUrl.search = new URLSearchParams({ room: scanned.code });
+          scannedUrl.hash = scanned.token ? 'invite=' + scanned.token : '';
+          location.assign(scannedUrl);
+          return;
+        }
         invitation = scanned;
         const url = new URL(location.pathname, location.origin);
         url.searchParams.set('room', scanned.code);

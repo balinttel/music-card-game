@@ -94,7 +94,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
     const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
     return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
   });
-  await page.goto('https://myster.test/manage.html');
+  await page.goto('https://myster.test/manage.html?deck=default');
   assert.equal(await page.locator('#scan-file').count(), 0);
   const picker = page.locator('#csv-file');
   const importCsv = async data => {
@@ -137,7 +137,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
   await page.goto('https://myster.test/print.html');
   await page.locator('.sheet svg').nth(2).waitFor();
   assert.equal(await page.locator('.sheet svg').count(), 3);
-  await page.goto('https://myster.test/manage.html');
+  await page.goto('https://myster.test/manage.html?deck=default');
   await row.getByRole('button', { name: /^Delete/ }).click();
   await page.getByRole('button', { name: 'Delete track', exact: true }).click();
   await page.getByText('Card deleted.').waitFor();
@@ -236,11 +236,11 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
     return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
   });
   const base = 'https://myster.test/';
-  await page.goto(base + 'manage.html');
+  await page.goto(base + 'manage.html?deck=default');
   await page.evaluate(() => localStorage.setItem('myster.shared.deck', JSON.stringify([
     { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
   ])));
-  await page.reload();
+  await page.goto(base + 'manage.html?deck=default');
   await page.locator('.song-row').filter({ hasText: 'Legacy track' }).getByRole('button', { name: /^Edit/ }).click();
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
 
@@ -271,7 +271,7 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.locator('#backup-file').setInputFiles(backup);
   await page.getByText('Restore as copies', { exact: true }).click();
   await page.getByText('Restored 3 decks as copies.').waitFor();
-  assert.equal(await page.locator('#active-deck option').count(), 6);
+  assert.equal(await page.locator('#active-deck option:not([value^=base-])').count(), 6);
 
   await page.goto(base + 'deck.html');
   await page.getByLabel('Active deck').selectOption({ label: 'Party' });
@@ -295,8 +295,9 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.locator('.sheet svg').first().waitFor();
   assert.equal(await page.locator('.sheet svg').count(), 1);
   assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
-  await page.getByText('Select cards', { exact: true }).click();
-  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await page.locator('#choose-print-cards').click();
+  await page.getByRole('button', { name: 'Clear shown' }).click();
+  await page.getByRole('button', { name: 'Apply selection' }).click();
   assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isDisabled(), true);
 });
 

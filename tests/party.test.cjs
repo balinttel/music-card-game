@@ -171,7 +171,7 @@ test('TV and three guest browsers play from an imported deck through the final r
   await tv.locator('#close-steal-options').click();
   await tv.getByRole('button', { name: 'Choose decks' }).click();
   await tv.locator('#music-grid > details > summary').last().waitFor();
-  assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Standard decks', 'My decks']);
+  assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Basic decks', 'My decks']);
   await tv.locator('#backup-file').setInputFiles({
     name: 'decks.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ version: 1, active: 'd', decks: [{ name: 'Live set', id: 'd', cards: cards.slice(0, 2) }, { name: 'Encore', id: 'e', cards: cards.slice(1) }] })),

@@ -3,7 +3,8 @@ import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
 import { duplicateFlags, duplicateLabel } from './deck-mix.mjs';
 import { deckDetails, hasDeckCover } from './deck-details.mjs';
-import { loadBaseDecks } from './deck-picker.mjs';
+import { loadBaseDecks, onlyPersonalDecks, orderBasicDecks } from './deck-picker.mjs';
+import { deckGroup, deckTile, filterDecks } from './deck-grid.mjs';
 import { loadSpotifyPlaylist } from './qrsong-playlist.mjs';
 import { starterSongs } from './starter.mjs';
 import { renderDeckLinks, icon } from './navigation.mjs';
@@ -18,6 +19,111 @@ let library = getLibrary();
 let cards = activeDeck(library).cards;
 let selected = -1;
 let baseDecks;
+let viewingBasic;
+let showingDeck = ['deck', 'qr', 'import'].some(name => params.has(name));
+const currentDeck = () => viewingBasic || activeDeck(library);
+const overview = element('library-overview');
+const viewMode = element('library-view');
+try { overview.dataset.view = localStorage.getItem('myster.library.view') === 'list' ? 'list' : 'cards'; }
+catch { overview.dataset.view = 'cards'; }
+
+function setLibraryView(list) {
+  overview.dataset.view = list ? 'list' : 'cards';
+  viewMode.setAttribute('aria-pressed', String(list));
+  viewMode.textContent = list ? 'List' : 'Cards';
+}
+setLibraryView(overview.dataset.view === 'list');
+viewMode.onclick = () => {
+  setLibraryView(overview.dataset.view !== 'list');
+  try { localStorage.setItem('myster.library.view', overview.dataset.view); } catch { /* Optional display preference. */ }
+};
+element('back-to-library').onclick = () => {
+  showingDeck = false;
+  renderLibrary();
+  element('library-search').focus();
+};
+element('library-search').oninput = event => filterDecks(element('library-decks'), event.target.value);
+const isBasic = id => id.startsWith('base-');
+
+function renderOverview() {
+  const box = element('library-decks');
+  const opened = new Map([...box.querySelectorAll('details')].map(group => [group.firstElementChild.textContent, group.open]));
+  const basic = orderBasicDecks(baseDecks ?? [], library);
+  const personal = onlyPersonalDecks(library);
+  box.replaceChildren(...[['Basic decks', basic], ['My decks', personal]].map(([label, decks]) => {
+    const { group, list } = deckGroup(label, opened.get(label) ?? true);
+    for (const [index, deck] of decks.entries()) {
+      const row = node('div', 'library-deck');
+      const open = deckTile(deck, { index });
+      open.onclick = () => switchDeck(deck.id);
+      row.append(open);
+      const quick = node('div', 'deck-quickstart actions');
+      for (const [mode, label, page] of [['youtube', 'Live deck', 'youtube.html'], ['qrsong', 'QR cards', 'deck.html?mode=qrsong']]) {
+        if (!deck.cards.some(card => cardPayload(card, mode))) continue;
+        const link = node('a', 'button', label);
+        const destination = new URL(page, location.href);
+        destination.searchParams.set('deck', deck.id);
+        link.href = destination;
+        link.setAttribute('aria-label', label + ' · ' + deck.name);
+        quick.append(link);
+      }
+      if (quick.children.length) row.append(quick);
+      if (!isLocked()) {
+        const tools = node('div', 'deck-order actions');
+        const movable = decks.filter(item => item.id !== 'default');
+        const at = movable.findIndex(item => item.id === deck.id);
+        for (const [direction, delta] of [['up', -1], ['down', 1]]) {
+          const move = node('button', '', delta < 0 ? '↑' : '↓');
+          move.type = 'button';
+          move.disabled = at < 0 || !movable[at + delta];
+          move.setAttribute('aria-label', 'Move ' + deck.name + ' ' + direction);
+          move.onclick = () => {
+            const ordered = movable.slice();
+            [ordered[at], ordered[at + delta]] = [ordered[at + delta], ordered[at]];
+            const next = isBasic(deck.id) ? { ...library, basicOrder: ordered.map(item => item.id) }
+              : { ...library, decks: [...ordered, ...library.decks.filter(item => !movable.includes(item))] };
+            try {
+              commit(next, 'Deck order saved.');
+              [...box.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === move.getAttribute('aria-label') && !button.disabled)?.focus();
+            } catch (error) { report(error); }
+          };
+          tools.append(move);
+        }
+        row.append(tools);
+        const edit = node('button', 'deck-manage');
+        edit.type = 'button';
+        edit.append(icon('edit'));
+        edit.setAttribute('aria-label', 'Edit ' + deck.name);
+        edit.onclick = () => switchDeck(deck.id);
+        tools.append(edit);
+        if (deck.id !== 'default') {
+          const remove = node('button', 'deck-manage danger');
+          remove.type = 'button';
+          remove.append(icon('trash'));
+          remove.setAttribute('aria-label', (isBasic(deck.id) ? 'Hide ' : 'Delete ') + deck.name);
+          remove.onclick = () => removeDeck(deck.id);
+          tools.append(remove);
+        }
+      }
+      list.append(row);
+    }
+    return group;
+  }));
+  const restore = element('restore-basic-decks');
+  restore.replaceChildren();
+  for (const deck of (baseDecks ?? []).filter(item => library.hiddenBasics?.includes(item.id))) {
+    const button = node('button', '', 'Restore ' + deck.name);
+    button.type = 'button';
+    button.disabled = isLocked();
+    button.onclick = () => {
+      try { commit({ ...library, hiddenBasics: library.hiddenBasics.filter(id => id !== deck.id) }, 'Basic deck restored.'); }
+      catch (error) { report(error); }
+    };
+    restore.append(button);
+  }
+  filterDecks(box, element('library-search').value);
+}
+
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -63,20 +169,32 @@ function songRow(card, index, flag) {
   }
   info.append(artwork, text);
   const sources = node('span', 'sources');
-  if (cardPayload(card, 'qrsong')) sources.append(node('span', 'source qr-source', 'QRSong'));
-  if (card.youtubeId) sources.append(node('span', 'source yt-source', 'YouTube'));
+  function indicator(short, full, css = '') {
+    const tag = node('span', 'source ' + css, short);
+    const caption = node('span', 'source-tooltip', full);
+    tag.tabIndex = 0;
+    tag.setAttribute('role', 'img');
+    tag.setAttribute('aria-label', full);
+    caption.setAttribute('aria-hidden', 'true');
+    tag.append(caption);
+    sources.append(tag);
+  }
+  if (cardPayload(card, 'qrsong')) indicator('QR', 'QRSong or Spotify QR', 'qr-source');
+  if (card.youtubeId) indicator('YT', 'YouTube link', 'yt-source');
   if (!sources.children.length) sources.append(node('span', 'source', 'Unlinked'));
   const actions = node('div', 'track-actions');
   for (const [label, action] of [['Edit', () => edit(index)], ['Delete', () => removeCard(index)]]) {
-    const button = node('button', label === 'Delete' ? 'danger' : '', label);
+    const button = node('button', label === 'Delete' ? 'danger' : '');
+    button.append(icon(label === 'Delete' ? 'trash' : 'edit'));
     button.type = 'button';
     button.setAttribute('aria-label', label + ' ' + card.title);
     button.disabled = isLocked();
     button.onclick = action;
     actions.append(button);
   }
-  if (card.youtubeIntro === 'video-intro') sources.append(node('span', 'source duplicate-note', 'Video-only intro'));
-  if (card.youtubeId && !card.youtubeIntro) sources.append(node('span', 'source', 'Intro unreviewed'));
+  if (card.youtubeId) indicator('Intro', {
+    'video-intro': 'Video-only intro', clean: 'Intro checked',
+  }[card.youtubeIntro] ?? 'Intro unreviewed');
   row.append(node('span', 'number', index + 1), info, node('span', 'year', card.year), sources, actions);
   return row;
 }
@@ -105,9 +223,14 @@ function renderCards() {
 }
 
 function renderLibrary() {
-  deckPicker.replaceChildren(...library.decks.map(deck => new Option(deck.name, deck.id)));
-  deckPicker.value = library.active;
-  element('deck-title').textContent = activeDeck(library).name;
+  overview.hidden = showingDeck;
+  element('deck-detail').hidden = !showingDeck;
+  viewMode.hidden = showingDeck;
+  if (!showingDeck) renderOverview();
+  const visibleDecks = [...orderBasicDecks(baseDecks ?? [], library), ...onlyPersonalDecks(library)];
+  deckPicker.replaceChildren(...visibleDecks.map(deck => new Option(deck.name, deck.id)));
+  deckPicker.value = currentDeck().id;
+  element('deck-title').textContent = currentDeck().name;
   const years = cards.map(card => card.year);
   const range = years.length ? [...new Set([Math.min(...years), Math.max(...years)])].join('–') : '';
   const qr = cards.filter(card => cardPayload(card, 'qrsong')).length;
@@ -126,9 +249,15 @@ function renderLibrary() {
     }
     caption.textContent = label + ' · ' + count;
     link.title = (cards.length - count) + ' songs without a compatible link';
+    const target = new URL(link.href);
+    if (isBasic(currentDeck().id)) target.searchParams.set('deck', currentDeck().id);
+    else target.searchParams.delete('deck');
+    link.href = target;
   }
+  const printLink = document.querySelector('#options a[href^="print.html"]');
+  printLink.href = isBasic(currentDeck().id) ? 'print.html?deck=' + currentDeck().id : 'print.html';
   const cover = element('library-cover');
-  const deckId = activeDeck(library).id;
+  const deckId = currentDeck().id;
   cover.hidden = !hasDeckCover(deckId);
   if (!cover.hidden) cover.src = new URL('./covers/' + deckId + '.webp', import.meta.url);
   const locked = isLocked();
@@ -140,11 +269,14 @@ function renderLibrary() {
   for (const id of ['new-deck', 'open-import', 'new-card', 'rename-deck', 'duplicate-deck', 'delete-deck', 'import-backup', 'backup-file']) {
     element(id).disabled = locked;
   }
-  element('delete-deck').disabled = locked || library.decks.length < 2;
+  element('delete-deck').disabled = locked || deckId === 'default';
+  element('delete-deck').textContent = isBasic(deckId) ? 'Hide basic deck' : 'Delete deck';
+  element('restore-deck').hidden = !isBasic(deckId) || !library.decks.some(deck => deck.id === deckId);
+  element('restore-deck').disabled = locked;
   element('pair').hidden = locked || !cards.some(card => card.spotifyUrl && !card.youtubeId);
   document.querySelector('.library').classList.toggle('locked', locked);
   renderDeckLinks(library);
-  renderCards();
+  if (showingDeck) renderCards();
   element('cards').removeAttribute('aria-busy');
 }
 
@@ -155,7 +287,8 @@ function commit(next, message) {
   saveLibrary(next);
   const switched = next.active !== library.active;
   library = getLibrary();
-  cards = activeDeck(library).cards;
+  if (switched || library.active === viewingBasic?.id) viewingBasic = null;
+  cards = currentDeck().cards;
   document.querySelector('dialog[open]')?.close();
   if (switched) {
     element('card-search').value = '';
@@ -167,8 +300,11 @@ function commit(next, message) {
 }
 
 function update(next, message) {
-  const decks = library.decks.map(deck => deck.id === library.active ? { ...deck, cards: next } : deck);
-  commit({ ...library, decks }, message);
+  showingDeck = true;
+  const selected = currentDeck();
+  const changed = { ...selected, cards: next };
+  const decks = viewingBasic ? [...library.decks, changed] : library.decks.map(deck => deck.id === selected.id ? changed : deck);
+  commit({ ...library, active: selected.id, decks }, message);
 }
 
 // Plain HTTP on a private LAN lacks randomUUID. Deck IDs only need uniqueness.
@@ -178,30 +314,42 @@ function deckId() {
 
 function addDeck(name, songs = [], message = 'Deck added.') {
   const deck = { name, cards: songs, id: deckId() };
+  showingDeck = true;
   commit({ active: deck.id, decks: [...library.decks, deck] }, message);
 }
 
 function switchDeck(id) {
-  if (!library.decks.some(deck => deck.id === id)) return;
-  try { commit({ ...library, active: id }, ''); }
-  catch (error) {
-    deckPicker.value = library.active;
+  const saved = library.decks.some(deck => deck.id === id);
+  const basic = baseDecks?.find(deck => deck.id === id);
+  if (!saved && !basic) return;
+  showingDeck = true;
+  try {
+    viewingBasic = saved ? null : basic;
+    if (saved && library.active !== id) commit({ ...library, active: id }, '');
+    else {
+      cards = currentDeck().cards;
+      for (const field of ['card-search', 'card-filter', 'card-sort']) element(field).value = '';
+      renderLibrary();
+    }
+  } catch (error) {
+    deckPicker.value = currentDeck().id;
     report(error);
   }
 }
-
 function deckDialog(rename) {
   element('deck-dialog-title').textContent = rename ? 'Rename deck' : 'New deck';
   element('save-deck').textContent = rename ? 'Rename' : 'Create';
-  element('deck-name').value = rename ? activeDeck(library).name : '';
+  element('deck-name').value = rename ? currentDeck().name : '';
   element('deck-form').onsubmit = event => {
     event.preventDefault();
     const name = element('deck-name').value.trim();
     try {
       if (!name) throw new Error('Enter a deck name.');
       if (!rename) return addDeck(name);
-      const decks = library.decks.map(deck => deck.id === library.active ? { ...deck, name } : deck);
-      commit({ ...library, decks }, 'Deck renamed.');
+      const chosen = currentDeck();
+      const changed = { ...chosen, name };
+      const decks = viewingBasic ? [...library.decks, changed] : library.decks.map(deck => deck.id === chosen.id ? changed : deck);
+      commit({ ...library, active: chosen.id, decks }, 'Deck renamed.');
     } catch (error) { report(error); }
   };
   show('deck-dialog');
@@ -214,14 +362,32 @@ element('new-deck').onclick = () => deckDialog(false);
 element('deck-tools').onclick = () => show('options');
 element('rename-deck').onclick = () => deckDialog(true);
 element('duplicate-deck').onclick = () => {
-  try { addDeck(activeDeck(library).name.slice(0, 75) + ' copy', cards); }
+  try { addDeck(currentDeck().name.slice(0, 75) + ' copy', cards); }
   catch (error) { report(error); }
 };
-element('delete-deck').onclick = () => {
-  if (library.decks.length < 2 || !confirm('Delete the selected deck and all its cards?')) return;
-  const decks = library.decks.filter(deck => deck.id !== library.active);
-  try { commit({ active: decks[0].id, decks }, 'Deck deleted.'); }
-  catch (error) { report(error); }
+function removeDeck(id) {
+  if (isLocked() || id === 'default') return;
+  const basic = isBasic(id);
+  if (!confirm(basic ? 'Hide this basic deck?' : 'Delete the selected deck and all its cards?')) return;
+  const decks = basic ? library.decks : library.decks.filter(deck => deck.id !== id);
+  try {
+    showingDeck = false;
+    viewingBasic = null;
+    const active = library.active === id ? decks.find(deck => !isBasic(deck.id))?.id ?? decks[0].id : library.active;
+    commit({ ...library, active, decks, ...(basic ? { hiddenBasics: [...(library.hiddenBasics ?? []), id] } : {}) },
+      basic ? 'Basic deck hidden.' : 'Deck deleted.');
+  } catch (error) { report(error); }
+}
+element('delete-deck').onclick = () => removeDeck(currentDeck().id);
+element('restore-deck').onclick = () => {
+  const original = baseDecks?.find(deck => deck.id === currentDeck().id);
+  if (!original || isLocked() || !confirm('Restore the original deck and discard local edits?')) return;
+  const decks = library.decks.filter(deck => deck.id !== original.id);
+  if (!decks.length) return;
+  try {
+    commit({ ...library, active: decks[0].id, decks }, 'Original basic deck restored.');
+    switchDeck(original.id);
+  } catch (error) { report(error); }
 };
 element('card-search').oninput = renderCards;
 element('card-filter').onchange = renderCards;
@@ -503,7 +669,7 @@ element('browse-base-decks').onclick = async () => {
   baseStatus.textContent = 'Loading base decks…';
   show('base-deck-dialog');
   try {
-    baseDecks ??= await loadBaseDecks();
+    baseDecks ??= await loadBaseDecks({ originals: true });
     const added = new Set(library.decks.map(deck => deck.id));
     for (const deck of baseDecks) {
       const label = node('label', 'check');
@@ -537,7 +703,8 @@ baseForm.onsubmit = event => {
     const ids = new Set(new FormData(baseForm).getAll('deck'));
     const chosen = baseDecks.filter(deck => ids.has(deck.id) && !library.decks.some(d => d.id === deck.id));
     if (!chosen.length) return;
-    commit({ active: chosen[0].id, decks: [...library.decks, ...chosen] }, 'Added ' + chosen.length + ' base decks.');
+    showingDeck = true;
+    commit({ ...library, active: chosen[0].id, decks: [...library.decks, ...chosen] }, 'Added ' + chosen.length + ' base decks.');
     element('base-deck-dialog').close();
   } catch (error) { report(error); }
 };
@@ -558,7 +725,8 @@ element('import-backup').addEventListener('click', async () => {
     const restored = normalizeLibrary(backup);
     const copies = restored.decks.map(deck => ({ ...deck, id: deckId(), name: deck.name.slice(0, 75) + ' copy' }));
     picker.value = '';
-    commit({ active: copies[0].id, decks: [...library.decks, ...copies] },
+    showingDeck = true;
+    commit({ ...library, active: copies[0].id, decks: [...library.decks, ...copies] },
       'Restored ' + copies.length + ' decks as copies.');
   } catch (error) {
     report(error);
@@ -662,7 +830,13 @@ window.addEventListener('pagehide', () => {
 });
 
 renderLibrary();
-if (params.has('deck')) switchDeck(params.get('deck'));
+const directDeck = params.get('deck');
+if (directDeck && !isBasic(directDeck)) switchDeck(directDeck);
+loadBaseDecks({ originals: true }).then(decks => {
+  baseDecks = decks;
+  if (directDeck && isBasic(directDeck)) switchDeck(directDeck);
+  else renderLibrary();
+}).catch(() => { libraryStatus.textContent = 'Basic decks could not load.'; });
 if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
 function openRequestedEditor() {
   if (params.has('new')) deckDialog(false);

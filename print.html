@@ -16,26 +16,49 @@
   <main>
     <section class="print-controls">
       <h1>Print cards</h1>
-      <p>Edit titles, artists and years in Deck library. This preview uses 60 mm square cards.</p>
+      <p>Cards are 60 mm square. Measure the 50 mm guide and check the card size before printing a full deck.</p>
       <p>Print A4 portrait at 100%, disable browser headers and footers, and select duplex with long-edge flip. Test alignment on a single sheet first.</p>
+      <button id="choose-deck-grid" type="button" aria-haspopup="dialog">Choose decks</button>
       <label>Active deck <select id="active-deck"></select></label>
+      <details class="mix-pick"><summary>Include more decks</summary><fieldset id="mix-decks" aria-label="Additional decks"></fieldset></details>
       <label>QR type
         <select id="print-mode">
           <option value="qrsong">QRSong (Spotify)</option>
           <option value="youtube">Myster YouTube scanner</option>
         </select>
       </label>
-      <details>
-        <summary>Select cards</summary>
-        <button id="select-all" type="button">Select all</button>
-        <button id="select-none" type="button">Clear selection</button>
+      <label>Print style
+        <select id="print-color">
+          <option value="mono">Black &amp; white</option>
+          <option value="gradient">Color · Pastel gradients</option>
+          <option value="pattern">Color · Patterns</option>
+        </select>
+      </label>
+      <button id="choose-print-cards" type="button" aria-haspopup="dialog">Select cards</button>
+      <dialog id="print-picker" aria-labelledby="print-picker-title">
+        <h2 id="print-picker-title">Select cards</h2>
+        <label>Find cards<input id="print-search" type="search" placeholder="Title, artist or year"></label>
+        <label>Filter<select id="print-filter">
+          <option value="">All printable cards</option>
+          <option value="both">Both music providers</option>
+          <option value="youtube">Has YouTube link</option>
+          <option value="qrsong">Has QRSong link</option>
+        </select></label>
+        <div class="actions">
+          <button id="select-all" type="button">Select all shown</button>
+          <button id="select-none" type="button">Clear shown</button>
+        </div>
         <div id="print-selection"></div>
-      </details>
+        <div class="actions print-picker-footer">
+          <span id="print-selection-count" role="status"></span>
+          <button id="cancel-print-cards" type="button">Cancel</button>
+          <button id="apply-print-cards" class="primary" type="button">Apply selection</button>
+        </div>
+      </dialog>
       <a class="button" href="manage.html">Edit cards</a>
       <button id="print" class="primary" type="button">Print</button>
       <p id="print-empty" hidden>Select cards that match the chosen QR type.</p>
     </section>
-    <details class="print-zoom"><summary>Preview size</summary><label><input id="print-full-size" type="checkbox"> Actual size</label></details>
     <div class="sheet-view" id="sheets" tabindex="0" role="region" aria-label="Print preview sheets"></div>
   </main>
   <script type="module" src="assets/print.mjs"></script>

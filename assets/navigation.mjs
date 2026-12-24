@@ -21,6 +21,7 @@ const paths = {
   more: 'M4 12h.1m7.9 0h.1m7.9 0h.1',
   import: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  trash: 'M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6',
   edit: 'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
   down: 'm6 9 6 6 6-6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',

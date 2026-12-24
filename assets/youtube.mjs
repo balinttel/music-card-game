@@ -1,5 +1,7 @@
 // Derived from the working countdown-test.html prototype.
-import { mixId, setupGameDeckPicker } from './deck-picker.mjs';
+import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
+import { getLibrary } from './cards.mjs';
+import { setupDeckGrid } from './deck-grid.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
 import { connectRoomPlayback } from './room-playback.mjs';
@@ -11,7 +13,25 @@ const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const deckPicker = document.getElementById('active-deck');
 const mixPicker = document.getElementById('mix-decks');
-const gameDecks = setupGameDeckPicker(deckPicker, mixPicker)();
+const needsCatalogue = pageUrl.searchParams.get('deck')?.startsWith('base-') || sessionStorage.getItem('myster.mix.' + location.pathname + '.base');
+const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
+const gameDecks = setupGameDeckPicker(deckPicker, mixPicker, undefined, catalog)();
+const chooseDeckGrid = document.getElementById('choose-deck-grid');
+setupDeckGrid(chooseDeckGrid, deckPicker, mixPicker, async () => {
+  const basic = needsCatalogue ? catalog : await loadBaseDecks();
+  for (const deck of basic) {
+    if ([...deckPicker.options].some(option => option.value === deck.id)) continue;
+    deckPicker.add(new Option(deck.name, deck.id));
+  }
+  return { basic, personal: onlyPersonalDecks(getLibrary()) };
+});
+deckPicker.addEventListener('change', () => {
+  const url = new URL(location.href);
+  if (deckPicker.value.startsWith('base-')) url.searchParams.set('deck', deckPicker.value);
+  else if (url.searchParams.has('deck')) url.searchParams.delete('deck');
+  else return;
+  location.replace(url);
+});
 const deckId = mixId(gameDecks);
 const songs = playableMix(gameDecks, 'youtube');
 if (scannedId) mixPicker.closest('details').hidden = true;
@@ -108,7 +128,7 @@ function message(heading, description) {
 function finish(heading, description) {
   const previous = round;
   round = null;
-  mixPicker.disabled = deckPicker.disabled = false;
+  chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = false;
   logEvent('Round ended');
   nextSong.disabled = songs.length < 2;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
@@ -332,7 +352,7 @@ async function start() {
   logEvent('Round requested');
   const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
   round = test;
-  mixPicker.disabled = deckPicker.disabled = true;
+  chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
   setAction('Cancel', 'close');
   try {
     if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
@@ -374,7 +394,7 @@ try {
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
-    mixPicker.disabled = deckPicker.disabled = true;
+    chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
     nextSong.disabled = true;
     round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
     setAction('End round', 'stop');
@@ -427,7 +447,7 @@ if (roomMode) {
   };
   action.disabled = true;
   nextSong.parentElement.hidden = true;
-  deckPicker.hidden = mixPicker.closest('details').hidden = true;
+  chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
   document.querySelector('.deck-caption').hidden = true;
   document.querySelector('main h1').textContent = 'Music phone';
   answer.hidden = answerButton.hidden = true;

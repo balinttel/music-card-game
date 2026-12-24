@@ -1,6 +1,7 @@
-import { cardPayload, shuffled } from './cards.mjs';
-import { playLink, songQR } from './music-link.mjs';
-import { loadBaseDecks, mixId, setupGameDeckPicker } from './deck-picker.mjs';
+import { cardPayload, getLibrary, shuffled } from './cards.mjs';
+import { songQR } from './music-link.mjs';
+import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
+import { setupDeckGrid } from './deck-grid.mjs';
 import { playableMix } from './deck-mix.mjs';
 
 const element = id => document.getElementById(id);
@@ -61,7 +62,6 @@ function render() {
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;
   element('reveal').textContent = round.revealed ? 'Show QR again' : 'Reveal';
-  element('direct-play').replaceChildren();
   element('qr').replaceChildren();
   for (const id of ['song', 'artist', 'year']) element(id).textContent = '';
   if (!card) return;
@@ -70,10 +70,6 @@ function render() {
     element('artist').textContent = card.artist;
     element('year').textContent = card.year;
     return;
-  }
-  if (mode.value === 'qrsong') {
-    const link = playLink(cardPayload(card, mode.value));
-    if (link) element('direct-play').append(link);
   }
   const description = mode.value === 'youtube' ? 'Scan this music card with Myster' : 'Scan this music card with QRSong';
   element('qr').append(songQR(cardPayload(card, mode.value), description, 'code-image'));
@@ -105,5 +101,10 @@ let catalog = [];
 try { catalog = await loadBaseDecks(); }
 catch { element('base-error').hidden = false; }
 controls.forEach(control => { control.disabled = false; });
-const readDecks = setupGameDeckPicker(element('active-deck'), element('mix-decks'), setupDeck, catalog);
+const deckSelect = element('active-deck');
+const mixChoices = element('mix-decks');
+const readDecks = setupGameDeckPicker(deckSelect, mixChoices, setupDeck, catalog);
+setupDeckGrid(element('choose-deck-grid'), deckSelect, mixChoices, () => ({
+  basic: catalog, personal: onlyPersonalDecks(getLibrary()),
+}));
 setupDeck();

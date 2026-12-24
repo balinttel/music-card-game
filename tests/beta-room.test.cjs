@@ -153,3 +153,27 @@ test('invitation image, side menu and simulated playback work on a separate musi
   await phone.getByRole('link', { name: 'Back to room' }).click();
   await phone.getByRole('heading', { name: 'Music phone' }).waitFor();
 });
+
+test('two phone QR cards route a decoded image to the armed face-down player', async t => {
+  const { chromium } = require('playwright');
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const viewport = { width: 393, height: 851 };
+  const display = await browser.newPage({ viewport });
+  const receiver = await browser.newPage({ viewport });
+  await receiver.addInitScript(() => { if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = async () => 'granted'; });
+  await receiver.route('https://www.youtube.com/**', route => route.fulfill({ body: '' }));
+  await display.goto(base + 'deck.html?mode=youtube');
+  await receiver.goto(base + 'scan-image.html');
+  await receiver.locator('#scan-file').setInputFiles({
+    name: 'music-qr.png', mimeType: 'image/png', buffer: await display.locator('#qr svg').screenshot(),
+  });
+  await receiver.waitForURL(/\/youtube\.html\?video=[\w-]{11}/);
+  await receiver.getByText('Waiting for the flip', { exact: true }).waitFor();
+  assert.equal(await receiver.locator('#screen iframe:not([src*="/embed/?"])').count(), 0);
+});

@@ -6,6 +6,14 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 [GitHub Pages](https://balinttel.github.io/music-card-game/) serves the scanner, YouTube player, QR cards and library. Party rooms and solo practice need the separate hosted service. Pages opens it automatically for those modes. Personal decks are saved separately on each site. Export a JSON backup to move decks. The [catalogue](DECK_CATALOG.md) lists all 20 standard decks and current YouTube coverage.
 
+## Beta 1.0 playtest
+
+- For two phones, open [QR cards to scan](https://myster-playtest.balynth.chatgpt.site/deck.html?mode=youtube) on one and [Scan to play](https://myster-playtest.balynth.chatgpt.site/scan.html) on the other.
+- For TV mode, use [Host on TV](https://myster-playtest.balynth.chatgpt.site/room.html). On a spare phone, open [Join as the music phone](https://myster-playtest.balynth.chatgpt.site/join.html?music=1), scan the TV invitation and wait for approval. Players join separately. YouTube starts the grace period when the embedded player reports playback. With QRSong, scan in the official app and have the host start the clock when the music plays.
+- For one phone, open [Live deck](https://myster-playtest.balynth.chatgpt.site/youtube.html).
+
+The playtest requires no login. Computer players and difficulty appear under **Playtest settings**. For a local playtest, start the room service with `MYSTER_PLAYTEST=1 npm start`. Release room creation rejects those options.
+
 ## Play the public beta
 
 [Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join from a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)

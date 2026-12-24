@@ -23,7 +23,10 @@ export function setupGameDeckPicker(select, box, onChange = () => location.reloa
   } catch {}
   const savedIds = new Set(getLibrary().decks.map(d => d.id));
   const base = catalog.filter(d => !savedIds.has(d.id));
-  const allDecks = () => [...getLibrary().decks, ...base];
+  const allDecks = () => {
+    const saved = getLibrary();
+    return [...saved.decks.filter(deck => !saved.hiddenBasics?.includes(deck.id)), ...base];
+  };
   const read = () => {
     const active = select.value;
     const decks = allDecks();
@@ -56,6 +59,8 @@ export function setupGameDeckPicker(select, box, onChange = () => location.reloa
       onChange();
     });
   }
+  const requested = new URLSearchParams(location.search).get('deck');
+  if (requested && allDecks().some(deck => deck.id === requested)) select.value = requested;
   refresh();
   return read;
 }
@@ -66,11 +71,28 @@ export function mixId(decks) {
   return decks.map(deck => deck.id).join('+');
 }
 
-export async function loadBaseDecks() {
+export async function loadBaseDecks({ originals = false } = {}) {
   const response = await fetch(new URL('../decks/myster-base-decks.json', import.meta.url), {
     signal: globalThis.AbortSignal?.timeout?.(10000),
   });
   if (!response.ok) throw new Error('The base decks could not be loaded. Try again.');
   const { normalizeLibrary } = await import('./cards.mjs');
-  return normalizeLibrary(await response.json()).decks;
+  const decks = normalizeLibrary(await response.json()).decks;
+  if (originals) return decks;
+  return orderBasicDecks(decks, getLibrary());
+}
+
+
+export function orderBasicDecks(originals, library) {
+  const preferred = library.basicOrder ?? [];
+  const ids = [...new Set([...preferred, ...originals.map(deck => deck.id)])];
+  const byId = new Map(originals.map(deck => [deck.id, deck]));
+  const customized = new Map(library.decks.map(deck => [deck.id, deck]));
+  return ids.filter(id => byId.has(id) && !library.hiddenBasics?.includes(id))
+    .map(id => customized.get(id) ?? byId.get(id));
+}
+
+export function onlyPersonalDecks(library) {
+  return [...library.decks.filter(deck => !deck.id.startsWith('base-') && deck.id !== 'default'),
+    ...library.decks.filter(deck => deck.id === 'default')];
 }

@@ -33,7 +33,7 @@ export function connectRoomPlayback(videoId, stop) {
       });
       const state = await response.json();
       if (closed) return false;
-      if (state.error || !state.dedicatedMusic || state.round !== context.round ||
+      if (state.error || !state.dedicatedMusic || state.round !== context.round || state.scanCode !== context.scanCode ||
           !['cue', 'lead-in', 'turn', 'steal'].includes(state.phase)) {
         close();
         stop();

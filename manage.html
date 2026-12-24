@@ -17,11 +17,21 @@
     <div class="page-line library-top">
       <h1>Deck library</h1>
       <div class="actions">
+        <button id="library-view" type="button" aria-pressed="false">List</button>
+        <button id="pin-button" data-icon="lock"><span>Set edit PIN</span></button>
         <button id="library-add-button" data-icon="plus" aria-haspopup="dialog">Add deck</button>
         <button id="library-settings-button" data-icon="more" aria-label="Library settings" aria-haspopup="dialog"></button>
       </div>
     </div>
-    <div class="deck-head">
+    <p id="library-status" role="status"></p>
+    <section id="library-overview" aria-label="Deck overview">
+      <label class="search" data-icon="search"><input id="library-search" type="search" placeholder="Find decks" aria-label="Find decks"></label>
+      <div id="library-decks"></div>
+      <div id="restore-basic-decks"></div>
+    </section>
+    <section id="deck-detail" hidden>
+      <button id="back-to-library" type="button">All decks</button>
+      <div class="deck-head">
       <div class="cover-art" aria-hidden="true"><img id="library-cover" hidden alt="" width="144" height="144"><span class="disc"></span><i></i></div>
       <div class="deck-info">
         <div class="deck-select">
@@ -54,10 +64,10 @@
         <option value="">Deck order</option><option value="title">Title</option><option value="artist">Artist</option><option value="year">Year</option>
       </select>
     </div>
-    <p id="library-status" role="status"></p>
     <div class="track-grid column-head" aria-hidden="true"><span>#</span><span>Song</span><span>Year</span><span>Playback</span><span></span></div>
     <div id="cards" aria-busy="true"></div>
     <p id="no-songs" hidden></p>
+    </section>
 
   </main>
   <dialog id="library-add" class="library-sheet" aria-labelledby="library-add-title">
@@ -71,7 +81,6 @@
   <dialog id="library-settings" class="library-sheet" aria-labelledby="library-settings-title">
     <div class="page-line"><h2 id="library-settings-title">Library settings</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
     <div class="library-menu">
-      <button id="pin-button" data-icon="lock"><span>Set edit PIN</span></button>
       <button id="backup" data-icon="library">Library backup</button>
     </div>
   </dialog>
@@ -109,6 +118,7 @@
       <button id="rename-deck">Rename</button><button id="duplicate-deck">Duplicate</button>
       <button id="export-csv">Export CSV</button><a class="button" href="print.html">Print cards</a>
       <button id="remove-pin" hidden>Remove edit PIN</button>
+      <button id="restore-deck" hidden>Restore original</button>
       <button id="delete-deck" class="danger">Delete deck</button>
     </div>
   </dialog>

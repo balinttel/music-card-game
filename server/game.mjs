@@ -371,7 +371,7 @@ export function view(game, key) {
     ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
     choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
     ...(game.provider === 'youtube'
-      ? { ...((host || dedicatedMusic) && phase === 'cue' ? { scanCode: game.scanCode } : {}),
+      ? { ...((host && phase === 'cue' || dedicatedMusic && phase !== 'lobby') ? { scanCode: game.scanCode } : {}),
           ...(dedicatedMusic && game.scanAccepted && ['cue', 'lead-in', 'turn'].includes(phase) ? { payload: song.payload } : {}) }
       : (host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
     ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),

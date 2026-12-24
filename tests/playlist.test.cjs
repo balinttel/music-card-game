@@ -92,6 +92,8 @@ test('imports all 150 Exportify records and skips repeats when appending', async
   await page.locator('#csv-file').setInputFiles(file);
   await page.locator('#import-csv').click();
   await page.reload();
+  const active = await page.evaluate(() => JSON.parse(localStorage.getItem('myster.deck.library')).active);
+  await page.goto(base + 'manage.html?deck=' + active);
   assert.equal(await page.locator('.song-row').count(), 150);
   assert.match(await page.locator('.song-row').last().textContent(), /Song, 149Björk1997/);
   await page.locator('#library-add-button').click();
@@ -221,6 +223,7 @@ test('Wikidata matching requires an explicit lookup and save, preserves existing
     ];
     return route.fulfill({ json: { results: { bindings } } });
   });
+  if (await page.locator('#deck-detail').isHidden()) await page.locator('#library-decks .deck-tile').filter({ has: page.getByText('My deck', { exact: true }) }).click();
   await page.locator('#pair').click();
   assert.equal(requests.length, 0);
   await page.locator('#lookup').click();
@@ -249,9 +252,8 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
     const file = new URL(route.request().url()).pathname;
     return route.fulfill({ path: path.join(__dirname, '..', file), ...(file.endsWith('.mjs') ? {contentType:'text/javascript'} : {}) });
   });
-  await second.goto(base + 'manage.html');
+  await second.goto(base + 'manage.html?deck=default');
   await second.locator('#new-card').click();
-  await page.locator('#library-settings-button').click();
   await page.locator('#pin-button').click();
   const pin = '504196';
   await page.locator('#pin').fill(pin);
@@ -261,7 +263,7 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   await second.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   assert.equal(await second.locator('#editor').isVisible(), false);
   assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes(pin));
-  await page.reload();
+  await page.goto(base + 'manage.html?deck=default');
   assert.ok(await page.locator('#new-card').isDisabled());
   await page.locator('#active-deck').selectOption('default');
   await page.locator('#deck-tools').click();
@@ -286,7 +288,6 @@ test('PIN protects edits across tabs, reloads and QR editor entry while play and
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#new-card').isEnabled());
   assert.ok(await second.locator('#new-card').isDisabled());
-  await page.locator('#library-settings-button').click();
   await page.locator('#pin-button').click();
   await page.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   assert.ok(await page.locator('#new-card').isDisabled());
@@ -305,6 +306,7 @@ test('partial matches can be saved when the next lookup is rate limited', async 
     const bindings = [{ track: { value: '0'.repeat(22) }, video: { value: 'djV11Xbc914' } }];
     return route.fulfill({ json: { results: { bindings } } });
   });
+  if (await page.locator('#deck-detail').isHidden()) await page.locator('#library-decks .deck-tile').filter({ has: page.getByText('My deck', { exact: true }) }).click();
   await page.locator('#pair').click();
   await page.locator('#lookup').click();
   await page.getByText(/Wikidata is busy/).waitFor();
@@ -320,7 +322,6 @@ test('idle edits lock again and removal requires the PIN', async t => {
   await page.evaluate(async () => (await import('/assets/library-lock.mjs')).setPin('612345'));
   await page.reload();
   const unlock = async () => {
-    await page.locator('#library-settings-button').click();
     await page.locator('#pin-button').click();
     await page.locator('#pin').fill('612345');
     await page.locator('#pin-submit').click();
@@ -330,6 +331,7 @@ test('idle edits lock again and removal requires the PIN', async t => {
   await page.clock.fastForward(301000);
   await page.locator('#pin-button').getByText('Unlock edits', { exact: true }).waitFor({ state: 'attached' });
   await unlock();
+  await page.locator('#library-decks .deck-tile').filter({ has: page.getByText('My deck', { exact: true }) }).click();
   await page.locator('#deck-tools').click();
   await page.locator('#remove-pin').click();
   await page.locator('#pin').fill('111111');

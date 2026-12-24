@@ -30,7 +30,8 @@ export function rooms(clock = Date.now, { testing = false } = {}) {
       purge(now);
       check(games.size < 64, 'Too many rooms. Close unused rooms first.');
       const lobby = createLobby(input.privacy);
-      check(testing || (!input.computers && !input.practice), 'Computer players are available in the playtest.');
+      check(testing || (!input.computers && !input.practice && (input.difficulty === undefined || input.difficulty === 'medium')),
+        'Computer players and difficulty settings are available in the playtest.');
       const game = createGame(input);
       let id;
       do { id = newCode(); } while (games.has(id));
