@@ -81,7 +81,11 @@
         <button type="button" id="steal-summary" class="rule-options" aria-haspopup="dialog"><span data-icon="settings" aria-hidden="true"></span><span id="steal-summary-text">Steal settings</span><span data-icon="down" aria-hidden="true"></span></button>
         <dialog id="steal-options" class="room-sheet" aria-labelledby="steal-options-title">
         <div class="sheet-header"><h2 id="steal-options-title">Steal settings</h2><button id="close-steal-options" type="button" aria-label="Done">×</button></div>
-        <fieldset><legend>Steal with</legend>
+        <label>Steal rule<select id="steal-rule">
+          <option value="standard">Artist and title, or exact year</option>
+          <option value="custom">Custom required fields</option>
+        </select></label>
+        <fieldset id="custom-steal-fields" hidden><legend>Steal with</legend>
           <div class="checks steal-grid">
             <label><input type="checkbox" name="field" value="title" checked>Title</label>
             <label><input type="checkbox" name="field" value="artist" checked>Artist</label>
@@ -99,6 +103,7 @@
           </select></label>
           <p class="small" id="spelling-help">Relaxed also allows one typo from 5 characters. Accents and punctuation are ignored. Years always need an exact match.</p>
           <label>Win the current card on a steal<select id="card-rule">
+            <option value="winner">Winning steal takes the card</option>
             <option value="miss-year">Missed placement + exact year</option>
             <option value="none">Never · earn a steal only</option>
             <option value="miss">Any missed placement</option>
@@ -113,7 +118,7 @@
               <option value="either">Either</option><option value="both">Both</option>
             </select></label>
           </fieldset>
-        <p class="small" id="rules">Fastest complete answer wins. If nobody gets all the fields, the first partial match wins.</p>
+        <p class="small" id="rules">Everyone starts with three steals. The first correct answer wins when the host or music phone ends the steal window.</p>
         </dialog>
         <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
         </section>

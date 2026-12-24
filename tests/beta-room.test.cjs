@@ -42,7 +42,8 @@ test('only the music phone can start, pause, resume and advance the current YouT
   let music = join('Radio', true);
   assert.equal(music.dedicatedMusic, true);
   assert.equal(music.players.length, 2);
-  assert.equal(music.lobby, undefined);
+  assert.equal(music.controller, true);
+  assert.ok(music.lobby);
   host = send(host, 'start');
   music = { ...send(music, 'state'), key: music.key };
   const player = { ...send(guest, 'state'), key: guest.key };
@@ -97,7 +98,7 @@ test('the TV player loads each song directly after admission and keeps the playb
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })).json();
   const host = await api({ action: 'create', provider: 'youtube', cards: starterSongs.slice(0, 5),
-    required: ['title'], target: 5, seconds: 30, scanDelay: 3, computers: 1 });
+    target: 5, seconds: 30, scanDelay: 3, computers: 1 });
   assert.ok(host.key, host.error);
   const input = { code: host.code, key: host.key, round: 0, phase: 'lobby' };
   const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
@@ -152,8 +153,10 @@ test('the TV player loads each song directly after admission and keeps the playb
   assert.ok(guest.key && !guest.waiting);
   await phone.getByRole('link', { name: 'Open music player' }).click();
   await phone.getByText('Waiting for the game', { exact: true }).waitFor();
-  await tv.getByRole('button', { name: 'Start game' }).click();
+  await phone.getByText('Room controls', { exact: true }).click();
+  await phone.getByRole('button', { name: 'Start game' }).click();
   await tv.getByText(/turn the music phone face down/).waitFor();
+  await phone.getByText('Room controls', { exact: true }).click();
   assert.equal(await tv.locator('.tile svg').count(), 0);
   const waiting = phone.getByText('Waiting for the flip', { exact: true });
   const enableMotion = phone.getByRole('button', { name: 'Enable motion', exact: true });
@@ -182,17 +185,16 @@ test('the TV player loads each song directly after admission and keeps the playb
   await phone.evaluate(() => window.simulatedPlayer.events.onStateChange({ data: 1 }));
   await tv.getByText('Clock paused', { exact: true }).waitFor({ state: 'hidden' });
   advanceTime += 34000;
-  const end = tv.getByRole('button', { name: 'End steals' });
-  const tvNext = tv.getByRole('button', { name: 'Next song' });
-  await end.or(tvNext).waitFor();
-  if (await end.isVisible()) await end.click();
+  await tv.getByRole('button', { name: 'Next player' }).waitFor();
+  await phone.getByRole('button', { name: 'Next player', exact: true }).click();
+  await tv.getByRole('button', { name: 'Next song' }).waitFor();
   const phoneNext = phone.getByRole('button', { name: 'Next song' });
   await phone.waitForFunction(() => !document.querySelector('#next-song').disabled);
   await phoneNext.click();
   await waiting.waitFor();
   assert.equal((await api({ ...input, action: 'state' })).round, 2);
   await phone.getByRole('link', { name: 'Back to room' }).click();
-  await phone.getByRole('heading', { name: 'Music phone' }).waitFor();
+  await phone.getByRole('link', { name: 'Open music player' }).waitFor();
 });
 
 test('two phone QR cards route a decoded image to the armed face-down player', async t => {

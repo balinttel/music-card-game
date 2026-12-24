@@ -44,6 +44,41 @@ function remember(value) {
   } catch { /* A blocked storage policy only disables reload recovery. */ }
 }
 
+const recentKey = 'myster.party.recent';
+let lastKeptSeat;
+function savedSeat(code) {
+  try {
+    const room = code || localStorage.getItem(recentKey);
+    const seat = JSON.parse(localStorage.getItem(recentKey + '.' + room));
+    if (seat?.code === room && seat.key && Date.now() < seat.saved + 4 * 60 * 60 * 1000 &&
+        (parameters.get('music') !== '1' || seat.music)) return seat;
+  } catch { /* The player can ask the host to recover their seat. */ }
+  return null;
+}
+
+function keepSeat(state) {
+  if (host || state.waiting || !session?.key || lastKeptSeat === session.key) return;
+  try {
+    const code = session.code;
+    const history = JSON.parse(localStorage.getItem(recentKey + '.rooms')) || [];
+    const recent = [code, ...history.filter(id => id !== code)];
+    for (const old of recent.splice(12)) localStorage.removeItem(recentKey + '.' + old);
+    localStorage.setItem(recentKey + '.rooms', JSON.stringify(recent));
+    localStorage.setItem(recentKey + '.' + code, JSON.stringify({
+      code, key: session.key, saved: Date.now(), music: state.dedicatedMusic,
+    }));
+    localStorage.setItem(recentKey, code);
+    lastKeptSeat = session.key;
+  } catch { /* Same-tab recovery is still available. */ }
+}
+
+function showRejoin() {
+  if (host) return;
+  const seat = savedSeat(el('code').value.trim().toUpperCase());
+  el('rejoin').hidden = !seat;
+  if (seat) el('rejoin').textContent = 'Rejoin room ' + seat.code;
+}
+
 function reset() {
   remember(null);
   clearTimeout(poll);
@@ -53,6 +88,7 @@ function reset() {
   el('game').replaceChildren();
   el('room-announcement').textContent = '';
   if (host) deckStep(false, false);
+  else showRejoin();
   if (invitation) {
     invitation = null;
     history.replaceState(null, '', location.pathname);
@@ -136,7 +172,7 @@ function setupRoomSettings() {
   };
   let deckInitialization;
   el('choose-decks').onclick = async () => {
-    if (!new FormData(setup).getAll('field').length) return showError('Choose at least one field for steals.');
+    if (el('steal-rule').value === 'custom' && !new FormData(setup).getAll('field').length) return showError('Choose at least one field for steals.');
     notice.textContent = '';
     deckStep(true);
     try {
@@ -168,7 +204,10 @@ function setupRoomSettings() {
     const fields = new FormData(setup).getAll('field')
       .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
-    el('steal-summary-text').textContent = 'Steal: ' + [...(fields.length ? fields : ['Choose fields']), spending[el('spending').value]].join(' • ');
+    const standard = el('steal-rule').value === 'standard';
+    el('custom-steal-fields').hidden = standard;
+    const rule = standard ? 'Artist and title or exact year' : fields.join(' + ') || 'Choose fields';
+    el('steal-summary-text').textContent = rule + ' · ' + spending[el('spending').value];
   }
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
@@ -238,11 +277,12 @@ function display(data) {
   if (next.waiting) next.phase = 'waiting';
   offset = now - Date.now();
   state = next;
+  keepSeat(next);
   const signature = JSON.stringify(next);
   if (signature !== current) {
     el('landing').hidden = el('switch').hidden = true;
     el('game').hidden = false;
-    el('leave').hidden = !host && !next.dedicatedMusic && !['waiting', 'lobby', 'finished'].includes(next.phase);
+    el('leave').hidden = false;
     if (host) el('leave').textContent = next.practice ? 'End practice' : 'Close room';
     const changed = current && JSON.parse(current).phase !== next.phase;
     const roundKey = next.code + ':' + next.round + ':' + next.turn;
@@ -329,14 +369,20 @@ async function send(action, details = {}) {
     if (task !== pending) return;
     if (data.error) {
       const waiting = state?.waiting;
-      if (session && passive && ['Room not found or expired.', 'This session has ended.'].includes(data.error)) reset();
+      if (session && passive && ['Room not found or expired.', 'This session has ended.'].includes(data.error)) {
+        if (!host) {
+          try { localStorage.removeItem(recentKey + '.' + session.code); } catch { /* Storage is optional. */ }
+          el('code').value = session.code;
+        }
+        reset();
+      }
       showError(waiting && passive && data.error === 'This session has ended.' ? 'Your join request has ended. Ask the host to try again.' : data.error);
     } else {
       if (!passive || notice.dataset.offline) notice.textContent = '';
       delete notice.dataset.offline;
       if (data.closed) {
         reset();
-        showError('The host closed this room.');
+        if (action !== 'leave') showError('The host closed this room.');
       }
       else {
         display(data);
@@ -363,9 +409,10 @@ async function send(action, details = {}) {
 }
 
 el('leave').onclick = () => {
-  if (!host && (state.dedicatedMusic || ['lobby', 'waiting'].includes(state.phase))) return send('leave');
-  if (!confirm(state.practice ? 'End practice?' : host ? 'Close this room for everyone?' : 'Exit this game?')) return;
+  if (!host && state.phase === 'waiting') return send('leave');
+  if (!confirm(state.practice ? 'End practice?' : host ? 'Close this room for everyone?' : 'Exit to the join screen? You can return to this seat.')) return;
   if (host) return send('close');
+  el('code').value = session.code;
   pending?.abort();
   pending = null;
   busy = false;
@@ -378,17 +425,23 @@ setup.onsubmit = async event => {
   event.preventDefault();
   if (!host) {
     const code = el('code').value.trim().toUpperCase();
+    const seat = savedSeat(code);
+    if (seat && Boolean(seat.music) === el('join-music').checked) {
+      remember(seat);
+      return send('state');
+    }
     return send('join', { code, name: el('name').value.trim(), invite: invitation?.code === code ? invitation.token : null, music: el('join-music').checked });
   }
   if (el('decks-step').hidden) return el('choose-decks').click();
   const required = new FormData(setup).getAll('field');
-  if (!required.length) return showError('Choose at least one field for steals.');
+  const stealRule = el('steal-rule').value;
+  if (stealRule === 'custom' && !required.length) return showError('Choose at least one field for steals.');
   const { shuffled } = await import('./cards.mjs');
   const deck = selectedTracks();
   if (deck.length < 2) return showError('Choose at least two different songs linked for the selected provider.');
   return send('create', {
     provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
-    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: !el('earn-title').checked ? 'artist' : !el('earn-artist').checked ? 'title' : el('tip-rule').value,
+    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: !el('earn-title').checked ? 'artist' : !el('earn-artist').checked ? 'title' : el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });
 };
@@ -396,6 +449,14 @@ if (host) setupRoomSettings();
 else {
   if (invitation) el('code').value = invitation.code;
   el('join-music').checked = parameters.get('music') === '1';
+  el('code').addEventListener('input', showRejoin);
+  el('rejoin').onclick = () => {
+    const seat = savedSeat(el('code').value.trim().toUpperCase());
+    if (!seat) return showRejoin();
+    remember(seat);
+    send('state');
+  };
+  showRejoin();
   el('scan-invitation').onclick = async () => {
     try {
       const { openRoomScanner } = await import('./room-scanner.mjs');
@@ -416,10 +477,15 @@ else {
         if (scanned.token) url.hash = 'invite=' + scanned.token;
         history.replaceState(null, '', url);
         el('code').value = scanned.code;
+        showRejoin();
       }, () => el('name').focus());
     } catch { showError('Cannot open the invitation scanner. Enter the room code instead.'); }
   };
 }
 try { session = JSON.parse(sessionStorage.getItem(storage)); } catch { /* Start fresh. */ }
-if (session && (!invitation || session.code === invitation.code)) send('state');
-else remember(null);
+if (session && (!invitation || session.code === invitation.code) &&
+    (host || parameters.get('music') !== '1' || savedSeat(session.code)?.music)) send('state');
+else if (!host && invitation && savedSeat(invitation.code)) {
+  remember(savedSeat(invitation.code));
+  send('state');
+} else remember(null);

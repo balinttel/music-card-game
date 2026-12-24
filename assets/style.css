@@ -530,3 +530,11 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .answer-copy .bingo-credit { font-size: 4.2cqi; color: #384e43 }
 .print-credits { margin: 1.3mm 0 0; font-size: .78em; font-weight: 650 }
 .deck-tile .christmas-cover { display: grid; place-items: center; color: #fff7e4; font-size: 2.25rem; background: linear-gradient(140deg, #527c63, #255c4a, #194331) }
+
+.music-room-controls { margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: .75rem }
+.music-room-controls summary { cursor: pointer; font-weight: 750 }
+.steal-mic { display: inline-flex; flex-direction: column; gap: .25rem; align-items: center; justify-content: center; min-width: 82px; min-height: 76px }
+.steal-mic svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.room-admission { margin-block: .75rem }
+.room-admission summary { cursor: pointer; font-weight: 700 }
+.room-admission .tile { max-width: 165px }

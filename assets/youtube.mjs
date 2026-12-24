@@ -476,11 +476,64 @@ if (roomMode) {
   back.href = 'join.html';
   back.textContent = 'Back to room';
   action.parentElement.append(back);
-  const { connectRoomPlayback } = await import('./room-playback.mjs');
+  const [{ connectRoomPlayback }, { render }] = await Promise.all([
+    import('./room-playback.mjs'), import('./room-view.mjs'),
+  ]);
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = 'assets/room.css';
+  document.head.append(style);
+  const controls = document.createElement('details');
+  controls.className = 'music-room-controls';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Room controls';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const hostView = document.createElement('section');
+  controls.append(summary, status, hostView);
+  document.querySelector('main').append(controls);
+  const interaction = { onMusicPlayer: true };
+  let currentRoom;
+  let signature;
+  let roomOffset = 0;
+  const control = (name, details) => {
+    status.textContent = '';
+    if (name === 'close' && !confirm('Close this room for everyone?')) return;
+    roomPlayback.send(name, details);
+  };
+  function showControls(state) {
+    currentRoom = state;
+    if (!state) {
+      controls.hidden = true;
+      return;
+    }
+    controls.hidden = false;
+    roomOffset = state.now - Date.now();
+    const { now, ...room } = state;
+    const snapshot = JSON.stringify(room);
+    if (signature === snapshot) return;
+    signature = snapshot;
+    render(hostView, room, control, interaction);
+    const closeRoom = document.createElement('button');
+    closeRoom.type = 'button';
+    closeRoom.textContent = 'Close room';
+    closeRoom.onclick = () => control('close');
+    hostView.append(closeRoom);
+  }
+  setInterval(() => {
+    const clock = hostView.querySelector('#left');
+    if (clock && currentRoom) {
+      clock.textContent = Math.max(0, Math.ceil((currentRoom.pausedMs ??
+        currentRoom.until - roomOffset - Date.now()) / 1000));
+    }
+  }, 150);
 
   function updateRoom(state) {
+    showControls(state);
     const id = state?.payload && youtubeVideoId(state.payload);
-    nextSong.disabled = !state?.canMusicNext;
+    const endSteals = state?.phase === 'steal' && state.manualSteals;
+    nextSong.textContent = endSteals ? 'Next player' : 'Next song';
+    nextSong.disabled = !endSteals && !state?.canMusicNext;
     if (!id) {
       if (round) finish('Playback ended', '');
       roomCue = roomSong = null;
@@ -511,10 +564,11 @@ if (roomMode) {
       message('Enable motion to play', 'Tap Enable motion, then turn the phone face down.');
     }
   }
-  roomPlayback = connectRoomPlayback(updateRoom);
+  roomPlayback = connectRoomPlayback(updateRoom, message => { status.textContent = message || 'This control is unavailable.'; });
   nextSong.addEventListener('click', () => {
     if (nextSong.disabled) return;
-    roomPlayback?.next();
+    if (currentRoom?.phase === 'steal') control('next-player');
+    else control('music-next', { reviewId: currentRoom?.reviewId });
     nextSong.disabled = true;
   });
   if (roomPlayback) void roomPlayback.connect();

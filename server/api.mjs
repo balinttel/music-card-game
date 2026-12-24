@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { act, advance, check, createGame, view } from './game.mjs';
+import { act, advance, canControlRoom, check, createGame, view } from './game.mjs';
 
 import { createLobby, lobbyAction, lobbyView, requestSeat } from './admission.mjs';
 
@@ -19,7 +19,7 @@ export function rooms(clock = Date.now, { testing = false } = {}) {
   const timer = setInterval(() => purge(clock()), 60000).unref();
   function snapshot(room, code, key, now) {
     const state = view(room.game, key);
-    return { now, code, ...state, ...(key === room.game.host && state.phase === 'lobby' ? { lobby: lobbyView(room) } : {}) };
+    return { now, code, ...state, ...(canControlRoom(room.game, key) ? { lobby: lobbyView(room) } : {}) };
   }
 
   function request(input) {
@@ -44,6 +44,7 @@ export function rooms(clock = Date.now, { testing = false } = {}) {
     check(room && room.expires > now, 'Room not found or expired.');
     const { game, lobby } = room;
     for (const [key, request] of lobby.waiting) if (request.expires <= now) lobby.waiting.delete(key);
+    advance(game, now);
     if (action === 'join') {
       const result = requestSeat(room, input, now);
       if (result.waiting) return { now, code, ...result };
@@ -66,13 +67,11 @@ export function rooms(clock = Date.now, { testing = false } = {}) {
       return { closed: true };
     }
     if (action === 'close') {
-      check(game.host === input.key, 'Only the host can close a room.');
+      check(canControlRoom(game, input.key), 'Only the host or music phone can close a room.');
       games.delete(code);
       return { closed: true };
     }
-    advance(game, now);
     const key = act(game, input, now);
-    if (action === 'start') lobby.waiting.clear();
     return snapshot(room, code, key, now);
   }
   return { request, stop: () => { clearInterval(timer); games.clear(); } };
