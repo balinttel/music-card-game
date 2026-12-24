@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Beta 1.0 implementation handoff
+
+Read the [beta 1.0 handoff](BETA_1_0_HANDOFF.md) for the approved plan, current code and playtest baselines, catalogue input, and checkpoint acceptance criteria. The next conversation uses GPT Sol.
+
 ## Scan & play experiment
 
 The host can choose a music phone next to Start game or on the song screen before the timer starts, and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then shows Open QRSong. Tap it to hand off using the joined tab. If Android rejects the link, open QRSong directly and scan the TV QR. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
