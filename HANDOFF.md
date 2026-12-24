@@ -2,7 +2,7 @@
 
 ## Scan & play experiment
 
-The host can choose a music phone in the lobby and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then attempts the QRSong handoff. If Android Chrome blocks the automatic launch, tap Open QRSong. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
+The host can choose a music phone next to Start game or on the song screen before the timer starts, and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then attempts the QRSong handoff. If Android Chrome blocks the automatic launch, tap Open QRSong. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
 
 ## Editable placements and untimed steals
 

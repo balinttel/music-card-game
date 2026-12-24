@@ -205,7 +205,7 @@ test('home, QR and playback cards stay square on small and wide screens', async 
       if (name === 'index') {
         assert.equal(await cards.count(), 3);
         for (const [href, action] of [
-          ['scan.html', 'Scan a card'],
+          ['scan.html', 'Scan for YouTube'],
           ['youtube.html', 'YouTube deck'],
           ['deck.html', 'Show QR cards'],
         ]) {

@@ -3,7 +3,7 @@
 ## Scan & play
 
 - Room tests cover designated-phone authorization, rejection of a wrong or repeated QR, a three-second grace period that runs on the server, and a host-only timer restart.
-- Chromium tests exercise camera decoding and stopping the simulated camera after a match. The real QRSong handoff and Spotify playback on Xiaomi remain unverified.
+- Chromium tests exercise late music phone assignment, camera decoding and stopping the simulated camera after a match. The real QRSong handoff and Spotify playback on Xiaomi remain unverified.
 
 ## Round timing changes
 

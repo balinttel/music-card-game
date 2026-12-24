@@ -261,9 +261,9 @@ export function act(game, input, now) {
   } else {
     const controlsMusic = game.musicKey && input.key === game.musicKey;
     check(host || (controlsMusic && ['play', 'scan-play'].includes(action)), 'Only the host can do this.');
-    if (action === 'music' && game.phase === 'lobby') {
+    if (action === 'music' && ['lobby', 'cue'].includes(game.phase) && !game.practice) {
       const player = game.players[input.index];
-      check(Number.isInteger(input.index) && player && player.name === name, 'Choose a seated player.');
+      check(Number.isInteger(input.index) && player && !player.computer && player.name === name, 'Choose a seated player.');
       game.musicKey = game.musicKey === player.key ? null : player.key;
     } else if (action === 'start' && game.phase === 'lobby') {
       start(game);
@@ -330,8 +330,8 @@ export function view(game, key) {
     practice: game.practice, computers: game.computers, music: game.players.findIndex(p => p.key === game.musicKey),
     phase, round, turn, until: ['lead-in', 'turn'].includes(phase) ? until : 0, seconds, scanDelay: game.scanDelay ?? 3, target, winner, me, required: game.required, total: game.songs.length,
     spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
-    players: game.players.map(({ name, timeline, credits }, i) => ({
-      name, timeline, credits: phase === 'steal' && i !== me ? game.balances[i] : credits,
+    players: game.players.map(({ name, timeline, credits, computer }, i) => ({
+      name, timeline, computer, credits: phase === 'steal' && i !== me ? game.balances[i] : credits,
     })),
     ...(phase === 'finished' ? { dots: game.players.map(p => p.dots) } : {}),
     submitted: me === turn ? !!game.tipped : phase === 'turn' ? !!game.quiet?.[me] : Object.hasOwn(game.guesses, me),

@@ -472,6 +472,21 @@ export function render(root, s, send, interaction = {}) {
   grid.append(area);
   root.dataset.phase = s.phase;
   root.dataset.practice = String(Boolean(s.practice));
+  function musicPicker() {
+    const label = node('label', 'Music phone for Scan & play', 'music-picker');
+    const picker = node('select');
+    picker.dataset.roomFocus = 'music-phone';
+    picker.append(new Option('Choose a joined phone', '', false, s.music < 0));
+    s.players.forEach(({ name, computer }, index) => {
+      if (!computer) picker.append(new Option(name, index, false, index === s.music));
+    });
+    picker.onchange = () => {
+      const index = picker.value === '' ? s.music : Number(picker.value);
+      send('music', { index, name: s.players[index].name });
+    };
+    label.append(picker);
+    return label;
+  }
   if (s.phase === 'lobby') {
     if (host) {
       const origin = s.joinOrigin || location.origin;
@@ -488,6 +503,8 @@ export function render(root, s, send, interaction = {}) {
           friends: 'Anyone with this room code can join while the lobby is open.',
         }[privacy]);
       } else note('Lobby locked. Only seated players can return.');
+      if (s.players.length) actions.append(musicPicker());
+      else note('After your phone joins, select it under Music phone for Scan & play.');
       command('Start game', 'start').disabled = !s.players.length || s.players.length + (s.computers || 0) < 2;
 
       actions.append(button(locked ? 'Unlock lobby' : 'Lock lobby', () => send('lock', { locked: !locked })));
@@ -507,26 +524,15 @@ export function render(root, s, send, interaction = {}) {
     } else {
       area.append(node('div', 'Room ' + s.code, 'kicker'));
       heading('You’re in, ' + me.name);
-      note('Wait for the host to start. Keep this tab open.');
+      note(s.me === s.music
+        ? 'You’re the music phone. Scan & play appears here when the host starts the game.'
+        : 'Wait here for the host. To scan the songs, ask the host to select your name as the music phone.');
     }
     area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · Untimed steals', 'small'));
     area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + awards[s.cardRule], 'small'));
     area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
     const seats = s.players.length + (s.computers || 0);
     area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
-    if (!host && s.me === s.music) note('Use Scan & play to start each song and timer.');
-    if (host && s.players.length) {
-      const label = node('label', 'Music phone ');
-      const picker = node('select');
-      picker.append(new Option('Host starts the timer', '', false, s.music < 0));
-      s.players.forEach(({ name }, index) => picker.append(new Option(name, index, false, index === s.music)));
-      picker.onchange = () => {
-        const index = picker.value === '' ? s.music : Number(picker.value);
-        send('music', { index, name: s.players[index].name });
-      };
-      label.append(picker);
-      area.append(label);
-    }
     area.append(scoreboard(s, send));
   } else {
     area.append(node('div', (me ? me.name + ' · ' + count(me.credits) + ' left  /  ' : '') + 'Song ' + s.round + ' of ' + s.total, 'kicker'));
@@ -541,21 +547,24 @@ export function render(root, s, send, interaction = {}) {
     if (s.phase === 'cue') {
       heading(mine ? 'You’re up' : active.name + '’s turn');
       if (host || s.me === s.music) {
-        const link = playLink(s.payload);
-        if (link) actions.append(link);
         if (host) {
+          if (!s.practice) actions.append(musicPicker());
           note(s.practice ? 'Start without music to practise, or scan with QRSong.'
-            : s.music >= 0 ? 'The music phone scans this code in Myster.' : 'Scan in QRSong and start the timer when you hear music.');
+            : s.music >= 0 ? s.players[s.music].name + ' can tap Scan & play on their joined phone.'
+              : 'Choose a music phone below to scan automatically, or start the timer manually.');
           grid.append(qr(s.payload, 'Scan this song in QRSong with Spotify selected'));
         } else {
           note('Scan the TV to play the song and start the timer.');
           command('Scan & play', 'scan');
         }
+        const link = playLink(s.payload);
+        if (link) actions.append(link);
         const start = command('Start timer', 'play', host);
         start.title = 'Start when you hear music';
         if (host && s.round < s.total) command('Skip song', 'skip', false);
       } else {
-        note(mine ? 'Listen for the music. Place the song when the timer starts.' : 'Waiting for the music to start.');
+        note(s.music < 0 ? 'To use Scan & play on this phone, ask the host to select your name.'
+          : 'Waiting for ' + s.players[s.music].name + ' to scan the song.');
       }
     } else if (s.phase === 'lead-in') {
       heading('Starting music');

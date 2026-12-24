@@ -194,8 +194,8 @@ test('the room camera ignores a different QR and arms the timer on the current c
   const session = { code: created.code, key: created.key };
   const hostLobby = { ...session, phase: 'lobby', round: 0 };
   const guest = await request('join', { code: session.code, name: 'Eli' });
-  await request('music', { ...hostLobby, name: 'Eli', index: 0 });
   const cue = await request('start', hostLobby);
+  assert.equal(cue.music, -1);
 
   const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
   t.after(() => browser.close());
@@ -223,6 +223,9 @@ test('the room camera ignores a different QR and arms the timer on the current c
     };
   }, { code: guest.code, key: guest.key });
   await page.goto(origin + '/join.html');
+  await page.getByText('To use Scan & play on this phone', { exact: false }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Scan & play' }).count(), 0);
+  await request('music', { ...session, phase: 'cue', round: cue.round, name: 'Eli', index: 0 });
   await page.getByRole('button', { name: 'Scan & play' }).click();
   await page.getByText('That QR is for a different song.', { exact: false }).waitFor();
   assert.equal((await request('state', session)).phase, 'cue');

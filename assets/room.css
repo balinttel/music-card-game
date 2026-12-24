@@ -351,3 +351,7 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
   background: #20342d;
 }
 .room-scanner .button { margin-inline-end: 8px; }
+
+#game .music-picker { min-width: min(100%, 15rem); margin: 0; }
+#game .music-picker select { margin-top: 4px; }
+#game > .actions:has(.music-picker) { align-items: end; }

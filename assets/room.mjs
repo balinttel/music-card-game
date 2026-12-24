@@ -206,6 +206,7 @@ function setupRoomSettings() {
     el('setup-title').textContent = practice ? 'Solo practice' : 'Play together';
     el('party-help').hidden = el('music-help').hidden = practice;
     el('practice-help').hidden = !practice;
+    el('scan-delay').closest('label').hidden = practice;
     el('privacy').closest('label').hidden = el('privacy-help').hidden = practice;
     computers.options[0].disabled = practice;
     computers.value = practice ? '2' : '0';
