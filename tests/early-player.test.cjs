@@ -14,7 +14,7 @@ function fakeAPI() {
         this.url = frame.src;
         players.push(this);
         this.ready = () => events.onReady({ target: this });
-        if (!window.delay || new URL(this.url).pathname !== '/embed/') setTimeout(this.ready, 150);
+        if (!window.deferReady && (!window.delay || new URL(this.url).pathname !== '/embed/')) setTimeout(this.ready, 150);
       }
       getCurrentTime() { return 18.6; }
       loadVideoById(id, position) {
@@ -135,9 +135,11 @@ test('early player prepares without selecting a video, then prepares a fresh pla
   assert.equal(await frame.count(), 0);
   assert.equal((await calls()).length, 3);
 
+  await page.evaluate(() => { window.deferReady = true; });
   await action.click();
   await tilt(179);
   assert.equal((await calls()).length, 3);
+  await page.evaluate(() => players.at(-1).ready());
   await page.waitForFunction(() => requests.length === 4);
   await page.evaluate(() => players.at(-2).ready());
   assert.equal((await calls()).length, 4);

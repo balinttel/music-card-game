@@ -78,13 +78,21 @@ function placeMenu() {
   else header.after(rail);
 }
 placeMenu();
-mobile.addEventListener('change', placeMenu);
-header.querySelector('button').onclick = () => drawer.showModal();
+mobile.addEventListener('change', () => {
+  placeMenu();
+  if (!roomNav && !mobile.matches) renderDeckLinks();
+});
+header.querySelector('button').onclick = () => {
+  drawer.showModal();
+  renderDeckLinks();
+};
 rail.querySelector('button').onclick = () => drawer.close();
 drawer.onclick = event => { if (event.target === drawer) drawer.close(); };
 for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
 
-export function renderDeckLinks(library = getLibrary()) {
+export function renderDeckLinks(library) {
+  if ((roomNav || mobile.matches) && !drawer.open) return;
+  library ??= getLibrary();
   rail.querySelector('#deck-links').replaceChildren(...library.decks.map((deck, i) => {
     const link = document.createElement('a');
     link.href = 'manage.html?deck=' + encodeURIComponent(deck.id);

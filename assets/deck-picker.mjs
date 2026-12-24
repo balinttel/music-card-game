@@ -77,7 +77,19 @@ export async function loadBaseDecks({ originals = false } = {}) {
   });
   if (!response.ok) throw new Error('The base decks could not be loaded. Try again.');
   const { normalizeLibrary } = await import('./cards.mjs');
-  const decks = normalizeLibrary(await response.json()).decks;
+  const source = await response.json();
+  if (!Array.isArray(source?.decks) || !source.decks.length) throw new Error('The deck catalogue is invalid.');
+  const decks = [];
+  const seen = new Set();
+  for (const [index, raw] of source.decks.entries()) {
+    const [deck] = normalizeLibrary({ active: raw?.id, decks: [raw] }).decks;
+    if (seen.has(deck.id)) throw new Error('A basic deck ID is repeated.');
+    seen.add(deck.id);
+    decks.push(deck);
+    // Keep the catalogue responsive while checking every song on slower phones.
+    if (index % 4 === 3 && globalThis.scheduler?.yield) await scheduler.yield();
+  }
+  if (!seen.has(source.active)) throw new Error('The default basic deck is missing.');
   if (originals) return decks;
   return orderBasicDecks(decks, getLibrary());
 }

@@ -1,10 +1,8 @@
 // Derived from the working countdown-test.html prototype.
 import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
 import { getLibrary } from './cards.mjs';
-import { setupDeckGrid } from './deck-grid.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
-import { connectRoomPlayback } from './room-playback.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
@@ -17,14 +15,26 @@ const needsCatalogue = pageUrl.searchParams.get('deck')?.startsWith('base-') || 
 const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
 const gameDecks = setupGameDeckPicker(deckPicker, mixPicker, undefined, catalog)();
 const chooseDeckGrid = document.getElementById('choose-deck-grid');
-setupDeckGrid(chooseDeckGrid, deckPicker, mixPicker, async () => {
-  const basic = needsCatalogue ? catalog : await loadBaseDecks();
-  for (const deck of basic) {
-    if ([...deckPicker.options].some(option => option.value === deck.id)) continue;
-    deckPicker.add(new Option(deck.name, deck.id));
+chooseDeckGrid.onclick = async () => {
+  chooseDeckGrid.disabled = true;
+  try {
+    const { setupDeckGrid } = await import('./deck-grid.mjs');
+    setupDeckGrid(chooseDeckGrid, deckPicker, mixPicker, async () => {
+      const basic = needsCatalogue ? catalog : await loadBaseDecks();
+      for (const deck of basic) {
+        if ([...deckPicker.options].some(option => option.value === deck.id)) continue;
+        deckPicker.add(new Option(deck.name, deck.id));
+      }
+      return { basic, personal: onlyPersonalDecks(getLibrary()) };
+    });
+  } catch {
+    message('Deck chooser unavailable', 'Choose a saved deck from the list.');
+    chooseDeckGrid.disabled = false;
+    return;
   }
-  return { basic, personal: onlyPersonalDecks(getLibrary()) };
-});
+  chooseDeckGrid.disabled = Boolean(round);
+  if (!round) chooseDeckGrid.click();
+};
 deckPicker.addEventListener('change', () => {
   const url = new URL(location.href);
   if (deckPicker.value.startsWith('base-')) url.searchParams.set('deck', deckPicker.value);
@@ -454,6 +464,7 @@ if (roomMode) {
   // A motion event must not open the player while the room session is checked.
   const resume = round;
   round = null;
+  const { connectRoomPlayback } = await import('./room-playback.mjs');
   roomPlayback = connectRoomPlayback(scannedId, stop);
   if (!roomPlayback) stop();
   else roomPlayback.connect().then(valid => {

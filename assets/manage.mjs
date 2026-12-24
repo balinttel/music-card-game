@@ -59,7 +59,7 @@ function renderOverview() {
       row.append(open);
       const quick = node('div', 'deck-quickstart actions');
       for (const [mode, label, page] of [['youtube', 'Live deck', 'youtube.html'], ['qrsong', 'QR cards', 'deck.html?mode=qrsong']]) {
-        if (!deck.cards.some(card => cardPayload(card, mode))) continue;
+        if (!deck.cards.some(card => mode === 'youtube' ? card.youtubeId : card.spotifyUrl || cardPayload(card, 'qrsong'))) continue;
         const link = node('a', 'button', label);
         const destination = new URL(page, location.href);
         destination.searchParams.set('deck', deck.id);

@@ -14,7 +14,7 @@ export function deckTile(deck, { index = 0, control, label = 'button' } = {}) {
     cover.src = new URL('./covers/' + deck.id + '.webp', import.meta.url);
     cover.alt = '';
     cover.width = cover.height = 96;
-    cover.loading = 'lazy';
+    cover.loading = index < 2 ? 'eager' : 'lazy';
     cover.decoding = 'async';
     cover.onerror = () => art.replaceChildren(glyph);
     art.append(cover);
@@ -31,8 +31,8 @@ export function deckTile(deck, { index = 0, control, label = 'button' } = {}) {
   subtitle.textContent = description;
   const count = document.createElement('small');
   count.className = 'deck-count';
-  const youtube = deck.cards.filter(card => cardPayload(card, 'youtube')).length;
-  const qrsong = deck.cards.filter(card => cardPayload(card, 'qrsong')).length;
+  const youtube = deck.cards.filter(card => card.youtubeId).length;
+  const qrsong = deck.cards.filter(card => card.spotifyUrl || cardPayload(card, 'qrsong')).length;
   count.textContent = youtube + ' YouTube · ' + qrsong + ' QRSong';
   nameplate.append(title, subtitle, count);
   tile.append(art, nameplate);
