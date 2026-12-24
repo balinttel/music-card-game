@@ -135,7 +135,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
   await page.getByLabel('Playback mode').selectOption('qrsong');
   await page.getByText('Card 1 of 3').waitFor();
   await page.goto('https://myster.test/print.html');
-  await page.locator('.sheet svg').first().waitFor();
+  await page.locator('.sheet svg').nth(2).waitFor();
   assert.equal(await page.locator('.sheet svg').count(), 3);
   await page.goto('https://myster.test/manage.html');
   await row.getByRole('button', { name: /^Delete/ }).click();
