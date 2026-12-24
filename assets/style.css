@@ -307,7 +307,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 }
 @media (max-width: 680px) {
   .choose { max-width: 23rem; margin-inline: auto; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 18px }
-  .choose a:first-child { grid-column: 1 / -1 }
+  .choose a:last-child { grid-column: 1 / -1 }
   .choose a:not(:first-child) h2 { font-size: max(.875rem, 12cqi) }
   .choose a:not(:first-child) span { font-size: max(.75rem, 8.6cqi) }
   .play-deck { width: min(100% - 2rem,26rem); grid-template-columns: 1fr; gap: 1rem }
@@ -440,7 +440,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .home .choose { margin-top: 0; }
 .home .choose h2 { margin-bottom: 0; }
 @media (max-width: 620px) {
-  .home .choose .card:first-child { width: min(100%, 235px); justify-self: center; }
+  .home .choose .card:last-child { width: min(100%, 235px); justify-self: center; }
 }
 @media (max-width: 600px) {
   #editor { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; }
@@ -465,3 +465,5 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .deck-info #deck-tools { grid-area: 2 / 2; }
   .deck-info .actions .button { justify-content: center; }
 }
+
+.home .choose .card:nth-child(-n+2) { background: linear-gradient(150deg,#e3eed9,#d2e5db,#c3dbd6); border-color: #a9c4b5; box-shadow: 0 4px 0 #b7cfc8, 0 13px 25px #47334d14 }

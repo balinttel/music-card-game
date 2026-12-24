@@ -18,7 +18,7 @@
 </head>
 <body class="party room">
   <header class="party-bar">
-    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a>
+    <div class="party-nav" data-room-nav><a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a></div>
     <a id="switch" class="button" href="join.html">Join a room</a>
     <button id="leave" hidden>Close room</button>
   </header>
@@ -28,53 +28,54 @@
         <div class="sleeve" aria-hidden="true"><i class="vinyl"></i><i class="groove"></i><i class="sound"></i></div>
         <h1 id="setup-title">Play together</h1>
         <p id="party-help">Open this screen on your TV or laptop. Friends join on their phones.</p>
-        <p id="music-help">Choose a music phone in the lobby to use Scan &amp; play.</p>
-        <a href="soundcheck.html" class="button">Test QRSong</a>
+        <p id="music-help">Use a spare phone for music and join separately to play.</p>
       </div>
       <form id="setup" class="panel">
         <section id="rules-step" aria-labelledby="rules-heading">
         <h2 id="rules-heading" tabindex="-1">Game settings</h2>
-        <fieldset class="mode"><legend>How are you playing?</legend>
+        <fieldset class="mode" hidden><legend>How are you playing?</legend>
           <div class="checks">
             <label><input type="radio" name="mode" value="party" checked>Party</label>
             <label><input type="radio" name="mode" value="practice">Solo practice</label>
           </div>
         </fieldset>
         <p id="practice-help" hidden class="small">Play on this screen against computer players. To test Scan &amp; play on a second device, choose Party instead.</p>
+        <label>Music provider<select id="provider"><option value="youtube">YouTube</option><option value="qrsong">QRSong · Spotify</option></select></label>
         <div class="settings">
           <label>Turn length<select id="duration">
             <option value="30">30 seconds</option><option value="40">40 seconds</option><option value="50">50 seconds</option><option value="60">60 seconds</option><option value="75">75 seconds</option><option value="90">90 seconds</option>
           </select></label>
-          <label>First to<select id="goal">
-            <option value="3">3 cards</option><option value="5">5 cards</option><option value="7">7 cards</option><option value="10" selected>10 cards</option>
-          </select></label>
+          <div class="goal-controls">
+            <label for="goal">First to</label>
+            <div><button id="goal-down" type="button" aria-label="Decrease target">−</button><input id="goal" type="number" min="5" max="17" step="1" value="10" inputmode="numeric" required><button id="goal-up" type="button" aria-label="Increase target">+</button></div>
+          </div>
         </div>
-        <label>Scan delay
+        <label>Delay after playback
           <select id="scan-delay">
             <option value="0">No delay</option><option value="2">2 seconds</option>
             <option value="3" selected>3 seconds</option><option value="5">5 seconds</option>
             <option value="8">8 seconds</option><option value="10">10 seconds</option>
           </select>
         </label>
-        <div class="settings">
+        <details id="testing-settings" hidden><summary>Playtest settings</summary><div class="settings">
           <label>Computer players<select id="computers">
             <option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
           </select></label>
           <label>Difficulty<select id="difficulty" disabled>
             <option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option>
           </select></label>
-        </div>
+        </div></details>
         <label>Who can join<select id="privacy" aria-describedby="privacy-help">
           <option value="private" selected>Private · Invite QR or approval</option>
           <option value="strict">Strict · Approve every player</option>
           <option value="friends">Friends · Anyone with the room code</option>
         </select></label>
         <p class="small" id="privacy-help">Choose Strict if your invite might be shared outside the group.</p>
-        <button type="button" id="steal-summary" class="rule-options" aria-haspopup="dialog">Steal settings</button>
+        <button type="button" id="steal-summary" class="rule-options" aria-haspopup="dialog"><span data-icon="settings" aria-hidden="true"></span><span id="steal-summary-text">Steal settings</span><span data-icon="down" aria-hidden="true"></span></button>
         <dialog id="steal-options" class="room-sheet" aria-labelledby="steal-options-title">
         <div class="sheet-header"><h2 id="steal-options-title">Steal settings</h2><button id="close-steal-options" type="button" aria-label="Done">×</button></div>
         <fieldset><legend>Steal with</legend>
-          <div class="checks">
+          <div class="checks steal-grid">
             <label><input type="checkbox" name="field" value="title" checked>Title</label>
             <label><input type="checkbox" name="field" value="artist" checked>Artist</label>
             <label><input type="checkbox" name="field" value="year">Year</label>
@@ -96,11 +97,15 @@
             <option value="miss">Any missed placement</option>
             <option value="any-year">Any placement + exact year</option>
           </select></label>
-          <label>Earn a steal on your turn with<select id="tip-rule">
-            <option value="either">Title or artist</option>
-            <option value="title">Title</option><option value="artist">Artist</option>
-            <option value="both">Title and artist</option>
-          </select></label>
+          <fieldset class="turn-tip"><legend>On your turn</legend>
+            <div class="checks">
+              <label><input type="checkbox" id="earn-title" checked>Title</label>
+              <label><input type="checkbox" id="earn-artist" checked>Artist</label>
+            </div>
+            <label id="earn-combination">Earn a steal when you guess<select id="tip-rule">
+              <option value="either">Either</option><option value="both">Both</option>
+            </select></label>
+          </fieldset>
         <p class="small" id="rules">Fastest complete answer wins. If nobody gets all the fields, the first partial match wins.</p>
         </dialog>
         <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
@@ -126,6 +131,7 @@
     <p id="room-announcement" class="screen-reader-only" role="status"></p>
     <p id="notice" role="alert"></p>
   </main>
+  <script type="module" src="assets/navigation.mjs"></script>
   <script type="module" src="assets/room.mjs"></script>
 </body>
 </html>

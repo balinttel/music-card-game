@@ -1,6 +1,7 @@
 import { planOpponents } from './opponents.mjs';
 import { matches } from './matching.mjs';
 import { randomUUID } from 'node:crypto';
+import { recordingDuplicates } from '../assets/deck-mix.mjs';
 import { cardPayload, normalizeCard, shuffled } from '../assets/cards.mjs';
 
 export class GameError extends Error {}
@@ -12,7 +13,7 @@ const fields = ['title', 'artist', 'year'];
 
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
 export function createGame({ cards, seconds, target, required, spending = 'submit', cardRule = 'miss-year', tipRule = 'either', spelling = 'standard',
-  practice = false, computers = 0, difficulty = 'medium', scanDelay = 3 }) {
+  practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
   check(Number.isInteger(scanDelay) && scanDelay >= 0 && scanDelay <= 10, 'Choose a scan delay of 0 to 10 seconds.');
@@ -24,20 +25,22 @@ export function createGame({ cards, seconds, target, required, spending = 'submi
   check(['miss-year', 'none', 'any-year', 'miss'].includes(cardRule), 'Unknown card rule.');
   check(['either', 'title', 'artist', 'both'].includes(tipRule), 'Unknown tips rule.');
   check([30, 40, 50, 60, 75, 90].includes(seconds), 'Choose a turn length of 30, 40, 50, 60, 75 or 90 seconds.');
-  check(Number.isInteger(target) && target >= 2 && target <= 10, 'Choose a goal of 2 to 10 cards.');
+  check(provider === undefined || ['youtube', 'qrsong'].includes(provider), 'Choose YouTube or QRSong.');
+  check(Number.isInteger(target) && target >= 5 && target <= 17, 'Choose a goal of 5 to 17 cards.');
   check(Array.isArray(cards) && cards.length >= 2 && cards.length <= 300, 'Choose 2 to 300 playable songs.');
-  const tracks = new Map();
-  for (const item of cards) {
-    let card;
-    try { card = normalizeCard(item); } catch { throw new GameError('Check the song data in this deck.'); }
-    const payload = cardPayload(card, 'qrsong');
-    check(payload, 'Every song needs a Spotify track or QRSong card.');
-    tracks.set(payload, { ...answer(card), payload });
-  }
-  check(tracks.size >= 2, 'Choose at least two different tracks.');
-  const [seed, ...songs] = shuffled([...tracks.values()]);
+  const mode = provider ?? 'qrsong';
+  const tracks = cards.map(item => {
+    try { return normalizeCard(item); }
+    catch { throw new GameError('Check the song data in this deck.'); }
+  }).filter(card => cardPayload(card, mode));
+  const repeats = recordingDuplicates(tracks);
+  const playable = tracks.filter((_, index) => !repeats[index]);
+  check(playable.length >= 2, mode === 'youtube'
+    ? 'Choose at least two different songs with YouTube video IDs.'
+    : 'Choose at least two different Spotify or QRSong songs.');
+  const [seed, ...songs] = shuffled(playable.map(card => ({ ...answer(card), payload: cardPayload(card, mode) })));
   const game = {
-    practice, computers, difficulty, host: randomUUID(), seconds, scanDelay, target, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
   if (practice) {
@@ -70,6 +73,8 @@ function cue(game) {
   game.partial = null;
   game.cursor = null;
   game.scanRound = false;
+  game.scanCode = game.provider === 'youtube' ? 'myster-song:' + randomUUID() : null;
+  game.scanAccepted = false;
   game.tipped = false;
   game.quiet = {};
   game.missed = false;
@@ -174,9 +179,10 @@ export function advance(game, now) {
   }
 }
 
-export function validJoinName(game, name) {
+export function validJoinName(game, name, music = false) {
   check(game.phase === 'lobby', 'This game has already started.');
-  check(game.players.length < 10 - (game.computers ?? 0), 'This room is full.');
+  if (music) check(!game.musicPhone, 'A music phone already joined.');
+  else check(game.players.length < 10 - (game.computers ?? 0), 'This room is full.');
   check(typeof name === 'string' && name.length <= 18 && name.trim().length > 0 &&
     !/[\p{Cc}\p{Cf}]/u.test(name), 'Use a name with 1 to 18 characters.');
   const clean = name.trim();
@@ -199,9 +205,30 @@ export function act(game, input, now) {
     return seatPlayer(game, name);
   }
   const host = game.host === input.key;
+  const dedicatedMusic = Boolean(game.musicPhone && game.musicPhone.key === input.key);
   const me = host && game.practice ? 0 : game.players.findIndex(p => p.key === input.key);
-  check(host || me >= 0, 'This session has ended.');
+  check(host || dedicatedMusic || me >= 0, 'This session has ended.');
   if (action === 'state') return input.key;
+  if (game.provider === 'youtube' && ['scan-play', 'music-playing'].includes(action)) {
+    check(dedicatedMusic, 'Only the assigned music phone can do this.');
+    check(game.round === input.round && game.scanCode && game.scanCode === input.payload, 'Scan the QR for the current song.');
+    if (action === 'scan-play') {
+      check(game.phase === 'cue' || game.scanAccepted && ['lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
+      game.scanAccepted = true;
+    } else {
+      check(game.scanAccepted, 'Scan the QR before playing.');
+      if (game.phase === 'cue') {
+        game.scanRound = true;
+        const delay = game.scanDelay ?? 3;
+        if (delay === 0) startTurn(game, now);
+        else {
+          game.phase = 'lead-in';
+          game.until = now + delay * 1000;
+        }
+      } else check(['lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
+    }
+    return input.key;
+  }
   const crossedDeadline = (action === 'tip' || action === 'quiet') && input.phase === 'turn' && game.phase === 'steal';
   const crossedLeadIn = action === 'restart-timer' && input.phase === 'lead-in' && game.phase === 'turn';
   check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn), 'This turn has changed.');
@@ -259,17 +286,19 @@ export function act(game, input, now) {
       if (!pending(game)) finish(game, game.partial);
     }
   } else {
-    const controlsMusic = game.musicKey && input.key === game.musicKey;
+    const controlsMusic = !game.provider && game.musicKey && input.key === game.musicKey;
     check(host || (controlsMusic && ['play', 'scan-play'].includes(action)), 'Only the host can do this.');
-    if (action === 'music' && ['lobby', 'cue'].includes(game.phase) && !game.practice) {
+    if (action === 'music' && ['lobby', 'cue'].includes(game.phase) && !game.practice && !game.provider) {
       const player = game.players[input.index];
       check(Number.isInteger(input.index) && player && !player.computer && player.name === name, 'Choose a seated player.');
       game.musicKey = game.musicKey === player.key ? null : player.key;
+    } else if (action === 'remove-music' && game.phase === 'lobby') {
+      game.musicPhone = null;
     } else if (action === 'start' && game.phase === 'lobby') {
       start(game);
     } else if (action === 'play' && game.phase === 'cue') {
       startTurn(game, now);
-    } else if (action === 'scan-play' && game.phase === 'cue') {
+    } else if (action === 'scan-play' && game.phase === 'cue' && !game.provider) {
       check(input.payload === song.payload, 'Scan the QR for the current song.');
       game.scanRound = true;
       const delay = game.scanDelay ?? 3;
@@ -320,14 +349,15 @@ export function act(game, input, now) {
 
 export function view(game, key) {
   const host = game.host === key;
+  const dedicatedMusic = Boolean(game.musicPhone && game.musicPhone.key === key);
   const playing = game.phase === 'turn' || game.phase === 'steal';
   const me = host && game.practice && playing ? 0 : game.players.findIndex(p => p.key === key);
-  check(host || me >= 0, 'This session has ended.');
+  check(host || dedicatedMusic || me >= 0, 'This session has ended.');
   const { phase, round, turn, until, seconds, target, winner } = game;
   const song = game.songs[round - 1];
   const reveal = phase === 'reveal' || phase === 'finished';
   return {
-    practice: game.practice, computers: game.computers, music: game.players.findIndex(p => p.key === game.musicKey),
+    practice: game.practice, computers: game.computers, provider: game.provider, musicPhone: game.musicPhone?.name, dedicatedMusic, music: game.players.findIndex(p => p.key === game.musicKey),
     phase, round, turn, until: ['lead-in', 'turn'].includes(phase) ? until : 0, seconds, scanDelay: game.scanDelay ?? 3, target, winner, me, required: game.required, total: game.songs.length,
     spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
     players: game.players.map(({ name, timeline, credits, computer }, i) => ({
@@ -340,7 +370,10 @@ export function view(game, key) {
     ...(host && canRestartTimer(game) ? { canRestartTimer: true } : {}),
     ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
     choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
-    ...((host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
+    ...(game.provider === 'youtube'
+      ? { ...((host || dedicatedMusic) && phase === 'cue' ? { scanCode: game.scanCode } : {}),
+          ...(dedicatedMusic && game.scanAccepted && ['cue', 'lead-in', 'turn'].includes(phase) ? { payload: song.payload } : {}) }
+      : (host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
     ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),
     ...(host && phase === 'reveal' && game.result.reviewable ? {
       reviewId: game.result.id, confirmFinal: game.result.confirm, original: game.result.original,

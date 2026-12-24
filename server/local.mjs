@@ -31,7 +31,7 @@ function admissionLimits() {
   };
 }
 
-export function startServer(clock = Date.now, { publicOrigin, previewHost } = {}) {
+export function startServer(clock = Date.now, { publicOrigin, previewHost, testing = process.env.MYSTER_PLAYTEST === '1' } = {}) {
   const publicUrl = publicOrigin ? new URL(publicOrigin) : null;
   if (publicUrl && (publicUrl.protocol !== 'https:' || publicOrigin !== publicUrl.origin)) {
     throw new Error('MYSTER_PUBLIC_ORIGIN must be an HTTPS origin without a trailing slash.');
@@ -41,7 +41,7 @@ export function startServer(clock = Date.now, { publicOrigin, previewHost } = {}
   }
   const previewOrigin = previewHost ? 'https://' + previewHost : null;
   const admit = admissionLimits();
-  const store = rooms(clock);
+  const store = rooms(clock, { testing });
   const network = addresses();
   const hosts = new Set(['localhost', '127.0.0.1', '[::1]', ...network]);
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000, connectionsCheckingInterval: 1000 }, async (req, res) => {
@@ -58,6 +58,10 @@ export function startServer(clock = Date.now, { publicOrigin, previewHost } = {}
       const legacy = previewOrigin && /^\/(?:library|beta|flip)(?:\/([a-z-]+\.html)?)?$/.exec(url.pathname);
       if (legacy && req.method === 'GET') {
         return res.writeHead(302, { Location: '/' + (legacy[1] || '') + url.search }).end();
+      }
+      if (url.pathname === '/api/config' && req.method === 'GET') {
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ testing }));
       }
       if (url.pathname === '/api/room') {
         res.setHeader('Content-Type', 'application/json');

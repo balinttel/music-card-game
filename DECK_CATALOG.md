@@ -72,3 +72,9 @@ before choosing a limit. The same command continues from its output, with
 tracks that have no earlier lead first. It tries alternate wording for empty
 results after the first pass. Search results remain candidates until the
 recording and opening are checked.
+
+## Beta 1.0 YouTube reconciliation
+
+The private results file joins to 871 distinct Spotify tracks by exact URL. It contains 811 matched rows, 44 review rows, and 16 missing rows. Of the matched rows, 538 have compatible supplied metadata and await independent provider verification, 259 need metadata or recording-version review, and 14 share seven YouTube IDs across different Spotify tracks. The 19 established video matches remain eligible. Intro status for the submitted candidates is unknown. The provider metadata request from the development environment returned a proxy 403. No video or audio was loaded for reconciliation.
+
+Run `node scripts/reconcile-youtube-catalogue.mjs <private-csv> <private-report>` to regenerate the review report. The catalogue still shows its Spotify/QRSong and linked YouTube counts independently.

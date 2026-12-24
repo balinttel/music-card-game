@@ -142,7 +142,7 @@ test('Private room API limits access, rejects replay and expires stale rooms', a
 test('TV and three guest browsers play from an imported deck through the final reveal', async t => {
   const { startServer } = await import('../server/local.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const cards = starterSongs.slice(0, 4);
+  const cards = starterSongs.slice(0, 3);
   let time = 0;
   const server = startServer(() => time);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -159,7 +159,8 @@ test('TV and three guest browsers play from an imported deck through the final r
   }
   const tv = await page(1366, 768);
   await tv.goto(base + 'room.html');
-  await tv.locator('#goal').selectOption('3');
+  await tv.locator('#goal').fill('5');
+  await tv.locator('#provider').selectOption('qrsong');
   assert.equal(await tv.locator('#steal-summary').textContent(), 'Steal: Title • Artist • spend on submit');
   await tv.locator('#steal-summary').click();
   assert.equal(await tv.locator('#spelling').inputValue(), 'standard');
@@ -173,12 +174,12 @@ test('TV and three guest browsers play from an imported deck through the final r
   assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Standard decks', 'My decks']);
   await tv.locator('#backup-file').setInputFiles({
     name: 'decks.json', mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ version: 1, active: 'd', decks: [{ name: 'Live set', id: 'd', cards: cards.slice(0, 3) }, { name: 'Encore', id: 'e', cards: cards.slice(1) }] })),
+    buffer: Buffer.from(JSON.stringify({ version: 1, active: 'd', decks: [{ name: 'Live set', id: 'd', cards: cards.slice(0, 2) }, { name: 'Encore', id: 'e', cards: cards.slice(1) }] })),
   });
   await tv.getByLabel('Party mix', { exact: true }).uncheck();
   await tv.getByLabel('Live set', { exact: true }).check();
   await tv.getByLabel('Encore', { exact: true }).check();
-  await tv.getByText('4 unique songs').waitFor();
+  await tv.getByText('3 unique songs').waitFor();
   await tv.getByRole('button', { name: 'Create room', exact: true }).click();
   const lobbyStart = await tv.getByRole('button', { name: 'Start game' }).boundingBox();
   assert.ok(lobbyStart.y + lobbyStart.height <= 768);
@@ -688,7 +689,7 @@ test('Cloud preview serves the app and keeps invitations and room requests on it
   assert.equal((await send('/library/manage.html?base=1')).headers.location, '/manage.html?base=1');
   assert.equal((await send('/room.html', { host: 'different.example' })).status, 403);
   const create = { action: 'create', cards: starterSongs.slice(0, 4), seconds: 30,
-    target: 3, required: ['title'], privacy: 'strict' };
+    target: 5, required: ['title'], privacy: 'strict' };
   const path = '/api/room';
   assert.equal((await send(path, { body: create, from: 'https://different.example' })).status, 400);
   const created = await send(path, { body: create });

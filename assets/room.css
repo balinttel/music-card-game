@@ -355,3 +355,17 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 #game .music-picker { min-width: min(100%, 15rem); margin: 0; }
 #game .music-picker select { margin-top: 4px; }
 #game > .actions:has(.music-picker) { align-items: end; }
+
+.party-nav { display: flex; align-items: center; gap: .45rem }
+.party-nav button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 }
+#scan-invitation { margin-bottom: .75rem }
+
+.goal-controls { display: grid; gap: .35rem }
+.goal-controls > div { display: grid; grid-template-columns: auto 1fr auto; gap: .3rem }
+.goal-controls input { min-width: 0; text-align: center; appearance: textfield }
+.goal-controls input::-webkit-inner-spin-button { appearance: none }
+.rule-options { display: flex; align-items: center; gap: .6rem }
+.rule-options span:last-child { margin-left: auto }
+.steal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.turn-tip { background: #e8eee6; padding: .6rem; border-radius: .6rem }
+.music-role-choice { display: flex; align-items: center; gap: .6rem }

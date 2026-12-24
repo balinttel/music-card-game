@@ -452,7 +452,7 @@ export function render(root, s, send, interaction = {}) {
     root.replaceChildren(area);
     return;
   }
-  const host = s.me === -1;
+  const host = s.me === -1 && !s.dedicatedMusic;
   const area = node('div');
   const grid = node('div', '', 'stage-grid');
   const actions = node('div', '', 'actions');
@@ -503,7 +503,10 @@ export function render(root, s, send, interaction = {}) {
           friends: 'Anyone with this room code can join while the lobby is open.',
         }[privacy]);
       } else note('Lobby locked. Only seated players can return.');
-      if (s.players.length) actions.append(musicPicker());
+      if (s.provider) {
+        note(s.musicPhone ? 'Music phone · ' + s.musicPhone : 'On the spare phone, scan the invitation and select Join as the music phone.');
+        if (s.musicPhone) command('Remove music phone', 'remove-music', false);
+      } else if (s.players.length) actions.append(musicPicker());
       else note('After your phone joins, select it under Music phone for Scan & play.');
       command('Start game', 'start').disabled = !s.players.length || s.players.length + (s.computers || 0) < 2;
 
@@ -511,16 +514,19 @@ export function render(root, s, send, interaction = {}) {
       if (invite) actions.append(button('New invite QR', () => send('rotate')));
       if (requests.length) {
         area.append(node('h2', 'Join requests'));
-        for (const { id, name } of requests) {
+        for (const { id, name, music } of requests) {
           const row = node('div', '', 'join-request');
           const approve = button('Accept', () => send('approve', { id }));
           const decline = button('Decline', () => send('decline', { id }));
           approve.setAttribute('aria-label', 'Accept ' + name);
           decline.setAttribute('aria-label', 'Decline ' + name);
-          row.append(node('strong', name), approve, decline);
+          row.append(node('strong', music ? name + ' · music phone' : name), approve, decline);
           area.append(row);
         }
       }
+    } else if (s.dedicatedMusic) {
+      heading('Music phone · ' + s.musicPhone);
+      note('Wait for the host to start the game.');
     } else {
       area.append(node('div', 'Room ' + s.code, 'kicker'));
       heading('You’re in, ' + me.name);
@@ -534,6 +540,18 @@ export function render(root, s, send, interaction = {}) {
     const seats = s.players.length + (s.computers || 0);
     area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
     area.append(scoreboard(s, send));
+  } else if (s.dedicatedMusic) {
+    heading('Music phone');
+    if (s.phase === 'cue' && s.provider === 'youtube') {
+      note('Scan the song QR on the TV.');
+      command('Scan to play', 'scan');
+    } else if (s.phase === 'cue') {
+      note('Open the QRSong scanner with Spotify selected and scan the TV. The host starts the timer when the song plays.');
+    } else if (s.phase === 'finished') {
+      note('The game has finished.');
+    } else {
+      note('Wait for the next song on the TV.');
+    }
   } else {
     area.append(node('div', (me ? me.name + ' · ' + count(me.credits) + ' left  /  ' : '') + 'Song ' + s.round + ' of ' + s.total, 'kicker'));
     if (s.until) {
@@ -546,7 +564,17 @@ export function render(root, s, send, interaction = {}) {
     }
     if (s.phase === 'cue') {
       heading(mine ? 'You’re up' : active.name + '’s turn');
-      if (host || s.me === s.music) {
+      if (s.provider) {
+        if (host) {
+          const youtube = s.provider === 'youtube';
+          grid.append(qr(youtube ? s.scanCode : s.payload, youtube ? 'Scan this song in Myster' : 'Scan this song in QRSong with Spotify selected'));
+          note(youtube
+            ? s.musicPhone ? s.musicPhone + ' can scan this on the music phone.' : 'The music phone can request to join in the lobby.'
+            : 'Scan with the official QRSong scanner. Start the timer when the music plays.');
+          command(youtube ? 'Start timer manually' : 'Start timer', 'play', !youtube);
+          if (s.round < s.total) command('Skip song', 'skip', false);
+        } else note('Waiting for the music phone.');
+      } else if (host || s.me === s.music) {
         if (host) {
           if (!s.practice) actions.append(musicPicker());
           note(s.practice ? 'Start without music to practise, or scan with QRSong.'
@@ -568,7 +596,7 @@ export function render(root, s, send, interaction = {}) {
       }
     } else if (s.phase === 'lead-in') {
       heading('Starting music');
-      note('The turn begins after the scan delay.');
+      note(s.provider === 'youtube' ? 'Playback started. The turn begins after the grace period.' : 'The turn begins after the scan delay.');
     } else if (s.phase === 'turn') {
       if (mine) {
         heading(s.submitted ? 'Tips saved' : 'Your turn');
@@ -648,7 +676,7 @@ export function render(root, s, send, interaction = {}) {
         grid.append(card);
       }
       if (host) {
-        area.append(node('p', 'Pause the music in QRSong before continuing.', 'small'));
+        if (s.provider !== 'youtube') area.append(node('p', 'Pause the music in QRSong before continuing.', 'small'));
         if (s.attempts) {
           const dialog = reviewSteals(s, send);
           actions.append(button('Review steals', () => dialog.showModal()), dialog);

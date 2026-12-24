@@ -9,19 +9,20 @@ export function createLobby(privacy = 'private') {
   return { privacy, invite: newInvite(), locked: false, waiting: new Map() };
 }
 
-export function requestSeat(room, { name, invite }, now) {
+export function requestSeat(room, { name, invite, music = false }, now) {
   const { lobby, game } = room;
   check(!lobby.locked, 'The host has locked this lobby.');
-  const clean = validJoinName(game, name);
+  check(typeof music === 'boolean' && (!music || game.provider), 'This room does not support a dedicated music phone.');
+  const clean = validJoinName(game, name, music);
   const invited = typeof invite === 'string' && /^[\w-]{32}$/.test(invite) &&
     timingSafeEqual(Buffer.from(invite), Buffer.from(lobby.invite));
-  if (lobby.privacy === 'friends' || (lobby.privacy === 'private' && invited)) {
+  if (!music && (lobby.privacy === 'friends' || (lobby.privacy === 'private' && invited))) {
     return { key: seatPlayer(game, clean) };
   }
   check(lobby.waiting.size < 20, 'The join queue is full. Try again shortly.');
   check(![...lobby.waiting.values()].some(p => p.name.toLowerCase() === clean.toLowerCase()), 'That name is waiting for approval.');
   const key = randomUUID();
-  lobby.waiting.set(key, { id: randomUUID(), name: clean, expires: now + requestLifetime });
+  lobby.waiting.set(key, { id: randomUUID(), name: clean, ...(music ? { music } : {}), expires: now + requestLifetime });
   return { key, waiting: true };
 }
 
@@ -39,8 +40,11 @@ export function lobbyAction(room, input) {
   } else {
     const entry = [...lobby.waiting].find(([, p]) => p.id === input.id);
     check(entry, 'This join request has ended.');
-    const [key, { name }] = entry;
-    if (input.action === 'approve') seatPlayer(game, name, key);
+    const [key, { name, music }] = entry;
+    if (input.action === 'approve') {
+      if (music) game.musicPhone = { key, name: validJoinName(game, name, true) };
+      else seatPlayer(game, name, key);
+    }
     lobby.waiting.delete(key);
   }
 }
@@ -50,6 +54,6 @@ export function lobbyView(room) {
   return {
     privacy, locked,
     ...(locked || privacy === 'friends' ? {} : { invite }),
-    requests: [...waiting.values()].map(({ id, name }) => ({ id, name })),
+    requests: [...waiting.values()].map(({ id, name, music }) => ({ id, name, ...(music ? { music } : {}) })),
   };
 }

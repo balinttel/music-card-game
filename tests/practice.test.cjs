@@ -6,9 +6,9 @@ async function setup(t, config) {
   const { rooms } = await import('../server/api.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
   let now = 100;
-  const { request, stop } = rooms(() => now);
+  const { request, stop } = rooms(() => now, { testing: true });
   t.after(stop);
-  const options = { cards: starterSongs.slice(0, 6), required: ['title', 'artist'], seconds: 30, target: 3 };
+  const options = { cards: starterSongs.slice(0, 6), required: ['title', 'artist'], seconds: 30, target: 5 };
   const initial = request({ action: 'create', ...options, ...config });
   const send = (s, action, extra) => ({ key: s.key, ...request({ code: s.code, key: s.key, phase: s.phase, round: s.round,
     reviewId: s.reviewId, action, ...extra }) });
@@ -80,7 +80,7 @@ test('Android test targets QRSong only and preserves the scanned track, with no 
 
 test('phone shows all base decks on entry, runs solo practice and restores a live turn', async t => {
   const { startServer } = await import('../server/local.mjs');
-  const server = startServer();
+  const server = startServer(Date.now, { testing: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -125,7 +125,7 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   assert.deepEqual(errors, []);
 });
 
-test('GitHub Pages routes rooms to the hosted API origin and forwards only practice mode', async t => {
+test('GitHub Pages routes rooms to the hosted API origin and forwards validated invitation fields', async t => {
   const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -141,6 +141,9 @@ test('GitHub Pages routes rooms to the hosted API origin and forwards only pract
     await page.waitForURL(site + path, { timeout: 5000 });
     assert.equal(page.url(), site + path);
   }
+  const token = 'A'.repeat(32);
+  await page.goto('https://balinttel.github.io/music-card-game/join.html?room=abc234&ignore=yes#invite=' + token, { waitUntil: 'commit' });
+  await page.waitForURL(site + 'join.html?room=ABC234#invite=' + token);
 });
 
 test('the music phone scan starts the room clock after the configured delay', async t => {
@@ -175,7 +178,7 @@ test('the music phone scan starts the room clock after the configured delay', as
 test('the room camera ignores a different QR and arms the timer on the current code', async t => {
   const { startServer } = await import('../server/local.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const server = startServer(() => 1000);
+  const server = startServer(() => 1000, { testing: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -189,7 +192,7 @@ test('the room camera ignores a different QR and arms the timer on the current c
   }
   const created = await request('create', {
     cards: starterSongs.slice(0, 5), required: ['title'], privacy: 'friends',
-    seconds: 30, target: 3, computers: 1, scanDelay: 3,
+    seconds: 30, target: 5, computers: 1, scanDelay: 3,
   });
   const session = { code: created.code, key: created.key };
   const hostLobby = { ...session, phase: 'lobby', round: 0 };

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Join a Myster music room on your phone. Place songs on your timeline and race to identify the song, artist or release year.">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#faf9f6">
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="assets/style.css">
@@ -12,13 +13,20 @@
   <script>
     // GitHub Pages has no room API. Keep unrelated parameters and fragments private.
     if (location.hostname === 'balinttel.github.io') {
-      location.replace('https://myster-phone-beta.balynth.chatgpt.site/' + 'join.html');
+      const destination = new URL('https://myster-phone-beta.balynth.chatgpt.site/join.html');
+      const room = new URLSearchParams(location.search).get('room')?.toUpperCase();
+      const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
+      if (/^[A-Z2-9]{6}$/.test(room ?? '')) {
+        destination.searchParams.set('room', room);
+        if (/^[\w-]{32}$/.test(invite ?? '')) destination.hash = 'invite=' + invite;
+      }
+      location.replace(destination);
     }
   </script>
 </head>
 <body class="party join">
-  <header class="party-bar">
-    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a>
+  <header class="party-bar"><div class="party-nav" data-room-nav>
+    <a href="./" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Myster</a></div>
     <a id="switch" class="button" href="room.html">Host a room</a>
     <button id="leave" hidden>Exit room</button>
   </header>
@@ -29,9 +37,11 @@
         <h1>Join a room</h1>
         <p>Scan the invitation or enter the code from the big screen.</p>
       </div>
+      <button id="scan-invitation" class="wide" type="button" data-icon="scan">Scan invitation</button>
       <form id="setup" class="panel">
         <label>Room code<input id="code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
         <label>Your name<input id="name" required maxlength="18" autocomplete="nickname" placeholder="Name on the scoreboard"></label>
+        <label class="music-role-choice"><input id="join-music" type="checkbox"> Join as the music phone</label>
         <button class="primary wide">Join room</button>
       </form>
     </div>
@@ -39,6 +49,7 @@
     <p id="room-announcement" class="screen-reader-only" role="status"></p>
     <p id="notice" role="alert"></p>
   </main>
+  <script type="module" src="assets/navigation.mjs"></script>
   <script type="module" src="assets/room.mjs"></script>
 </body>
 </html>

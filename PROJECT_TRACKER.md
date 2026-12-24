@@ -1,5 +1,12 @@
 # Myster beta tracker
 
+## Beta 1.0 gameplay checkpoint
+
+Draft PR #14 uses `review/ui-ux`. Lobby admission now supports camera and image invitations, a shared drawer, and URL validation. A host approves one dedicated music phone separately from scoring seats. In YouTube rooms, the phone scans an opaque round QR, uses the existing face-down player, and starts the server grace period on the first PLAYING event. QRSong uses the official scanner and host timer. Playtest settings expose computer players and difficulty. Release room creation rejects them.
+
+The private catalogue reconciliation is recorded in [DECK_CATALOG.md](DECK_CATALOG.md). Provider verification for the new candidates and physical Xiaomi, TV and printer checks remain open. Next checkpoint is the shared deck selector, library overview and print selection after gameplay verification.
+
+
 ## Room scan timing
 
 - Draft PR #14 adds Scan & play to the designated music phone, a server-timed grace period and a host restart for a stalled handoff.

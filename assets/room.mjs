@@ -1,26 +1,33 @@
 import { loadBaseDecks } from './deck-picker.mjs';
-import { playableMix } from './deck-mix.mjs';
+import { cardPayload } from './cards.mjs';
+import { youtubeVideoId } from './scan-target.mjs';
+import { playableMix, recordingDuplicates } from './deck-mix.mjs';
+import { parseInvitation } from './room-invitation.mjs';
 import { render } from './room-view.mjs';
 
 const el = id => document.getElementById(id);
 const host = document.body.classList.contains('room');
 const parameters = new URLSearchParams(location.search);
 let storage = 'myster.party.' + (host ? (parameters.has('practice') ? 'practice' : 'tv') : 'phone');
-const requested = parameters.get('room')?.toUpperCase();
-let invite = new URLSearchParams(location.hash.slice(1)).get('invite');
+let invitation = host ? null : parseInvitation(location.href);
 const setup = el('setup');
 const notice = el('notice');
 let session, state, current, poll, pending, busy, offset;
 const decks = [];
 const selected = new Set(['party']);
-const selectedTracks = () => playableMix(decks.filter(deck => selected.has(deck.id)), 'qrsong');
+const provider = () => el('provider').value;
+const selectedTracks = () => {
+  const playable = playableMix(decks.filter(deck => selected.has(deck.id)), provider());
+  const repeats = recordingDuplicates(playable);
+  return playable.filter((_, index) => !repeats[index]);
+};
 
 function updateRoomMix() {
   const chosen = decks.filter(deck => selected.has(deck.id));
   const size = selectedTracks().length;
-  const repeats = chosen.reduce((count, deck) => count + deck.cards.length, 0) - size;
   el('mix-count').title = chosen.map(deck => deck.name).join(' · ');
-  el('mix-count').textContent = size + (size === 1 ? ' unique song' : ' unique songs') + ' · ' + chosen.length + (chosen.length === 1 ? ' deck' : ' decks') + (repeats ? ' · ' + repeats + ' repeats removed' : '') + (size > 300 ? ' · 300 randomly selected per game' : '');
+  el('mix-count').textContent = size + (size === 1 ? ' unique song' : ' unique songs') + ' · ' + chosen.length + (chosen.length === 1 ? ' deck' : ' decks') +
+    (size < 2 ? ' · Choose at least two songs linked for ' + (provider() === 'youtube' ? 'YouTube' : 'QRSong') : size > 300 ? ' · 300 randomly selected per game' : '');
   el('create').disabled = size < 2;
 }
 
@@ -47,11 +54,14 @@ function reset() {
   el('game').replaceChildren();
   el('room-announcement').textContent = '';
   if (host) deckStep(false, false);
-  if (requested) history.replaceState(null, '', location.pathname);
+  if (invitation) {
+    invitation = null;
+    history.replaceState(null, '', location.pathname);
+  }
 }
 
 async function initDecks() {
-  const [{ starterSongs }, { getLibrary, cardPayload, normalizeLibrary }] =
+  const [{ starterSongs }, { getLibrary, normalizeLibrary }] =
     await Promise.all([import('./starter.mjs'), import('./cards.mjs')]);
   const { deckDetails } = await import('./deck-details.mjs');
   const groups = new Map();
@@ -80,14 +90,8 @@ async function initDecks() {
   };
 
   function add(name, cards, key, group) {
-    const unique = new Map();
-    for (const card of cards) {
-      const payload = cardPayload(card, 'qrsong');
-      if (payload) unique.set(payload, { title: card.title, artist: card.artist, year: card.year, qrPayload: payload });
-    }
-    if (!unique.size) return;
     const id = key === 'party' ? key : group + '-' + decks.length;
-    decks.push({ name, cards: [...unique.values()], id });
+    decks.push({ name, cards, id });
     const [glyph, description] = deckDetails(key);
     const list = groups.get(group);
     const label = document.createElement('label');
@@ -127,7 +131,11 @@ async function initDecks() {
     subtitle.textContent = description;
     const count = document.createElement('small');
     count.className = 'deck-count';
-    count.textContent = unique.size + (unique.size === 1 ? ' song' : ' songs');
+    const countFor = mode => {
+      const playable = cards.filter(card => cardPayload(card, mode));
+      return recordingDuplicates(playable).filter(duplicate => !duplicate).length;
+    };
+    count.textContent = countFor('youtube') + ' YouTube · ' + countFor('qrsong') + ' QRSong';
     nameplate.append(title, subtitle, count);
     label.append(symbol, nameplate, check);
     list.append(label);
@@ -143,7 +151,7 @@ async function initDecks() {
       if (data.version !== 1) throw new Error();
       const first = decks.length;
       for (const d of normalizeLibrary(data).decks) add(d.name, d.cards, d.id, 'My decks');
-      if (first === decks.length) return showError('No playable Spotify or QRSong tracks in this file.');
+      if (first === decks.length) return showError('No decks found in this file.');
       updateRoomMix();
       groups.get('My decks').parentElement.open = true;
       event.target.closest('details').open = false;
@@ -192,12 +200,27 @@ function setupRoomSettings() {
       showError('Deck settings could not load. Check your connection and try again.');
     }
   };
+  el('provider').onchange = () => {
+    el('scan-delay').closest('label').hidden = provider() !== 'youtube';
+    if (decks.length) updateRoomMix();
+  };
+  for (const [id, delta] of [['goal-down', -1], ['goal-up', 1]]) {
+    el(id).onclick = () => { el('goal').value = Math.max(5, Math.min(17, (el('goal').valueAsNumber || 10) + delta)); };
+  }
+  for (const control of [el('earn-title'), el('earn-artist')]) {
+    control.onchange = () => {
+      if (!el('earn-title').checked && !el('earn-artist').checked) {
+        (control === el('earn-title') ? el('earn-artist') : el('earn-title')).checked = true;
+      }
+      el('earn-combination').hidden = !(el('earn-title').checked && el('earn-artist').checked);
+    };
+  }
   el('back-to-rules').onclick = () => deckStep(false);
   function updateStealSummary() {
     const fields = new FormData(setup).getAll('field')
       .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
-    el('steal-summary').textContent = 'Steal: ' + [...(fields.length ? fields : ['Choose fields']), spending[el('spending').value]].join(' • ');
+    el('steal-summary-text').textContent = 'Steal: ' + [...(fields.length ? fields : ['Choose fields']), spending[el('spending').value]].join(' • ');
   }
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
@@ -207,7 +230,7 @@ function setupRoomSettings() {
     el('setup-title').textContent = practice ? 'Solo practice' : 'Play together';
     el('party-help').hidden = el('music-help').hidden = practice;
     el('practice-help').hidden = !practice;
-    el('scan-delay').closest('label').hidden = practice;
+    el('scan-delay').closest('label').hidden = practice || provider() !== 'youtube';
     el('privacy').closest('label').hidden = el('privacy-help').hidden = practice;
     computers.options[0].disabled = practice;
     computers.value = practice ? '2' : '0';
@@ -215,9 +238,19 @@ function setupRoomSettings() {
     el('create').textContent = practice ? 'Start practice' : 'Create room';
   }
   computers.onchange = () => { el('difficulty').disabled = computers.value === '0'; };
-  if (parameters.has('practice')) setup.elements.mode.value = 'practice';
-  setup.querySelector('.mode').onchange = setMode;
   setMode();
+  const chooseDecks = el('choose-decks');
+  if (parameters.has('practice')) chooseDecks.disabled = true;
+  fetch('api/config').then(response => response.json()).then(({ testing }) => {
+    if (!testing) return;
+    el('testing-settings').hidden = false;
+    if (parameters.has('practice')) {
+      setup.elements.mode.value = 'practice';
+      el('provider').value = 'qrsong';
+      el('testing-settings').open = true;
+      setMode();
+    }
+  }).catch(() => { /* The regular room setup can still open. */ }).finally(() => { chooseDecks.disabled = false; });
 }
 
 function showError(message) {
@@ -250,8 +283,8 @@ function display(data) {
     }
     remember({ code: next.code, key });
     if (!host) {
-      invite = null;
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      invitation = null;
+      if (location.search || location.hash) history.replaceState(null, '', location.pathname);
     }
   }
   if (next.waiting) next.phase = 'waiting';
@@ -261,7 +294,7 @@ function display(data) {
   if (signature !== current) {
     el('landing').hidden = el('switch').hidden = true;
     el('game').hidden = false;
-    el('leave').hidden = !host && !['waiting', 'lobby', 'finished'].includes(next.phase);
+    el('leave').hidden = !host && !next.dedicatedMusic && !['waiting', 'lobby', 'finished'].includes(next.phase);
     if (host) el('leave').textContent = next.practice ? 'End practice' : 'Close room';
     const changed = current && JSON.parse(current).phase !== next.phase;
     const roundKey = next.code + ':' + next.round + ':' + next.turn;
@@ -316,12 +349,25 @@ function preview(slot) {
 
 async function send(action, details = {}) {
   if (action === 'scan') {
-    const { payload, phase, round } = state;
+    const { payload, scanCode, phase, round, provider: roomProvider } = state;
     try {
-      const { scanRoomSong } = await import('./room-scan.mjs');
-      if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
-      scanRoomSong(payload, async code => Boolean(await send('scan-play', { phase, round, payload: code })));
-    } catch { showError('Cannot open the room scanner. Start the timer manually.'); }
+      if (roomProvider === 'youtube') {
+        const { openRoomScanner } = await import('./room-scanner.mjs');
+        if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
+        openRoomScanner('Scan to play', 'Point at the song QR on the TV.', async value => {
+          if (value !== scanCode) return 'Scan the current song QR on the TV.';
+          const result = await send('scan-play', { phase, round, payload: value });
+          const id = result && youtubeVideoId(result.payload);
+          if (!id) return 'The room did not accept this scan. Try again.';
+          sessionStorage.setItem('myster.room.playback', JSON.stringify({ code: result.code, round, scanCode, id }));
+          location.assign('youtube.html?video=' + id + '&room-playback=1');
+        });
+      } else {
+        const { scanRoomSong } = await import('./room-scan.mjs');
+        if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
+        scanRoomSong(payload, async code => Boolean(await send('scan-play', { phase, round, payload: code })));
+      }
+    } catch { showError('Cannot open the room scanner. Ask the host to start the timer.'); }
     return;
   }
   if (action === 'preview') {
@@ -382,7 +428,7 @@ async function send(action, details = {}) {
 }
 
 el('leave').onclick = () => {
-  if (!host && ['lobby', 'waiting'].includes(state.phase)) return send('leave');
+  if (!host && (state.dedicatedMusic || ['lobby', 'waiting'].includes(state.phase))) return send('leave');
   if (!confirm(state.practice ? 'End practice?' : host ? 'Close this room for everyone?' : 'Exit this game?')) return;
   if (host) return send('close');
   pending?.abort();
@@ -397,22 +443,41 @@ setup.onsubmit = async event => {
   event.preventDefault();
   if (!host) {
     const code = el('code').value.trim().toUpperCase();
-    return send('join', { code, name: el('name').value.trim(), invite: requested === code ? invite : null });
+    return send('join', { code, name: el('name').value.trim(), invite: invitation?.code === code ? invitation.token : null, music: el('join-music').checked });
   }
   if (el('decks-step').hidden) return el('choose-decks').click();
   const required = new FormData(setup).getAll('field');
   if (!required.length) return showError('Choose at least one field for steals.');
   const { shuffled } = await import('./cards.mjs');
   const deck = selectedTracks();
-  if (deck.length < 2) return showError('Choose at least two different Spotify or QRSong songs.');
+  if (deck.length < 2) return showError('Choose at least two different songs linked for the selected provider.');
   return send('create', {
-    practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
-    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
+    provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
+    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: !el('earn-title').checked ? 'artist' : !el('earn-artist').checked ? 'title' : el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });
 };
 if (host) setupRoomSettings();
-else if (requested) el('code').value = requested;
+else {
+  if (invitation) el('code').value = invitation.code;
+  el('join-music').checked = parameters.get('music') === '1';
+  el('scan-invitation').onclick = async () => {
+    try {
+      const { openRoomScanner } = await import('./room-scanner.mjs');
+      if (document.querySelector('.room-scanner[open]')) return;
+      openRoomScanner('Scan invitation', 'Point at the invitation QR on the TV.', value => {
+        const scanned = parseInvitation(value);
+        if (!scanned) return 'This QR is not a Myster room invitation.';
+        invitation = scanned;
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set('room', scanned.code);
+        if (scanned.token) url.hash = 'invite=' + scanned.token;
+        history.replaceState(null, '', url);
+        el('code').value = scanned.code;
+      }, () => el('name').focus());
+    } catch { showError('Cannot open the invitation scanner. Enter the room code instead.'); }
+  };
+}
 try { session = JSON.parse(sessionStorage.getItem(storage)); } catch { /* Start fresh. */ }
-if (session && (!requested || session.code === requested)) send('state');
+if (session && (!invitation || session.code === invitation.code)) send('state');
 else remember(null);

@@ -2,6 +2,7 @@
 import { mixId, setupGameDeckPicker } from './deck-picker.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
+import { connectRoomPlayback } from './room-playback.mjs';
 import { isYouTubeId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
@@ -88,8 +89,10 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = (earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
+const bookmarkKey = (pageUrl.searchParams.has('room-playback') ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
 let round = null;
+let roomPlayback;
+const roomMode = pageUrl.searchParams.get('room-playback') === '1';
 
 function setAction(label, symbol) {
   action.dataset.icon = symbol;
@@ -192,6 +195,7 @@ function connect(test) {
           test.started = true;
           test.hasPlayed = true;
           logEvent('YouTube playing event');
+          roomPlayback?.playing();
           if (diagnostics && test.playAt && !test.reported) {
             test.reported = true;
             const end = performance.now();
@@ -406,10 +410,39 @@ if (round || new URL(document.referrer || location.href).origin === location.ori
 if (!earlyPlayer) document.querySelector('a[href="scan.html"]').href = 'scan.html?prepare=0';
 
 const armFromScan = ['arm', 'countdown'].some(key => pageUrl.searchParams.get(key) === '1');
-if (scannedId && armFromScan) {
+if (!roomMode && scannedId && armFromScan) {
   pageUrl.searchParams.delete('arm');
   // The scan starts one round. Reloads keep the selected video and bookmark.
   pageUrl.searchParams.delete('countdown');
   history.replaceState(history.state, '', pageUrl);
   if (!round) start();
+}
+
+
+if (roomMode) {
+  const stop = () => {
+    if (round) finish('Round ended', 'Return to the room for the next song.');
+    else message('Round ended', 'Return to the room and scan the current song.');
+    action.disabled = true;
+  };
+  action.disabled = true;
+  nextSong.parentElement.hidden = true;
+  deckPicker.hidden = mixPicker.closest('details').hidden = true;
+  document.querySelector('.deck-caption').hidden = true;
+  document.querySelector('main h1').textContent = 'Music phone';
+  answer.hidden = answerButton.hidden = true;
+  // A motion event must not open the player while the room session is checked.
+  const resume = round;
+  round = null;
+  roomPlayback = connectRoomPlayback(scannedId, stop);
+  if (!roomPlayback) stop();
+  else roomPlayback.connect().then(valid => {
+    if (!valid) return stop();
+    action.disabled = false;
+    if (resume) round = resume;
+    else if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
+      setAction('Enable motion', 'play');
+      message('Ready to scan and play', 'Enable motion, then turn the phone face down.');
+    } else start();
+  });
 }

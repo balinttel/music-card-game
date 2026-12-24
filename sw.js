@@ -1,6 +1,6 @@
-const cacheName = 'myster-shell-v29';
+const cacheName = 'myster-shell-v30';
 const shell = ['./', './index.html', './assets/icon.svg', './deck.html', './decks/myster-starter.csv', './manifest.webmanifest', './assets/icon-192.png',
-  './assets/icon-512.png', './assets/style.css', './assets/register.mjs', './assets/navigation.mjs', './assets/library-lock.mjs', './assets/pairing.mjs', './assets/pair-dialog.mjs', './assets/playlist.mjs', './assets/qrsong-playlist.mjs',
+  './assets/icon-512.png', './assets/style.css', './assets/register.mjs', './assets/navigation.mjs', './assets/room-playback.mjs', './assets/library-lock.mjs', './assets/pairing.mjs', './assets/pair-dialog.mjs', './assets/playlist.mjs', './assets/qrsong-playlist.mjs',
   './youtube.html', './assets/youtube.mjs', './assets/youtube.css', './manage.html', './print.html', './assets/print.mjs', './assets/print-worker.mjs', './assets/manage.mjs', './scan.html', './scan-image.html', './assets/scanner.mjs', './assets/qr-reader.mjs', './assets/scan-target.mjs', './assets/vendor/jsqr.min.js', './assets/vendor/papaparse.js', './assets/cards.mjs', './assets/deck-mix.mjs', './assets/deck-picker.mjs', './assets/deck-details.mjs', './assets/starter.mjs', './assets/qr-deck.mjs', './assets/music-link.mjs', './decks/myster-base-decks.json', './assets/vendor/qrcode.mjs'];
 const urls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 

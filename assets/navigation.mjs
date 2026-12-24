@@ -4,6 +4,7 @@ const paths = {
   tv: 'M2 4h20v13H2ZM8 21h8m-4-4v4M9 8l6 2.5L9 13z',
   phone: 'M6 2h12v20H6zM11 18h2',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+  settings: 'M4 6h16M8 3v6M4 12h16m-4-3v6M4 18h16m-9-3v6',
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   scan: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m3-3h12',
   video: 'M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4ZM10 9v6l5-3z',
@@ -37,13 +38,14 @@ export function icon(name) {
   return svg;
 }
 
-const header = document.querySelector('.site-header');
+const roomNav = document.querySelector('[data-room-nav]');
+const header = roomNav || document.querySelector('.site-header');
 const current = location.pathname.split('/').pop() || 'index.html';
 const pages = [
   ['index.html', 'Home', 'home'],
-  ['scan.html', 'Scan a card', 'scan'],
-  ['youtube.html', 'Play with YouTube', 'video'],
-  ['deck.html', 'Show QR cards', 'deck'],
+  ['scan.html', 'Scan to play', 'scan'],
+  ['youtube.html', 'Live deck', 'video'],
+  ['deck.html', 'QR cards to scan', 'deck'],
   ['room.html', 'Host on TV', 'tv'],
   ['join.html', 'Join a room', 'phone'],
   ['manage.html', 'Deck library', 'library'],
@@ -71,7 +73,7 @@ for (const [href, title, symbol] of pages) {
 const mobile = matchMedia('(max-width: 800px)');
 function placeMenu() {
   drawer.close();
-  if (mobile.matches) drawer.append(rail);
+  if (roomNav || mobile.matches) drawer.append(rail);
   else header.after(rail);
 }
 placeMenu();

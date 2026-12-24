@@ -11,7 +11,7 @@ function newCode() {
 
 // Single LAN process. Every submission is judged synchronously on receipt of
 // the complete request. No callbacks or database writes between check and award.
-export function rooms(clock = Date.now) {
+export function rooms(clock = Date.now, { testing = false } = {}) {
   const games = new Map();
   function purge(now) {
     for (const [code, room] of games) if (room.expires <= now) games.delete(code);
@@ -19,7 +19,7 @@ export function rooms(clock = Date.now) {
   const timer = setInterval(() => purge(clock()), 60000).unref();
   function snapshot(room, code, key, now) {
     const state = view(room.game, key);
-    return { now, code, ...state, ...(state.me === -1 && state.phase === 'lobby' ? { lobby: lobbyView(room) } : {}) };
+    return { now, code, ...state, ...(key === room.game.host && state.phase === 'lobby' ? { lobby: lobbyView(room) } : {}) };
   }
 
   function request(input) {
@@ -30,6 +30,7 @@ export function rooms(clock = Date.now) {
       purge(now);
       check(games.size < 64, 'Too many rooms. Close unused rooms first.');
       const lobby = createLobby(input.privacy);
+      check(testing || (!input.computers && !input.practice), 'Computer players are available in the playtest.');
       const game = createGame(input);
       let id;
       do { id = newCode(); } while (games.has(id));
@@ -52,6 +53,10 @@ export function rooms(clock = Date.now) {
     if (['lock', 'rotate', 'approve', 'decline'].includes(action)) {
       lobbyAction(room, input);
       return snapshot(room, code, input.key, now);
+    }
+    if (action === 'leave' && game.musicPhone && game.musicPhone.key === input.key) {
+      game.musicPhone = null;
+      return { closed: true };
     }
     if (action === 'leave') {
       const index = game.players.findIndex(player => player.key === input.key);
