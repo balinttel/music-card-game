@@ -1,5 +1,13 @@
 # Myster beta handoff
 
+## Public TV release with a dedicated music phone
+
+The [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) runs Sites version 6, source `f84ea1f`, deployment `appgdep_6b2d231d30f08191a8a3f9bda9fa0558`. App source is `b6d65ed` on `review/ui-ux`.
+
+An approved [music phone](https://myster-phone-beta.balynth.chatgpt.site/join.html?music=1) opens the room-controlled YouTube player once. It loads the current song from the room. Face-down playback starts the clock, pickup pauses playback and the clock, and the next flip resumes both. Next song becomes available after reveal unless the host must review a steal. The host can run the clock manually. Players use the [separate Join page](https://myster-phone-beta.balynth.chatgpt.site/join.html).
+
+GitHub Pages still publishes from `main`, which already forwards the room routes to this public service. Changing the Pages source to `review/ui-ux` requires the repository owner to sign in. Use the direct public links for friend testing. The [contingency results](TEST_RESULTS.md) distinguish browser simulation from physical phone checks.
+
 ## Beta 1.0 implementation handoff
 
 Read the [beta 1.0 handoff](BETA_1_0_HANDOFF.md) for the approved plan, current code and playtest baselines, catalogue input, and checkpoint acceptance criteria. The next conversation uses GPT Sol.

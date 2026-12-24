@@ -1,5 +1,11 @@
 # Myster test results
 
+## Direct TV playback production contingency
+
+App `b6d65ed` passed eight last-check tests covering invitation privacy, the separate music phone, automatic song selection without a song QR, face-down playback, pause and resume, Next song, two-phone QR cards, and the original player and countdown. Tests used simulated orientation and player events.
+
+All six production worker tests passed. Nine signed-out assets matched [production](https://myster-phone-beta.balynth.chatgpt.site/) version 6, Sites source `f84ea1f`. A live room with a fixture deck verified that regular players cannot start the music clock, a music phone can join by code and approval, the first playback starts a full 30-second turn, and pickup and resumption preserve the deadline. The live smoke used API events and closed the fixture room. Audible playback, motion permission and speaker behavior still need physical confirmation.
+
 ## Beta 1.0 playtest verification
 
 App revision `28a972d` in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Sites revision `2a609c7`, version 10, deployment `appgdep_6b2d04c3a6d48191affbb21e30f84f13`, is live on the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/).
