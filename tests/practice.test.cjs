@@ -201,7 +201,6 @@ test('the room camera ignores a different QR and arms the timer on the current c
   t.after(() => browser.close());
   const page = await browser.newPage({ userAgent: 'Mozilla/5.0 (Android 13) Chrome/133.0', serviceWorkers: 'block' });
   page.setDefaultTimeout(8000);
-  page.on('popup', popup => popup.close());
   await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
   await page.addInitScript(({ code, key }) => {
     sessionStorage.setItem('myster.party.phone', JSON.stringify({ code, key }));
@@ -230,7 +229,19 @@ test('the room camera ignores a different QR and arms the timer on the current c
   await page.getByText('That QR is for a different song.', { exact: false }).waitFor();
   assert.equal((await request('state', session)).phase, 'cue');
   await page.evaluate(payload => { window.testCode = payload; }, cue.payload);
-  await page.getByRole('link', { name: 'Open QRSong' }).waitFor();
+  const handoff = page.getByRole('link', { name: 'Open QRSong' });
+  await handoff.waitFor();
+  assert.equal(await handoff.getAttribute('target'), null);
+  assert.equal(page.context().pages().length, 1);
+  const intent = await handoff.getAttribute('href');
+  const fallback = decodeURIComponent(/S\.browser_fallback_url=([^;]+);/.exec(intent)[1]);
+  assert.equal(fallback, origin + '/join.html#scan-song');
+  const joinedSession = await page.evaluate(() => sessionStorage.getItem('myster.party.phone'));
+  // Simulate Android's rejected app link without opening a provider.
+  await page.evaluate(url => { location.href = url; }, fallback);
+  await page.getByText('QRSong did not open from this link.', { exact: false }).waitFor();
+  assert.equal(page.url(), origin + '/join.html');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('myster.party.phone')), joinedSession);
   assert.equal(await page.evaluate(() => window.testCamera.readyState), 'ended');
   assert.equal((await request('state', session)).phase, 'lead-in');
 });

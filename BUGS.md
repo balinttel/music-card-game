@@ -1,5 +1,9 @@
 # Myster bugs and rejected experiments
 
+## Scan & play app handoff
+
+The Xiaomi reported an armed TV timer but a return to Join room with no playback. The automatic Android link opened a separate tab, where the room's session was unavailable. The scanner now keeps the room open and offers a same-tab Open QRSong link after the QR is accepted. A rejected Android intent returns to that joined tab and shows the direct QRSong scanner fallback. Actual playback from an ordinary Spotify link still requires a Xiaomi check.
+
 ## Fixed in the second UI pass
 
 - The camera fallback inherited white text on a white button. The Scan an image action now uses dark text.

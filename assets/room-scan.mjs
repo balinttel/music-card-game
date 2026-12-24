@@ -35,10 +35,17 @@ export function scanRoomSong(payload, start) {
       status.textContent = 'Camera stopped. Close this window and tap Scan & play to resume.';
     }
   }
+  function onAppFallback() {
+    if (location.hash !== '#scan-song') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    status.textContent = 'QRSong did not open from this link. Open the QRSong app directly and scan the song QR on the TV.';
+  }
   document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('hashchange', onAppFallback);
   dialog.addEventListener('close', () => {
     stopCamera();
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('hashchange', onAppFallback);
     dialog.remove();
   }, { once: true });
 
@@ -61,13 +68,12 @@ export function scanRoomSong(payload, start) {
           status.textContent = 'The timer did not start. Close this window and scan the current song again.';
           return;
         }
-        status.textContent = 'Timer started. If QRSong stays closed, tap below.';
+        status.textContent = 'Timer started. Tap Open QRSong to play the song.';
         handoff.textContent = 'Open QRSong';
-        // Keep the room and fallback intact if Android cannot dispatch the app link.
-        handoff.target = '_blank';
-        handoff.rel = 'noopener noreferrer';
+        close.textContent = 'Back to game';
+        // Android requires a tap for intent links. Its fallback must stay in
+        // this tab, where the room session is stored.
         dialog.insertBefore(handoff, close);
-        handoff.click();
         return;
       }
       if (code) status.textContent = 'That QR is for a different song. Scan the song on the TV.';
