@@ -75,6 +75,8 @@ function cue(game) {
   game.scanRound = false;
   game.scanCode = game.provider === 'youtube' ? 'myster-song:' + randomUUID() : null;
   game.scanAccepted = false;
+  game.musicClock = false;
+  game.musicPause = null;
   game.tipped = false;
   game.quiet = {};
   game.missed = false;
@@ -152,6 +154,13 @@ function startTurn(game, at) {
   if (game.computers) game.tasks = planOpponents(game, at);
 }
 
+function resumeMusicClock(game, now) {
+  game.until = now + game.musicPause.remaining;
+  const elapsed = now - game.musicPause.at;
+  for (const task of game.tasks) task.at += elapsed;
+  game.musicPause = null;
+}
+
 function canRestartTimer(game) {
   return game.scanRound && (game.phase === 'lead-in' || (game.phase === 'turn' &&
     !Object.keys(game.guesses).length && !Object.keys(game.quiet).length));
@@ -168,6 +177,7 @@ function overtime(game) {
 
 // Transitions are anchored to server deadlines, even if all browsers sleep through them.
 export function advance(game, now) {
+  if (game.musicPause) return;
   if (game.phase === 'lead-in' && now >= game.until) startTurn(game, game.until);
   while (game.phase === 'turn' || game.phase === 'steal') {
     const task = game.tasks?.[0];
@@ -209,23 +219,32 @@ export function act(game, input, now) {
   const me = host && game.practice ? 0 : game.players.findIndex(p => p.key === input.key);
   check(host || dedicatedMusic || me >= 0, 'This session has ended.');
   if (action === 'state') return input.key;
-  if (game.provider === 'youtube' && ['scan-play', 'music-playing'].includes(action)) {
+  if (game.provider === 'youtube' && ['scan-play', 'music-playing', 'music-paused', 'music-next'].includes(action)) {
     check(dedicatedMusic, 'Only the assigned music phone can do this.');
-    check(game.round === input.round && game.scanCode && game.scanCode === input.payload, 'Scan the QR for the current song.');
-    if (action === 'scan-play') {
-      check(game.phase === 'cue' || game.scanAccepted && ['lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
+    check(game.round === input.round && game.scanCode && game.scanCode === input.payload, 'This song has changed.');
+    if (action === 'music-next') {
+      check(game.phase === 'reveal' && !game.result.reviewable && !game.result.confirm, 'Wait for the host to finish this round.');
+      game.turn = (game.turn + 1) % game.players.length;
+      cue(game);
+    } else if (action === 'scan-play') {
+      // Older playtest clients can complete their existing song handoff.
+      check(['cue', 'lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
       game.scanAccepted = true;
-    } else {
-      check(game.scanAccepted, 'Scan the QR before playing.');
-      if (game.phase === 'cue') {
-        game.scanRound = true;
-        const delay = game.scanDelay ?? 3;
-        if (delay === 0) startTurn(game, now);
-        else {
-          game.phase = 'lead-in';
-          game.until = now + delay * 1000;
-        }
-      } else check(['lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
+    } else if (action === 'music-paused') {
+      if (game.musicClock && !game.musicPause && ['lead-in', 'turn'].includes(game.phase)) {
+        game.musicPause = { at: now, remaining: game.until - now };
+      }
+    } else if (game.phase === 'cue') {
+      game.musicClock = true;
+      game.scanRound = true;
+      const delay = game.scanDelay ?? 3;
+      if (delay === 0) startTurn(game, now);
+      else {
+        game.phase = 'lead-in';
+        game.until = now + delay * 1000;
+      }
+    } else if (game.musicPause) {
+      resumeMusicClock(game, now);
     }
     return input.key;
   }
@@ -233,6 +252,7 @@ export function act(game, input, now) {
   const crossedLeadIn = action === 'restart-timer' && input.phase === 'lead-in' && game.phase === 'turn';
   check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn), 'This turn has changed.');
   const song = game.songs[game.round - 1];
+  if (game.musicPause && ['place', 'preview', 'tip', 'quiet'].includes(action)) throw new GameError('The music phone paused the clock.');
   if (action === 'place' || action === 'preview') {
     check(game.phase === 'turn' && me === game.turn, 'Wait for your turn.');
     check(now < game.until, 'Placement is closed.');
@@ -307,7 +327,12 @@ export function act(game, input, now) {
         game.phase = 'lead-in';
         game.until = now + delay * 1000;
       }
+    } else if (action === 'resume-timer' && game.musicPause) {
+      resumeMusicClock(game, now);
+      game.musicClock = false;
     } else if (action === 'restart-timer' && canRestartTimer(game)) {
+      game.musicPause = null;
+      game.musicClock = false;
       game.scanRound = false;
       startTurn(game, now);
     } else if (action === 'end-steals' && game.phase === 'steal') {
@@ -367,12 +392,14 @@ export function view(game, key) {
     submitted: me === turn ? !!game.tipped : phase === 'turn' ? !!game.quiet?.[me] : Object.hasOwn(game.guesses, me),
     quietSubmitted: Boolean(game.quiet?.[me]),
     quietEligible: me >= 0 && me !== turn && game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me),
+    ...(game.musicPause ? { pausedMs: game.musicPause.remaining } : {}),
+    ...(dedicatedMusic && phase === 'reveal' && !game.result.reviewable && !game.result.confirm ? { canMusicNext: true } : {}),
     ...(host && canRestartTimer(game) ? { canRestartTimer: true } : {}),
     ...(host && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
     choice: me === turn || host && !game.practice ? game.guesses[turn] ?? null : null,
     ...(game.provider === 'youtube'
       ? { ...((host && phase === 'cue' || dedicatedMusic && phase !== 'lobby') ? { scanCode: game.scanCode } : {}),
-          ...(dedicatedMusic && game.scanAccepted && ['cue', 'lead-in', 'turn'].includes(phase) ? { payload: song.payload } : {}) }
+          ...(dedicatedMusic && ['cue', 'lead-in', 'turn', 'steal'].includes(phase) ? { payload: song.payload } : {}) }
       : (host || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
     ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),
     ...(host && phase === 'reveal' && game.result.reviewable ? {

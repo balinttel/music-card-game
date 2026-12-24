@@ -15,7 +15,7 @@ test('invitation validation keeps the private fragment on allowed join pages', a
   assert.deepEqual(parseInvitation(app.href + '?room=ABC234#invite=invalid', app), { code: 'ABC234', token: null });
 });
 
-test('YouTube scans are private to the dedicated phone and start one full turn after PLAYING', async t => {
+test('only the music phone can start, pause, resume and advance the current YouTube song', async t => {
   const { rooms } = await import('../server/api.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
   let now = 100;
@@ -48,13 +48,11 @@ test('YouTube scans are private to the dedicated phone and start one full turn a
   const player = { ...send(guest, 'state'), key: guest.key };
   assert.equal(player.payload, undefined);
   assert.equal(player.scanCode, undefined);
-  assert.equal(music.payload, undefined);
-  assert.throws(() => send(player, 'scan-play', { payload: host.scanCode }), /assigned/);
-  assert.throws(() => send(music, 'scan-play', { payload: 'different song' }), /current song/);
-  assert.throws(() => send(music, 'music-playing', { payload: host.scanCode }), /before playing/);
-  const scan = send(music, 'scan-play', { payload: music.scanCode });
-  assert.match(scan.payload, /^https:\/\/www\.youtube\.com\/watch\?v=/);
-  assert.equal(scan.until, 0);
+  assert.match(music.payload, /^https:\/\/www\.youtube\.com\/watch\?v=/);
+  assert.equal(host.payload, undefined);
+  assert.throws(() => send(player, 'music-playing', { payload: host.scanCode }), /assigned/);
+  assert.throws(() => send(music, 'music-playing', { payload: 'different song' }), /changed/);
+  assert.throws(() => send(music, 'music-next', { payload: music.scanCode }), /finish this round/);
   now += 45000;
   assert.equal(send(host, 'state').phase, 'cue');
   const result = send(music, 'music-playing', { payload: music.scanCode });
@@ -67,15 +65,33 @@ test('YouTube scans are private to the dedicated phone and start one full turn a
   assert.equal(turn.phase, 'turn');
   assert.equal(turn.until, result.until + 30_000);
   assert.equal(send(music, 'music-playing', { payload: music.scanCode }).until, turn.until);
+  now += 5000;
+  const paused = send(music, 'music-paused', { payload: music.scanCode });
+  assert.equal(paused.pausedMs, turn.until - now);
+  now += 40000;
+  assert.equal(send(host, 'state').pausedMs, paused.pausedMs);
+  assert.throws(() => send({ ...player, phase: 'turn' }, 'place', { slot: 0 }), /paused the clock/);
+  const resumed = send(music, 'music-playing', { payload: music.scanCode });
+  assert.equal(resumed.until, now + paused.pausedMs);
+  now = resumed.until + 1;
+  let reveal = send(host, 'state');
+  if (reveal.phase === 'steal') reveal = send(reveal, 'end-steals');
+  assert.equal(reveal.phase, 'reveal');
+  const next = send(music, 'music-next', { payload: music.scanCode });
+  assert.equal(next.round, 2);
+  assert.equal(next.phase, 'cue');
+  assert.notEqual(next.scanCode, music.scanCode);
+  assert.throws(() => send(music, 'music-next', { payload: music.scanCode }), /changed/);
+
 });
 
-test('invitation image, side menu and simulated playback work on a separate music phone', async t => {
+test('the TV player loads each song directly after admission and keeps the playback gate', async t => {
   const { chromium } = require('playwright');
   const { startServer } = await import('../server/local.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const server = startServer(Date.now, { testing: true });
+  let advanceTime = 0;
+  const server = startServer(() => Date.now() + advanceTime, { testing: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port + '/';
   const api = async body => (await fetch(base + 'api/room', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -85,7 +101,10 @@ test('invitation image, side menu and simulated playback work on a separate musi
   assert.ok(host.key, host.error);
   const input = { code: host.code, key: host.key, round: 0, phase: 'lobby' };
   const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
-  t.after(() => browser.close());
+  t.after(async () => {
+    try { await browser.close(); }
+    finally { server.close(); }
+  });
   const tv = await browser.newPage();
   await tv.route('**/api/room', async route => {
     const response = await route.fetch();
@@ -94,14 +113,14 @@ test('invitation image, side menu and simulated playback work on a separate musi
     if (data.joinOrigin) data.joinOrigin = new URL(base).origin;
     return route.fulfill({ response, json: data });
   });
-  const phone = await browser.newPage({ viewport: { width: 393, height: 851 } });
-  phone.setDefaultTimeout(7500);
+  const phone = await browser.newPage({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
+  phone.setDefaultTimeout(12000);
   await phone.route('https://www.youtube.com/**', route => {
     if (!route.request().url().endsWith('/iframe_api')) return route.fulfill({ body: '' });
     return route.fulfill({ contentType: 'text/javascript', body:
       'window.YT = { PlayerState: { PLAYING: 1 }, Player: class {' +
-      'constructor(frame, { events }) { this.events = events; window.simulatedPlayer = this; setTimeout(() => events.onReady({ target: this }), 10); }' +
-      'loadVideoById(id) { window.requestedVideo = id; } playVideo() { window.requestedVideo = "fallback"; } destroy() {} } }; window.onYouTubeIframeAPIReady();' });
+      'constructor(frame, { events }) { this.events = events; this.frame = frame; window.simulatedPlayer = this; setTimeout(() => events.onReady({ target: this }), 10); }' +
+      'loadVideoById(id, position) { window.requestedVideo = id; window.position = position; } getCurrentTime() { return 17; } playVideo() { window.requestedVideo = "fallback"; window.position = Number(new URL(this.frame.src).searchParams.get("start")); } destroy() {} } }; window.onYouTubeIframeAPIReady();' });
   });
   await tv.addInitScript(({ code, key }) => sessionStorage.setItem('myster.party.tv', JSON.stringify({ code, key })), input);
   await tv.goto(base + 'room.html');
@@ -131,8 +150,11 @@ test('invitation image, side menu and simulated playback work on a separate musi
   await phone.getByRole('heading', { name: 'Music phone · Spare' }).waitFor();
   const guest = await api({ action: 'join', code: host.code, name: 'Player', invite: host.lobby.invite });
   assert.ok(guest.key && !guest.waiting);
+  await phone.getByRole('link', { name: 'Open music player' }).click();
+  await phone.getByText('Waiting for the game', { exact: true }).waitFor();
   await tv.getByRole('button', { name: 'Start game' }).click();
-  await scan('Scan to play');
+  await tv.getByText(/turn the music phone face down/).waitFor();
+  assert.equal(await tv.locator('.tile svg').count(), 0);
   const waiting = phone.getByText('Waiting for the flip', { exact: true });
   const enableMotion = phone.getByRole('button', { name: 'Enable motion', exact: true });
   await waiting.or(enableMotion).waitFor();
@@ -150,6 +172,25 @@ test('invitation image, side menu and simulated playback work on a separate musi
   await phone.evaluate(() => window.simulatedPlayer.events.onStateChange({ data: 1 }));
   await tv.getByRole('heading', { name: 'Starting music' }).waitFor();
   await tv.getByRole('timer').waitFor();
+  await phone.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 0, gamma: 0 })));
+  await tv.getByText('Clock paused', { exact: true }).waitFor();
+  await phone.evaluate(() => {
+    window.simulatedPlayer.events.onReady({ target: window.simulatedPlayer });
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 }));
+  });
+  await phone.waitForFunction(() => window.position === 17);
+  await phone.evaluate(() => window.simulatedPlayer.events.onStateChange({ data: 1 }));
+  await tv.getByText('Clock paused', { exact: true }).waitFor({ state: 'hidden' });
+  advanceTime += 34000;
+  const end = tv.getByRole('button', { name: 'End steals' });
+  const tvNext = tv.getByRole('button', { name: 'Next song' });
+  await end.or(tvNext).waitFor();
+  if (await end.isVisible()) await end.click();
+  const phoneNext = phone.getByRole('button', { name: 'Next song' });
+  await phone.waitForFunction(() => !document.querySelector('#next-song').disabled);
+  await phoneNext.click();
+  await waiting.waitFor();
+  assert.equal((await api({ ...input, action: 'state' })).round, 2);
   await phone.getByRole('link', { name: 'Back to room' }).click();
   await phone.getByRole('heading', { name: 'Music phone' }).waitFor();
 });

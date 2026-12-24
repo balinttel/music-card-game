@@ -33,7 +33,7 @@ async function playerPage(t) {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 393, height: 851 }, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width: 393, height: 851 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
   page.setDefaultTimeout(7000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -139,6 +139,8 @@ test('early player prepares without selecting a video, then prepares a fresh pla
   await action.click();
   await tilt(179);
   assert.equal((await calls()).length, 3);
+  await frame.scrollIntoViewIfNeeded();
+  await page.waitForFunction(id => new URL(players.at(-1).url).pathname === '/embed/' + id, id);
   await page.evaluate(() => players.at(-1).ready());
   await page.waitForFunction(() => requests.length === 4);
   await page.evaluate(() => players.at(-2).ready());

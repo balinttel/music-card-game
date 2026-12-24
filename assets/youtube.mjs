@@ -3,7 +3,7 @@ import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './
 import { getLibrary } from './cards.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
-import { isYouTubeId } from './scan-target.mjs';
+import { isYouTubeId, youtubeVideoId } from './scan-target.mjs';
 
 const pageUrl = new URL(location.href);
 const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
@@ -106,7 +106,7 @@ function hideAnswer() {
 
 nextSong.disabled = songs.length < 2;
 nextSong.addEventListener('click', () => {
-  if (round || !songs.length) return;
+  if (roomMode || round || !songs.length) return;
   currentSong = (currentSong + 1) % songs.length;
   updateSongCount();
   hideAnswer();
@@ -119,10 +119,14 @@ const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-const bookmarkKey = (pageUrl.searchParams.has('room-playback') ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
+let bookmarkKey = (pageUrl.searchParams.has('room-playback') ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
 let round = null;
 let roomPlayback;
 const roomMode = pageUrl.searchParams.get('room-playback') === '1';
+let roomSong;
+let roomCue;
+let roomPosition = 0;
+let motionAuthorized = typeof window.DeviceOrientationEvent?.requestPermission !== 'function';
 
 function setAction(label, symbol) {
   action.dataset.icon = symbol;
@@ -166,12 +170,13 @@ function removeVideo(test) {
 
 function pauseOnPickup(test, prepareResume = true) {
   logEvent('Player stopped');
+  if (test.started) roomPlayback?.paused();
   const seconds = test.player?.getCurrentTime?.();
   if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
   removeVideo(test);
   test.started = false;
   test.manual = false;
-  try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position })); } catch { /* Keep the in-memory position. */ }
+  try { sessionStorage.setItem(bookmarkKey, JSON.stringify({ id: test.id, position: test.position, ...(roomMode ? { cue: roomCue } : {}) })); } catch { /* Keep the in-memory position. */ }
   setAction('End round', 'stop');
   message('Paused', 'Turn your phone face down to continue.');
   if (prepareResume) preparePlayer(test);
@@ -250,6 +255,7 @@ function connect(test) {
           logEvent('YouTube buffering');
           message('Buffering…', 'Keep the phone face down while YouTube loads the song.');
         } else if (data === YT.PlayerState.PAUSED && test.started) {
+          roomPlayback?.paused();
           message('Paused', 'Tap Play in the video to resume.');
         } else if (data === YT.PlayerState.ENDED) {
           finish('Song finished', 'Start another round or choose the next song.');
@@ -262,6 +268,7 @@ function connect(test) {
           removeVideo(test);
           return;
         }
+        if (test.started) roomPlayback?.paused();
         logEvent('YouTube error ' + data);
         const description = data === 100 ? 'This video was removed or made private. Try another song.' :
           [101, 150].includes(data) ? 'This video cannot play in an embedded player. Choose another video in Deck library.' :
@@ -352,20 +359,20 @@ function handleOrientation({beta, gamma}) {
   }
 }
 
-async function start() {
-  const song = songs[currentSong];
+async function start(position = 0) {
+  const song = roomMode ? roomSong : songs[currentSong];
   if (!song) return;
   warmApi();
   hideAnswer();
   answerButton.disabled = true;
   nextSong.disabled = true;
   logEvent('Round requested');
-  const test = {id: song.youtubeId, armed: false, faceDown: false, position: 0};
+  const test = {id: song.youtubeId, armed: false, faceDown: false, position};
   round = test;
   chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
   setAction('Cancel', 'close');
   try {
-    if (typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
+    if ((!roomMode || !motionAuthorized) && typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
         await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
       if (round === test) finish('Motion permission needed', 'Allow motion access to start playback face down.');
       return;
@@ -375,6 +382,7 @@ async function start() {
     return;
   }
   if (round !== test) return;
+  if (roomMode) motionAuthorized = true;
   test.armed = true;
   logEvent('Round armed');
   message('Waiting for the flip', 'Turn your phone face down to start playback.');
@@ -391,8 +399,11 @@ function suspendPlayback() {
 }
 
 action.addEventListener('click', () => {
-  if (!round) start();
-  else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+  if (!round) start(roomMode ? roomPosition : 0);
+  else if (roomMode && round.started) {
+    round.faceDown = false;
+    pauseOnPickup(round);
+  } else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspendPlayback();
@@ -400,7 +411,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('deviceorientation', handleOrientation);
 window.addEventListener('pagehide', suspendPlayback);
 try {
-  const saved = JSON.parse(sessionStorage.getItem(bookmarkKey));
+  const saved = roomMode ? null : JSON.parse(sessionStorage.getItem(bookmarkKey));
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
@@ -411,7 +422,9 @@ try {
     message('Paused', 'Turn your phone face down to continue.');
   }
 } catch { /* Start normally if storage is unavailable. */ }
-if (songs.length) {
+if (roomMode) {
+  message('Connecting to the room', 'Keep this page open on the music phone.');
+} else if (songs.length) {
   updateSongCount();
 } else {
   action.disabled = true;
@@ -450,30 +463,58 @@ if (!roomMode && scannedId && armFromScan) {
 
 
 if (roomMode) {
-  const stop = () => {
-    if (round) finish('Round ended', 'Return to the room for the next song.');
-    else message('Round ended', 'Return to the room and scan the current song.');
-    action.disabled = true;
-  };
   action.disabled = true;
-  nextSong.parentElement.hidden = true;
+  nextSong.disabled = true;
   chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
   document.querySelector('.deck-caption').hidden = true;
   document.querySelector('main h1').textContent = 'Music phone';
   answer.hidden = answerButton.hidden = true;
-  // A motion event must not open the player while the room session is checked.
-  const resume = round;
-  round = null;
+  const back = document.createElement('a');
+  back.className = 'button';
+  back.href = 'join.html';
+  back.textContent = 'Back to room';
+  action.parentElement.append(back);
   const { connectRoomPlayback } = await import('./room-playback.mjs');
-  roomPlayback = connectRoomPlayback(scannedId, stop);
-  if (!roomPlayback) stop();
-  else roomPlayback.connect().then(valid => {
-    if (!valid) return stop();
+
+  function updateRoom(state) {
+    const id = state?.payload && youtubeVideoId(state.payload);
+    nextSong.disabled = !state?.canMusicNext;
+    if (!id) {
+      if (round) finish('Playback ended', '');
+      roomCue = roomSong = null;
+      action.disabled = true;
+      if (!state) message(state === null ? 'Music session ended' : 'Reconnecting…',
+        state === null ? 'Return to the room and join as the music phone.' : 'Keep this page open.');
+      else if (state.phase === 'lobby') message('Waiting for the game', 'The first track appears when the host starts.');
+      else if (state.phase === 'finished') message('Game finished', 'Return to the room for the results.');
+      else message('Song ended', state.canMusicNext ? 'Tap Next song when everyone is ready.' : 'Wait for the host to review the result.');
+      nextSong.disabled = !state?.canMusicNext;
+      return;
+    }
+    if (roomCue === state.scanCode) return;
+    if (round) finish('Song changed', '');
+    roomCue = state.scanCode;
+    roomSong = { youtubeId: id };
+    bookmarkKey = 'myster.tv.bookmark.' + state.code;
+    let position = 0;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(bookmarkKey));
+      if (saved?.cue === roomCue && saved.id === id && Number.isSafeInteger(saved.position)) position = saved.position;
+    } catch { /* Start the song from the beginning. */ }
+    roomPosition = position;
     action.disabled = false;
-    if (resume) round = resume;
-    else if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
+    if (motionAuthorized) void start(position);
+    else {
       setAction('Enable motion', 'play');
-      message('Ready to scan and play', 'Enable motion, then turn the phone face down.');
-    } else start();
+      message('Enable motion to play', 'Tap Enable motion, then turn the phone face down.');
+    }
+  }
+  roomPlayback = connectRoomPlayback(updateRoom);
+  nextSong.addEventListener('click', () => {
+    if (nextSong.disabled) return;
+    roomPlayback?.next();
+    nextSong.disabled = true;
   });
+  if (roomPlayback) void roomPlayback.connect();
+  else updateRoom(null);
 }

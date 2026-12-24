@@ -14,16 +14,13 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 The playtest requires no login. Computer players and difficulty appear under **Playtest settings**. For a local playtest, start the room service with `MYSTER_PLAYTEST=1 npm start`. Release room creation rejects those options.
 
-## Play the public beta
+## Play with friends
 
-[Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join from a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)
+Open [Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) on a TV or laptop. Players can [join from their phones](https://myster-phone-beta.balynth.chatgpt.site/join.html) without an account. Private invitations go directly to the name form. Strict rooms require host approval for every player.
 
-The hosted beta accepts guests without a login. Keep the invitation within your group. Choose Strict to approve every player. Only the host can close the room. The room service stores the selected songs, names, guesses and game state until closure or expiry. Rooms expire after four hours and the service clears expired records on room creation.
+Use a [dedicated music phone](https://myster-phone-beta.balynth.chatgpt.site/join.html?music=1) and approve it in the lobby. In YouTube rooms, open the music player once. Turn it face down to start playback and the room clock. Pick it up to pause both. Flip again to resume from the bookmark. After reveal, tap **Next song** on the music phone. The host handles disputed results and can run the clock manually. In QRSong rooms, scan the song with the official scanner set to Spotify and start the clock from the TV.
 
-Choose **Solo practice** for one screen or add computer players to a party for a TV and one human phone. Each computer uses the same deadlines and scoring as a guest. In the lobby, **Set music phone** gives a seated player the current cue and permission to start the clock. A spare phone can also scan the TV without taking a seat.
-
-In QRSong, select Spotify and Hidden Mode. The owner verified playback to a background Spotify Web Player tab with an ordinary Spotify track and with a provider-issued card. **Try QRSong on Android** asks Chrome to hand a plain Spotify URL to the installed QRSong app. This is experimental. If Chrome stays on the page, scan the same song on the TV with QRSong. A spare phone using its regular camera can open the Spotify track if QRSong rejects the code. Keep that display out of view to avoid spoilers. Press **Start timer** when audio starts, and pause in the playback app at reveal.
-
+The service stores room data until the host closes the room or it expires after four hours.
 
 ## Base decks
 

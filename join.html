@@ -14,7 +14,9 @@
     // GitHub Pages has no room API. Keep unrelated parameters and fragments private.
     if (location.hostname === 'balinttel.github.io') {
       const destination = new URL('https://myster-phone-beta.balynth.chatgpt.site/join.html');
-      const room = new URLSearchParams(location.search).get('room')?.toUpperCase();
+      const query = new URLSearchParams(location.search);
+      const room = query.get('room')?.toUpperCase();
+      if (query.get('music') === '1') destination.searchParams.set('music', '1');
       const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
       if (/^[A-Z2-9]{6}$/.test(room ?? '')) {
         destination.searchParams.set('room', room);

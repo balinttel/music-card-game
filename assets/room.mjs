@@ -1,6 +1,5 @@
 import { loadBaseDecks, onlyPersonalDecks } from './deck-picker.mjs';
 import { cardPayload } from './cards.mjs';
-import { youtubeVideoId } from './scan-target.mjs';
 import { playableMix, recordingDuplicates } from './deck-mix.mjs';
 import { parseInvitation } from './room-invitation.mjs';
 import { render } from './room-view.mjs';
@@ -210,11 +209,11 @@ function showError(message) {
 function tick() {
   const timer = el('left');
   if (!timer || !state) return;
-  const left = Math.max(0, Math.ceil((state.until - offset - Date.now()) / 1000));
+  const left = Math.max(0, Math.ceil((state.pausedMs ?? (state.until - offset - Date.now())) / 1000));
   if (timer.textContent !== String(left)) timer.textContent = left;
   timer.parentElement.classList.toggle('urgent', left <= 5);
   for (const control of el('game').querySelectorAll('#place button, [data-placement-edit]')) {
-    control.disabled = left === 0;
+    control.disabled = left === 0 || Boolean(state.pausedMs);
   }
   const duration = state.phase === 'lead-in' ? state.scanDelay : state.seconds;
   timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / duration) + '%');
@@ -298,24 +297,11 @@ function preview(slot) {
 
 async function send(action, details = {}) {
   if (action === 'scan') {
-    const { payload, scanCode, phase, round, provider: roomProvider } = state;
+    const { payload, phase, round } = state;
     try {
-      if (roomProvider === 'youtube') {
-        const { openRoomScanner } = await import('./room-scanner.mjs');
-        if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
-        openRoomScanner('Scan to play', 'Point at the song QR on the TV.', async value => {
-          if (value !== scanCode) return 'Scan the current song QR on the TV.';
-          const result = await send('scan-play', { phase, round, payload: value });
-          const id = result && youtubeVideoId(result.payload);
-          if (!id) return 'The room did not accept this scan. Try again.';
-          sessionStorage.setItem('myster.room.playback', JSON.stringify({ code: result.code, round, scanCode, id }));
-          location.assign('youtube.html?video=' + id + '&room-playback=1');
-        });
-      } else {
-        const { scanRoomSong } = await import('./room-scan.mjs');
-        if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
-        scanRoomSong(payload, async code => Boolean(await send('scan-play', { phase, round, payload: code })));
-      }
+      const { scanRoomSong } = await import('./room-scan.mjs');
+      if (state?.phase !== phase || state.round !== round || document.querySelector('.room-scanner[open]')) return;
+      scanRoomSong(payload, async code => Boolean(await send('scan-play', { phase, round, payload: code })));
     } catch { showError('Cannot open the room scanner. Ask the host to start the timer.'); }
     return;
   }

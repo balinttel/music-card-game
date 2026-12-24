@@ -467,6 +467,11 @@ export function render(root, s, send, interaction = {}) {
     actions.append(b);
     return b;
   };
+  const musicPlayer = () => {
+    const link = node('a', 'Open music player', 'button primary');
+    link.href = 'youtube.html?room-playback=1';
+    actions.append(link);
+  };
   const heading = value => area.append(node('h1', value, 'turn-heading'));
   const note = value => area.append(node('p', value));
   grid.append(area);
@@ -504,7 +509,7 @@ export function render(root, s, send, interaction = {}) {
         }[privacy]);
       } else note('Lobby locked. Only seated players can return.');
       if (s.provider) {
-        note(s.musicPhone ? 'Music phone · ' + s.musicPhone : 'On the spare phone, scan the invitation and select Join as the music phone.');
+        note(s.musicPhone ? 'Music phone · ' + s.musicPhone : 'On the spare phone, join with this room code and select Join as the music phone.');
         if (s.musicPhone) command('Remove music phone', 'remove-music', false);
       } else if (s.players.length) actions.append(musicPicker());
       else note('After your phone joins, select it under Music phone for Scan & play.');
@@ -526,7 +531,8 @@ export function render(root, s, send, interaction = {}) {
       }
     } else if (s.dedicatedMusic) {
       heading('Music phone · ' + s.musicPhone);
-      note('Wait for the host to start the game.');
+      if (s.provider === 'youtube') musicPlayer();
+      else note('Wait for the host to start the game.');
     } else {
       area.append(node('div', 'Room ' + s.code, 'kicker'));
       heading('You’re in, ' + me.name);
@@ -542,9 +548,8 @@ export function render(root, s, send, interaction = {}) {
     area.append(scoreboard(s, send));
   } else if (s.dedicatedMusic) {
     heading('Music phone');
-    if (s.phase === 'cue' && s.provider === 'youtube') {
-      note('Scan the song QR on the TV.');
-      command('Scan to play', 'scan');
+    if (s.provider === 'youtube' && s.phase !== 'finished') {
+      musicPlayer();
     } else if (s.phase === 'cue') {
       note('Open the QRSong scanner with Spotify selected and scan the TV. The host starts the timer when the song plays.');
     } else if (s.phase === 'finished') {
@@ -567,9 +572,9 @@ export function render(root, s, send, interaction = {}) {
       if (s.provider) {
         if (host) {
           const youtube = s.provider === 'youtube';
-          grid.append(qr(youtube ? s.scanCode : s.payload, youtube ? 'Scan this song in Myster' : 'Scan this song in QRSong with Spotify selected'));
+          if (!youtube) grid.append(qr(s.payload, 'Scan this song in QRSong with Spotify selected'));
           note(youtube
-            ? s.musicPhone ? s.musicPhone + ' can scan this on the music phone.' : 'The music phone can request to join in the lobby.'
+            ? s.musicPhone ? 'Waiting for ' + s.musicPhone + ' to turn the music phone face down.' : 'The music phone can request to join in the lobby.'
             : 'Scan with the official QRSong scanner. Start the timer when the music plays.');
           command(youtube ? 'Start timer manually' : 'Start timer', 'play', !youtube);
           if (s.round < s.total) command('Skip song', 'skip', false);
@@ -686,6 +691,10 @@ export function render(root, s, send, interaction = {}) {
         else if (s.confirmFinal) command('Confirm final score', 'confirm');
         else command('Next song', 'next');
       } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
+    }
+    if (s.pausedMs) {
+      note('Clock paused');
+      if (host) command('Resume clock manually', 'resume-timer', false);
     }
     if (s.canRestartTimer) command('Restart timer', 'restart-timer', false);
     if (host || s.song || s.practice) {
