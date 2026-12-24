@@ -4,13 +4,19 @@
 
 Read the [beta 1.0 handoff](BETA_1_0_HANDOFF.md) for the approved plan, current code and playtest baselines, catalogue input, and checkpoint acceptance criteria. The next conversation uses GPT Sol.
 
-## Beta gameplay playtest
+## Beta 1.0 playtest
 
-The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) is on Sites revision `d48e736` (version 8), confirming the synchronized worker and the winning-target layout. The corresponding app commits are `a3e00ce` and `2492f65` in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) serves Sites version 10, source `2a609c7`, deployment `appgdep_6b2d04c3a6d48191affbb21e30f84f13`. App revision `28a972d` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Frontend and worker were built together. See [verified results](TEST_RESULTS.md) for the automated evidence.
+
+- Two phones use [QR cards to scan](https://myster-playtest.balynth.chatgpt.site/deck.html?mode=youtube) and [Scan to play](https://myster-playtest.balynth.chatgpt.site/scan.html).
+- TV mode uses [Host on TV](https://myster-playtest.balynth.chatgpt.site/room.html), [Music phone](https://myster-playtest.balynth.chatgpt.site/join.html?music=1), and [Join as a player](https://myster-playtest.balynth.chatgpt.site/join.html). The host approves the music role separately. Computer seats and difficulty are in Playtest settings.
+- One phone uses [Live deck](https://myster-playtest.balynth.chatgpt.site/youtube.html).
 
 Confirm the camera permission prompt and face-down start on Xiaomi, then pick up and flip again to check bookmark resume. Repeat with QR Cards and Scan to play on separate phones, then with the TV and approved music phone. Confirm the TV gets the full turn after the grace period. For QRSong, check Spotify background playback and the manual host timer. Exact card fit and long-edge alignment require a physical print from the owner's printer and a measurement of the owner's cards.
 
-## Scan & play experiment
+The next bounded work is reviewing provider metadata for the private catalogue candidates and recording physical results. Keep the production release on hold until the owner approves. Help copy remains deferred.
+
+## Earlier QRSong handoff experiment
 
 The host can choose a music phone next to Start game or on the song screen before the timer starts, and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then shows Open QRSong. Tap it to hand off using the joined tab. If Android rejects the link, open QRSong directly and scan the TV QR. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
 

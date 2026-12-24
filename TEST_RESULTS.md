@@ -1,5 +1,29 @@
 # Myster test results
 
+## Beta 1.0 playtest verification
+
+App revision `28a972d` in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Sites revision `2a609c7`, version 10, deployment `appgdep_6b2d04c3a6d48191affbb21e30f84f13`, is live on the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/).
+
+- All 62 app tests passed on `ba0ccd0`. After the startup changes, targeted browser checks covered two-phone QR cards, TV invitations and the separate music role, the drawer, offline navigation, library and PIN behavior, and the prepared player. The player fixture's readiness is now deterministic, and both player tests passed on the updated build. All five SQLite-backed Sites worker tests passed.
+- Fifteen signed-out HTTPS assets matched the deployed app revision byte for byte. The live worker passed private admission, music-role approval, goal 17, cue privacy, scan validation, and an idempotent grace deadline. Browser tests simulated motion and YouTube events. Target arrows were checked at 320, 393 and 1280 pixels.
+- The library checks covered basic-deck browsing, persistent list mode and keyboard ordering, local customization and original restoration, hide and restore, and the edit PIN. Chromium produced a two-page A4 PDF with 60 × 60 mm cards and a 50 mm guide. All three sample QRs decoded from the rasterized front, and answer columns matched the rear sheet's mirrored placement.
+
+Lighthouse 13.9.1 ran the mobile and desktop presets against the version 10 app revision. Accessibility, best practices and SEO scored 100 on all 16 runs. Agentic browsing scored 100 except for Deck library on desktop, which scored 99.
+
+| Route | Mobile performance | Desktop performance |
+| --- | ---: | ---: |
+| Home | 100 | 100 |
+| TV setup | 100 | 100 |
+| Join | 100 | 100 |
+| QR cards | 98 | 100 |
+| Live deck | 100 | 100 |
+| Deck library | 89 | 100 |
+| Print | 94 | 100 |
+| Scan to play | 100 | 100 |
+
+Physical checks still needed on Xiaomi and TV include camera permissions and decode, audible timing, pickup and bookmark resume, and QRSong background playback. Printing still needs a ruler check on the owner's card edition and a long-edge duplex run on the owner's printer.
+
+
 ## Scan & play
 
 - Room tests cover designated-phone authorization, rejection of a wrong or repeated QR, a three-second grace period that runs on the server, and a host-only timer restart.

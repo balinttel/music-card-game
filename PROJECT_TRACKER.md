@@ -1,11 +1,14 @@
 # Myster beta tracker
 
-## Beta 1.0 gameplay checkpoint
+## Beta 1.0 playtest
 
-Draft PR #14 uses `review/ui-ux`. Lobby admission now supports camera and image invitations, a shared drawer, and URL validation. A host approves one dedicated music phone separately from scoring seats. In YouTube rooms, the phone scans an opaque round QR, uses the existing face-down player, and starts the server grace period on the first PLAYING event. QRSong uses the official scanner and host timer. Playtest settings expose computer players and difficulty. Release room creation rejects them.
+The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) serves Sites version 10, built from source `2a609c7`. App revision `28a972d` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
 
-The private catalogue reconciliation is recorded in [DECK_CATALOG.md](DECK_CATALOG.md). Provider verification for the new candidates and physical Xiaomi, TV and printer checks remain open. Next checkpoint is the shared deck selector, library overview and print selection after gameplay verification.
+Lobby admission works through private invitation links, camera and image scanning, or code entry. A host approves one dedicated music phone separately from scoring seats. In YouTube rooms, the phone scans an opaque round QR, uses the existing face-down player, and starts the server grace period on PLAYING. QRSong uses the official scanner and host timer. The winning target uses stacked arrows beside Turn length. Computer players and difficulty are in Playtest settings.
 
+The shared deck selector shows basic and personal decks with provider counts. The library stores view mode, deck order and local basic-deck customizations. Existing PIN protection covers edits. Printing supports filtered selection, black and white or color, a 50 mm guide and A4 duplex pages.
+
+The private catalogue reconciliation is in [DECK_CATALOG.md](DECK_CATALOG.md). Next, record physical Xiaomi, TV and printer results and verify provider metadata for the review candidates. The production release remains on hold.
 
 ## Room scan timing
 
