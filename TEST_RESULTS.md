@@ -1,5 +1,9 @@
 # Myster test results
 
+## Classical print download verification
+
+All 383 full-deck QR cards and 12 sample cards decoded from rasterized PDF fronts and matched their expected Spotify URLs. All six files were A4, with mirrored answers, 60 mm cards, and a 50 mm calibration guide. Spotify returned track metadata for one sample from each deck. Two app print regressions and all six Worker tests passed. The two public pages and all six download responses matched the tested files byte for byte without sign-in. Physical printing, phone scanning, and playback remain to be checked. [Playtest version 13 downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
 ## Room recovery and manual steals verification
 
 All 36 focused app tests passed, seven targeted tests passed in the final run, and all six playtest Worker tests passed. Coverage included both accepted steal answers, seat recovery, late-player eligibility, and host actions on the dedicated music phone.

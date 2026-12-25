@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Classical print downloads
+
+The [classical PDF downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html) are live without a login in Sites version 13, source `68b41da`, deployment `appgdep_6b2e7e96158881919bedd363eba8a113`. Both the five full decks and the [12-card scan test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) use A4 with answers on the reverse. Print at 100% with long-edge flip and scan with QRSong using Spotify. The [draft PR #14](https://github.com/balinttel/music-card-game/pull/14) includes the print entry link and the PDF generator. Run `node scripts/classical-print.mjs decks` with Chromium available to regenerate locally. See [verification](TEST_RESULTS.md).
+
 ## Room recovery and manual steals
 
 The [no-login TV playtest](https://myster-playtest.balynth.chatgpt.site/room.html) runs Sites version 12, source `201f739`, deployment `appgdep_6b2d4a8c46e48191857edeee1c9f3e5d`. App revision `4b800c6` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).

@@ -10,7 +10,7 @@ import { GameError, check } from './game.mjs';
 
 const root = new URL('../', import.meta.url);
 const types = { '.css': 'text/css', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.csv': 'text/csv', '.webmanifest': 'application/manifest+json' };
+  '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.csv': 'text/csv', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
 const addresses = () => Object.values(networkInterfaces()).flat().filter(ip => ip.family === 'IPv4' && !ip.internal).map(ip => ip.address);
 
 // Admission attempts include bad codes. Gameplay and reconnect polls use a separate path.

@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Classical print downloads
+
+Playtest version 13 adds five full classical PDFs and a one-sheet sample. Signed-out download, PDF decoding, and sampled Spotify metadata were verified. Next, print the sample and confirm phone scanning and audible playback. [Classical downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
 ## Room recovery and manual steals
 
 Playtest version 12 adds saved-seat rejoining, players joining mid-game, three starting steals, the microphone Steal button, and shared host controls for the dedicated music phone. Countdown expiry keeps the song available until Next player closes steals. Physical phone verification is pending. [No-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html) · [Verification](TEST_RESULTS.md)
