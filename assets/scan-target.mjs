@@ -25,6 +25,10 @@ function youtubeId(url) {
   return isYouTubeId(id) ? id : null;
 }
 
+export function youtubeVideoId(value) {
+  return youtubeId(asHttpsUrl(value));
+}
+
 function spotifyId(value, url) {
   const uri = /^spotify:track:([A-Za-z0-9]{22})$/.exec(value);
   if (uri) return uri[1];

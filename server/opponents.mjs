@@ -16,7 +16,7 @@ export function planOpponents(game, start) {
     }
     if (game.phase === 'steal') {
       if (i !== game.turn && player.credits) {
-        schedule('steal', 2 + Math.random() * Math.min(10, game.stealSeconds - 3), { answers });
+        schedule('steal', 2 + Math.random() * 10, { answers });
       }
     } else if (i === game.turn) {
       const line = player.timeline;

@@ -1,5 +1,23 @@
 # Myster bugs and rejected experiments
 
+## Beta 1.0 verification gaps
+
+- The submitted YouTube candidates await independent metadata and embed checks. The provider metadata endpoint returned a proxy 403. The private reconciliation report retains conflicts and missing entries.
+- Signed-out HTTP and simulated phone checks cover invitation forwarding, QR admission, the music role and synchronized timing. External-camera behavior, motion, audible timing and QRSong on Xiaomi require a physical test.
+- The A4 PDF uses 60 mm cards and a 50 mm guide. The owner's card size and physical long-edge printer alignment are unverified.
+
+
+## Scan & play app handoff
+
+The Xiaomi reported an armed TV timer but a return to Join room with no playback. The automatic Android link opened a separate tab, where the room's session was unavailable. The scanner now keeps the room open and offers a same-tab Open QRSong link after the QR is accepted. A rejected Android intent returns to that joined tab and shows the direct QRSong scanner fallback. Actual playback from an ordinary Spotify link still requires a Xiaomi check.
+
+## Fixed in the second UI pass
+
+- The camera fallback inherited white text on a white button. The Scan an image action now uses dark text.
+- The library action menu initially inherited a rule that hid it while edits were locked. The settings trigger stays accessible for PIN unlock and backup, with cross-tab and idle-lock coverage.
+- Sticky submit controls could cover the year input or wheel. The active player's fields stay inline and the wheel opens in its own dialog.
+
+
 PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. PR #10 at `6077e1a` puts the countdown and official player in one square and prepares the empty player on pickup. Beta Android traces show prepared resume in 742–772 ms. A flip before the empty player becomes ready can still fall back to standard startup. That case remains untested on Android.
 
 | Scope | Observation | Follow-up |

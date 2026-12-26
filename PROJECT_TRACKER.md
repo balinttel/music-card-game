@@ -1,5 +1,57 @@
 # Myster beta tracker
 
+## Duplex print alignment
+
+Playtest version 14 adds printed registration marks and front-side cut lines to the print tool and classical PDFs. Measure the physical test sheet before printing a full deck. [One-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) · [Verification](TEST_RESULTS.md)
+
+## Classical print downloads
+
+Playtest version 13 adds five full classical PDFs and a one-sheet sample. Signed-out download, PDF decoding, and sampled Spotify metadata were verified. Next, print the sample and confirm phone scanning and audible playback. [Classical downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
+## Room recovery and manual steals
+
+Playtest version 12 adds saved-seat rejoining, players joining mid-game, three starting steals, the microphone Steal button, and shared host controls for the dedicated music phone. Countdown expiry keeps the song available until Next player closes steals. Physical phone verification is pending. [No-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html) · [Verification](TEST_RESULTS.md)
+
+## Christmas songs and bingo
+
+Playtest version 11 adds the [Christmas songs deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) and bingo credits in the library, reveals, and print. The 21 built-in decks contain 961 classified card entries out of 1,657. Unclassified credits can be reviewed and edited in the library. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). See [verification](TEST_RESULTS.md).
+
+## Beta 1.0 playtest
+
+The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) serves Sites version 10, built from source `2a609c7`. App revision `28a972d` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
+Lobby admission works through private invitation links, camera and image scanning, or code entry. A host approves one dedicated music phone separately from scoring seats. In YouTube rooms, the phone scans an opaque round QR, uses the existing face-down player, and starts the server grace period on PLAYING. QRSong uses the official scanner and host timer. The winning target uses stacked arrows beside Turn length. Computer players and difficulty are in Playtest settings.
+
+The shared deck selector shows basic and personal decks with provider counts. The library stores view mode, deck order and local basic-deck customizations. Existing PIN protection covers edits. Printing supports filtered selection, black and white or color, a 50 mm guide and A4 duplex pages.
+
+The private catalogue reconciliation is in [DECK_CATALOG.md](DECK_CATALOG.md). Next, record physical Xiaomi, TV and printer results and verify provider metadata for the review candidates. The production release remains on hold.
+
+## Room scan timing
+
+- Draft PR #14 adds Scan & play to the designated music phone, a server-timed grace period and a host restart for a stalled handoff.
+- Next device check is whether QRSong opens from an asynchronous scan on Xiaomi Chrome and how long playback takes to start.
+
+## Round timing playtest
+
+- Editable placement until zero, six turn lengths and untimed steals implemented for draft PR #14 and the separate playtest.
+- Next phone check: save a spot, change it, wait for the deadline, then check that the host can end the untimed steal round.
+
+## UI refinement · draft PR #14
+
+- Finger placement and compact phone actions, TV timeline and score layout, searchable deck covers and library sheets implemented on `review/ui-ux`.
+- Next, review the screenshots and run the device checks in [HANDOFF.md](HANDOFF.md).
+
+
+## UI and UX implementation
+
+The approved review is implemented on `review/ui-ux`. TV setup prioritizes game settings, the lobby keeps Start visible, and the active timeline stays above paged timelines. Phone play has a keyboard-selectable year wheel, touch placement feedback and scoring hints. Quiet points require zero steal credits, and a submitted steal blocks a quiet tip for the same song. Library actions precede the song list, with illustrated standard choices and explicit playback counts. The scanner offers image upload inline on camera failure, and the print preview supports keyboard access and actual-size zoom.
+
+The [original audit](docs/ux/README.md) records the pre-change baseline. Physical Xiaomi, TV distance and remote-control checks are the next milestone. The production Sites worker needs a synchronized release of the scoring and interface changes after review.
+
+## UI and UX review · awaiting discussion
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) merged at `4cc7cc5`. GitHub CI passed. Pages served matching home, room, join, service worker and catalogue files. The [illustrated audit](docs/ux/README.md) on `review/ui-ux` covers 65 captured states, including a three-player walkthrough. Discuss TV layout, quiet-point eligibility and provider selection before implementation. The release remains unchanged.
+
 ## Party beta release · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 App snapshot `af5ac66` includes the deck library, 20 standard packs, mixed decks, TV rooms, solo practice, hidden points, host review and Pages routing. See [release checks](TEST_RESULTS.md) and [handoff](HANDOFF.md). Next deliver a UI and UX audit on a separate branch for owner review before implementation. Earlier entries below describe historical builds.

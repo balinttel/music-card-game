@@ -1,5 +1,73 @@
 # Myster beta handoff
 
+## Duplex print alignment
+
+The [one-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) and all five classical downloads have four registration marks on both sides and cut lines on the QR side. Playtest version 14 uses source `b2659a0`, deployment `appgdep_6b2feea8081c8191aad194cb4f23b606`. Print one copy on A4 at 100% with long-edge flip and compare all four marks against a light. The next check is on the physical printer. [Draft PR #14](https://github.com/balinttel/music-card-game/pull/14)
+
+## Classical print downloads
+
+The [classical PDF downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html) are live without a login in Sites version 13, source `68b41da`, deployment `appgdep_6b2e7e96158881919bedd363eba8a113`. Both the five full decks and the [12-card scan test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) use A4 with answers on the reverse. Print at 100% with long-edge flip and scan with QRSong using Spotify. The [draft PR #14](https://github.com/balinttel/music-card-game/pull/14) includes the print entry link and the PDF generator. Run `node scripts/classical-print.mjs decks` with Chromium available to regenerate locally. See [verification](TEST_RESULTS.md).
+
+## Room recovery and manual steals
+
+The [no-login TV playtest](https://myster-playtest.balynth.chatgpt.site/room.html) runs Sites version 12, source `201f739`, deployment `appgdep_6b2d4a8c46e48191857edeee1c9f3e5d`. App revision `4b800c6` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
+An existing player can use Rejoin room on their original browser or request their seat by entering the same name on another device. The TV host or approved music phone can approve the recovery without changing the seat or score. Late players enter on the next song. Start a new room for three steals per player and the standard answer rule of artist and title together or the exact year. The countdown opens steals while playback stays available. Next player closes steals and reveals the result, then Next song starts the next round. The music phone exposes the same in-room controls. See [verification](TEST_RESULTS.md).
+
+## Christmas songs and bingo playtest
+
+The [no-login Christmas deck](https://myster-playtest.balynth.chatgpt.site/deck.html?deck=base-christmas&mode=qrsong&bingo=1) is in Sites version 11, source `50a7396`, deployment `appgdep_6b2d2d725dcc81919756792e8de723ad`. App revision `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
+The deck has 30 recordings with Spotify track links and 10 with YouTube links. Artist type and featured credits appear after reveal and on printed answer sides. Use the filter for cards with classified artists. Device checks still need to confirm actual playback and a printed bingo round. Production release requires separate approval.
+
+## Public TV release with a dedicated music phone
+
+The [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) runs Sites version 6, source `f84ea1f`, deployment `appgdep_6b2d231d30f08191a8a3f9bda9fa0558`. App source is `b6d65ed` on `review/ui-ux`.
+
+An approved [music phone](https://myster-phone-beta.balynth.chatgpt.site/join.html?music=1) opens the room-controlled YouTube player once. It loads the current song from the room. Face-down playback starts the clock, pickup pauses playback and the clock, and the next flip resumes both. Next song becomes available after reveal unless the host must review a steal. The host can run the clock manually. Players use the [separate Join page](https://myster-phone-beta.balynth.chatgpt.site/join.html).
+
+GitHub Pages still publishes from `main`, which already forwards the room routes to this public service. Changing the Pages source to `review/ui-ux` requires the repository owner to sign in. Use the direct public links for friend testing. The [contingency results](TEST_RESULTS.md) distinguish browser simulation from physical phone checks.
+
+## Beta 1.0 implementation handoff
+
+Read the [beta 1.0 handoff](BETA_1_0_HANDOFF.md) for the approved plan, current code and playtest baselines, catalogue input, and checkpoint acceptance criteria. The next conversation uses GPT Sol.
+
+## Beta 1.0 playtest
+
+The [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) serves Sites version 10, source `2a609c7`, deployment `appgdep_6b2d04c3a6d48191affbb21e30f84f13`. App revision `28a972d` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Frontend and worker were built together. See [verified results](TEST_RESULTS.md) for the automated evidence.
+
+- Two phones use [QR cards to scan](https://myster-playtest.balynth.chatgpt.site/deck.html?mode=youtube) and [Scan to play](https://myster-playtest.balynth.chatgpt.site/scan.html).
+- TV mode uses [Host on TV](https://myster-playtest.balynth.chatgpt.site/room.html), [Music phone](https://myster-playtest.balynth.chatgpt.site/join.html?music=1), and [Join as a player](https://myster-playtest.balynth.chatgpt.site/join.html). The host approves the music role separately. Computer seats and difficulty are in Playtest settings.
+- One phone uses [Live deck](https://myster-playtest.balynth.chatgpt.site/youtube.html).
+
+Confirm the camera permission prompt and face-down start on Xiaomi, then pick up and flip again to check bookmark resume. Repeat with QR Cards and Scan to play on separate phones, then with the TV and approved music phone. Confirm the TV gets the full turn after the grace period. For QRSong, check Spotify background playback and the manual host timer. Exact card fit and long-edge alignment require a physical print from the owner's printer and a measurement of the owner's cards.
+
+The next bounded work is reviewing provider metadata for the private catalogue candidates and recording physical results. Keep the production release on hold until the owner approves. Help copy remains deferred.
+
+## Earlier QRSong handoff experiment
+
+The host can choose a music phone next to Start game or on the song screen before the timer starts, and set a scan delay of 0–10 seconds during room setup. On the music phone, Scan & play checks the TV's current song QR, starts the room's grace period, then shows Open QRSong. Tap it to hand off using the joined tab. If Android rejects the link, open QRSong directly and scan the TV QR. The host can restart the clock once before answers are submitted. Scanning directly in QRSong still uses Start timer. Verify the app handoff and Spotify background playback on the Xiaomi in the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html).
+
+## Editable placements and untimed steals
+
+The separate [no-login playtest](https://myster-playtest.balynth.chatgpt.site/) is the test destination for these rules. Players can change a saved spot until the turn deadline, including after submitting a tip. The last saved spot counts. Turns offer 30, 40, 50, 60, 75 and 90 seconds. Steals have no countdown. The host can end them and let the current partial result settle. The scoring rules and music providers stay the same.
+
+## Touch and layout refinement
+
+Draft [PR #14](https://github.com/balinttel/music-card-game/pull/14) carries the second UI pass. Phone placement uses the square mystery card with a floating drag preview and a separate Lock in action. The TV shows the active timeline and compact scores, with other timelines in a dialog. Tip, Steal, release-year selection, library actions and advanced room rules open on demand. The catalogue step has square covers, search and a persistent mix summary. Game scoring and playback integrations are unchanged.
+
+The next device check is a full round on Xiaomi and a TV, including a drag to both ends of a long timeline, the keyboard and year picker, and a no-camera upload. See [TEST_RESULTS.md](TEST_RESULTS.md). Publish the room service and static build only after approval.
+
+## UI and UX implementation
+
+The approved review is implemented in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14) on `review/ui-ux`. See [verification](TEST_RESULTS.md). TV setup prioritizes game settings, the lobby keeps Start visible, and the active timeline stays above paged timelines. Phone play has a keyboard-selectable year wheel, touch placement feedback and scoring hints. Quiet points require zero steal credits, and a submitted steal blocks a quiet tip for the same song. Library actions precede the song list, with illustrated standard choices and explicit playback counts. The scanner offers image upload inline on camera failure, and the print preview supports keyboard access and actual-size zoom.
+
+The [original audit](docs/ux/README.md) records the pre-change baseline. Physical Xiaomi, TV distance and remote-control checks are the next milestone. The production Sites worker needs a synchronized release of the scoring and interface changes after review.
+
+## UI and UX review · awaiting discussion
+
+[PR #13](https://github.com/balinttel/music-card-game/pull/13) merged at `4cc7cc5`. GitHub CI passed. Pages served matching home, room, join, service worker and catalogue files. The [illustrated audit](docs/ux/README.md) on `review/ui-ux` covers 65 captured states, including a three-player walkthrough. Discuss TV layout, quiet-point eligibility and provider selection before implementation. The release remains unchanged.
+
 ## Release checkpoint · [PR #13](https://github.com/balinttel/music-card-game/pull/13)
 
 GitHub app snapshot `af5ac66` consolidates the local party work through `c339a20` plus the Pages routing fix. GitHub Pages serves the static app. Host, Join and Solo on Pages open the separate [public room service](https://myster-phone-beta.balynth.chatgpt.site/room.html) at Sites revision `312a1c3`. Its Worker and database are maintained separately. A GitHub merge does not redeploy them. Browser storage is per origin. Export a backup to move personal decks.

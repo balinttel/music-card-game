@@ -125,14 +125,21 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .print-card { display: grid; place-items: center; padding: 3mm; width: 60mm; height: 60mm; border: 1px solid #8e7d8e; text-align: center; overflow-wrap: anywhere }
 .print-card svg { width: 41mm; height: 41mm }
 .print-card strong { display: block; font-size: 1.65rem; line-height: 1.1 }
+.print-guides { display: none }
 @page { size: A4 portrait; margin: 12mm }
 @media print {
-  .card-print { background: white }
+  :root:has(.card-print), .card-print { background: white }
   .card-print main { width: 100%; padding: 0 }
   .card-print .site-header, .card-print .print-controls { display: none }
   .card-print .sheet-view { overflow: visible }
-  .card-print .sheet { break-after: page; break-inside: avoid; margin: 0 auto }
+  .card-print .sheet {
+    position: relative; width: 180mm; grid-template-rows: repeat(4, 60mm) auto;
+    break-after: page; break-inside: avoid; margin: 0 auto; padding-top: 5mm;
+  }
   .card-print .sheet:last-child { break-after: auto }
+  .card-print .print-card { border-color: transparent }
+  .print-guides { display: block; position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none }
+  .answer-sheet .print-cut-lines { display: none }
 }
 
 .card, #scan-view {
@@ -307,7 +314,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 }
 @media (max-width: 680px) {
   .choose { max-width: 23rem; margin-inline: auto; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 18px }
-  .choose a:first-child { grid-column: 1 / -1 }
+  .choose a:last-child { grid-column: 1 / -1 }
   .choose a:not(:first-child) h2 { font-size: max(.875rem, 12cqi) }
   .choose a:not(:first-child) span { font-size: max(.75rem, 8.6cqi) }
   .play-deck { width: min(100% - 2rem,26rem); grid-template-columns: 1fr; gap: 1rem }
@@ -345,7 +352,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #pin-button:hover { background: #efeee9 }
 #pin-button .glyph { width: 16px }
 .locked .song-row:disabled { opacity: 1; cursor: default }
-.locked .page-line .actions,.locked #new-card { display: none }
+.locked #library-add-button,.locked #new-card { display: none }
 .track-line { flex-wrap: wrap }
 .track-line .actions { flex-wrap: wrap }
 #pair { color: #904026 }
@@ -393,3 +400,148 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .track-grid > .number { display: none }
   .track-grid .sources { grid-column: 1 / -1; flex-direction: row; padding-left: 0 }
 }
+
+.party-entry:has(+ .choose) { margin-bottom: 16px; }
+.library .footer-tools { margin-block: .65rem 1rem; flex-wrap: wrap; }
+.library .cover-art { position: relative; }
+#library-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; z-index: 1; }
+.library-collection { display: block; font-size: .76rem; color: #44524b; }
+#base-deck-options label { display: grid; grid-template-columns: 48px minmax(0, 1fr) 22px; align-items: center; gap: .6rem; }
+#base-deck-options .catalog-cover { border-radius: 8px; }
+#base-deck-options small { display: block; }
+#base-deck-options { max-height: 53dvh; overflow-y: auto; }
+#camera-image { position: absolute; bottom: 8%; z-index: 1; }
+#scan-view:has(#camera-image:not([hidden])) #scan-hint { padding-bottom: 34px; }
+@media screen and (max-width: 760px) {
+  .song-row .song-text :is(strong,small) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) {
+  .play-deck:not(:has(.youtube-player)) .qr-source-note { margin-block: .35rem; }
+  .play-deck .card:has(#qr) { max-width: min(100%, 38svh); margin-inline: auto; }
+  .play-deck section:has(#next) > .actions { position: sticky; bottom: 0; z-index: 1; background: var(--paper); padding-block: .35rem; }
+  .song-row .track-actions { margin-top: 0; }
+}
+.scanner:has(#camera-image:not([hidden])) .scan-links a[href="scan-image.html"] { display: none; }
+
+.qr-scanner-name { position: absolute; inset: 3% 6% auto; margin: 0; font-size: clamp(.65rem, 3.8cqi, 1rem); font-weight: 700; }
+.card:has(#qr[hidden]) .qr-scanner-name { display: none; }
+.song-row .track-actions { align-self: center; }
+
+#camera-image { color: var(--ink); background: #faf9f6; border-color: #aba5ac; }
+
+.library-top { align-items: center; gap: .75rem; margin-bottom: 1.2rem; }
+.library-top h1, .library-top .actions { margin: 0; }
+.library-menu { display: grid; gap: .55rem; margin-top: 1rem; }
+.library-menu button { justify-content: start; min-height: 48px; }
+@media (max-width: 600px) {
+  .library-sheet { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}
+
+.home .home-heading { font-size: clamp(1.15rem, 3vw, 1.55rem); letter-spacing: -.025em; margin: 1.25rem 0 .6rem; }
+.home .party-entry { margin-top: 0; gap: 8px; border-radius: 0; }
+.home .party-entry a { border-radius: 12px; }
+.home .choose { margin-top: 0; }
+.home .choose h2 { margin-bottom: 0; }
+@media (max-width: 620px) {
+  .home .choose .card:last-child { width: min(100%, 235px); justify-self: center; }
+}
+@media (max-width: 600px) {
+  #editor { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}
+
+.library .library-top .actions { flex-direction: row; }
+.library-top #library-add-button { order: -1; }
+#camera-image { bottom: 13%; }
+/* Reserve the deck header's height while its saved title and counts load. */
+@media (max-width: 760px) {
+  .deck-info { flex: 1; }
+  .deck-info .actions {
+    display: grid;
+    max-width: 190px;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-rows: 44px 44px;
+    align-items: stretch;
+    justify-content: start;
+  }
+  .deck-info #play-deck { grid-area: 1 / 1; }
+  .deck-info #play-youtube { grid-area: 2 / 1; }
+  .deck-info #deck-tools { grid-area: 2 / 2; }
+  .deck-info .actions .button { justify-content: center; }
+}
+
+.home .choose .card:nth-child(-n+2) { background: linear-gradient(150deg,#e3eed9,#d2e5db,#c3dbd6); border-color: #a9c4b5; box-shadow: 0 4px 0 #b7cfc8, 0 13px 25px #47334d14 }
+
+.deck-grid-sheet { width: min(94vw, 600px); overflow: auto }
+.deck-grid-sheet > button { position: sticky; bottom: 0 }
+.deck-grid-sheet .deck-options, #library-overview .deck-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: .65rem }
+.deck-grid-sheet .deck-group, #library-overview .deck-group { margin: 1rem 0 }
+.deck-grid-sheet summary, #library-overview summary { font-weight: 700; margin-bottom: .6rem }
+.deck-tile[hidden] { display: none }
+.deck-grid-sheet .deck-tile, .library-deck .deck-tile { text-align: start; width: 100%; padding: .5rem; border: 1px solid var(--line); background: white; border-radius: .65rem }
+.deck-tile .deck-symbol, .deck-tile .deck-symbol img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .4rem }
+.deck-tile .personal-cover { background: repeating-radial-gradient(circle at 30% 65%, var(--cover-paper) 0 17%, var(--cover-ink) 18% 19%, var(--cover-paper) 20% 27%) }
+.deck-tile .stripes { background: repeating-linear-gradient(45deg, var(--cover-paper) 0 20px, var(--cover-ink) 21px 23px, var(--cover-paper) 24px 31px) }
+.deck-tile .dots { background: radial-gradient(circle, var(--cover-ink) 13%, var(--cover-paper) 15%) 0 0 / 22px 22px }
+.deck-tile strong, .deck-tile small { display: block }
+.deck-tile[aria-pressed=true] { border-color: #426650; background: var(--mint) }
+
+#library-overview[data-view=list] .deck-options { grid-template-columns: 1fr }
+#library-overview[data-view=list] .library-deck { display: flex; align-items: center; gap: .5rem }
+#library-overview[data-view=list] .deck-tile { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: .75rem; flex: 1 }
+.deck-order { justify-content: center; padding: .3rem 0 }
+.deck-order button, .track-actions button { min-width: 44px; min-height: 44px }
+#restore-basic-decks { display: flex; flex-wrap: wrap; gap: .5rem }
+.song-row .song-text :is(strong,small:first-of-type) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.song-row .source { position: relative }
+.source-tooltip { position: absolute; z-index: 1; bottom: 100%; left: 50%; translate: -50%; white-space: nowrap; border-radius: .35rem; padding: .25rem .4rem; background: var(--dark); color: white; visibility: hidden }
+.source:focus-visible .source-tooltip, .source:hover .source-tooltip { visibility: visible }
+.song-text .duplicate-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.song-row:has(.duplicate-note) .song-info .mini { outline: 2px solid #a36931 }
+@media (max-width: 600px) {
+  .track-grid .sources { display: none }
+  .track-grid.song-row { grid-template-columns: minmax(0, 1fr) 42px auto }
+  .song-row .track-actions { grid-column: auto }
+  .song-row .track-actions button { padding: .35rem }
+}
+
+
+.print-card svg { box-sizing: content-box; padding: 1mm; background: white }
+.print-gradient { background: linear-gradient(140deg, hsl(var(--print-hue) 65% 94%), hsl(calc(var(--print-hue) + 32) 65% 82%)) }
+.print-pattern[data-pattern="0"] { background: repeating-radial-gradient(circle at 30% 65%, hsl(var(--print-hue) 65% 90%) 0 7mm, hsl(var(--print-hue) 55% 78%) 7mm 8mm) }
+.print-pattern[data-pattern="1"] { background: repeating-linear-gradient(45deg, hsl(var(--print-hue) 65% 90%) 0 7mm, hsl(var(--print-hue) 55% 78%) 7mm 8mm) }
+.print-pattern[data-pattern="2"] { background: radial-gradient(circle, hsl(var(--print-hue) 55% 77%) 18%, hsl(var(--print-hue) 65% 90%) 19%) 0 0 / 8mm 8mm }
+.print-gradient, .print-pattern { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+.print-calibration { grid-column: 1 / -1; display: block; width: 50mm; margin: 3mm auto 0; border-top: 1px solid #222; text-align: center; font-size: 9pt }
+#print-picker { width: min(94vw, 560px); max-height: 85dvh }
+#print-selection { display: grid; gap: .3rem; max-height: 38dvh; overflow-y: auto }
+#print-selection label { min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: .3rem }
+.print-picker-footer { position: sticky; bottom: 0; padding-block: .4rem; background: var(--paper) }
+@media screen {
+  .card-print .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 180mm) }
+  .card-print .sheet .print-card { width: 100%; height: auto; min-width: 0; aspect-ratio: 1 }
+  .card-print .sheet svg { width: 80%; height: auto }
+  .print-calibration { width: 27.7778% }
+}
+
+.deck-quickstart { gap: .25rem; padding: .25rem 0 }
+.deck-quickstart .button { font-size: .79rem; padding: .3rem .45rem; min-height: 36px }
+.deck-order .deck-manage { display: none }
+#library-overview[data-view=list] .library-deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem }
+#library-overview[data-view=list] .deck-quickstart { grid-column: 1 }
+#library-overview[data-view=list] .deck-order { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(2, 44px); gap: .2rem }
+#library-overview[data-view=list] .deck-manage { display: grid; place-items: center }
+
+.deck-grid-option > button + button { margin-top: .25rem; width: 100%; font-size: .83rem }
+
+.bingo-filter { display: flex; align-items: center; gap: .55rem }
+.answer-copy .bingo-credit { font-size: 4.2cqi; color: #384e43 }
+.print-credits { margin: 1.3mm 0 0; font-size: .78em; font-weight: 650 }
+.deck-tile .christmas-cover { display: grid; place-items: center; color: #fff7e4; font-size: 2.25rem; background: linear-gradient(140deg, #527c63, #255c4a, #194331) }
+
+.music-room-controls { margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: .75rem }
+.music-room-controls summary { cursor: pointer; font-weight: 750 }
+.steal-mic { display: inline-flex; flex-direction: column; gap: .25rem; align-items: center; justify-content: center; min-width: 82px; min-height: 76px }
+.steal-mic svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.room-admission { margin-block: .75rem }
+.room-admission summary { cursor: pointer; font-weight: 700 }
+.room-admission .tile { max-width: 165px }

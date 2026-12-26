@@ -94,7 +94,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
     const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
     return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
   });
-  await page.goto('https://myster.test/manage.html');
+  await page.goto('https://myster.test/manage.html?deck=default');
   assert.equal(await page.locator('#scan-file').count(), 0);
   const picker = page.locator('#csv-file');
   const importCsv = async data => {
@@ -103,6 +103,7 @@ test('CSV import is atomic and exports the edited deck', async t => {
   };
   const header = 'title,artist,year,spotifyUrl,qrPayload,youtubeId,edition\n';
   const record = '"Title, with comma",Artist,2002,,https://example.com/song,jNQXAC9IVRw,Test';
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await importCsv(header + record + '\nBroken,Artist,garbage,,,,');
   assert.match(await page.locator('#review-stats').textContent(), /1 invalid/);
@@ -134,9 +135,9 @@ test('CSV import is atomic and exports the edited deck', async t => {
   await page.getByLabel('Playback mode').selectOption('qrsong');
   await page.getByText('Card 1 of 3').waitFor();
   await page.goto('https://myster.test/print.html');
-  await page.locator('.sheet svg').first().waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 3);
-  await page.goto('https://myster.test/manage.html');
+  await page.locator('.print-card svg').nth(2).waitFor();
+  assert.equal(await page.locator('.print-card svg').count(), 3);
+  await page.goto('https://myster.test/manage.html?deck=default');
   await row.getByRole('button', { name: /^Delete/ }).click();
   await page.getByRole('button', { name: 'Delete track', exact: true }).click();
   await page.getByText('Card deleted.').waitFor();
@@ -173,10 +174,16 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   await page.locator('#qr svg').waitFor();
   await page.goto(base + '/print.html');
   await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 3);
+  assert.equal(await page.locator('.print-card svg').count(), 3);
   const back = page.getByRole('region', { name: 'Answer side' }).locator('.print-card');
   assert.match(await back.nth(2).textContent(), /Let It Be/);
   assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
+  await page.emulateMedia({ media: 'print' });
+  const frontGuides = page.getByRole('region', { name: 'QR side' }).locator('.print-guides');
+  const backGuides = page.getByRole('region', { name: 'Answer side' }).locator('.print-guides');
+  assert.equal(await frontGuides.locator('.print-cut-lines').isVisible(), true);
+  assert.equal(await backGuides.isVisible(), true);
+  assert.equal(await backGuides.locator('.print-cut-lines').isVisible(), false);
 });
 
 test('home, QR and playback cards stay square on small and wide screens', async t => {
@@ -203,14 +210,13 @@ test('home, QR and playback cards stay square on small and wide screens', async 
       }
       if (name === 'index') {
         assert.equal(await cards.count(), 3);
-        for (const [href, action, detail] of [
-          ['scan.html', 'Scan a card', 'Open the camera'],
-          ['youtube.html', 'Play a deck', 'With YouTube'],
-          ['deck.html', 'Show QR cards', 'For others to scan'],
+        for (const [href, action] of [
+          ['scan.html', 'Scan to play'],
+          ['youtube.html', 'Live deck'],
+          ['deck.html', 'QR cards to scan'],
         ]) {
           const card = page.locator('.choose a[href="' + href + '"]');
           assert.ok(await card.getByRole('heading', { name: action }).isVisible());
-          assert.ok(await card.getByText(detail, { exact: true }).isVisible());
           assert.ok(await card.locator('svg[aria-hidden="true"]').isVisible());
           assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
         }
@@ -236,16 +242,17 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
     return route.fulfill({ path: path.join(__dirname, '..', url.pathname), ...type });
   });
   const base = 'https://myster.test/';
-  await page.goto(base + 'manage.html');
+  await page.goto(base + 'manage.html?deck=default');
   await page.evaluate(() => localStorage.setItem('myster.shared.deck', JSON.stringify([
     { title: 'Legacy track', artist: 'Legacy artist', year: 1985, youtubeId: 'dQw4w9WgXcQ' }
   ])));
-  await page.reload();
+  await page.goto(base + 'manage.html?deck=default');
   await page.locator('.song-row').filter({ hasText: 'Legacy track' }).getByRole('button', { name: /^Edit/ }).click();
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Legacy track');
 
   await page.locator('#editor [data-close]').click();
   assert.equal(await page.locator('#starter-deck').count(), 0);
+  await page.locator('#library-add-button').click();
   await page.locator('#open-import').click();
   await page.locator('#csv-file').setInputFiles(path.join(__dirname, '../decks/myster-starter.csv'));
   await page.locator('#import-csv').click();
@@ -260,15 +267,17 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.getByLabel('Find cards').fill('Wonderwall');
   assert.equal(await page.locator('.song-row').count(), 1);
 
+  await page.locator('#library-settings-button').click();
   await page.locator('#backup').click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backup = await (await downloadPromise).path();
+  await page.locator('#library-settings-button').click();
   await page.locator('#backup').click();
   await page.locator('#backup-file').setInputFiles(backup);
   await page.getByText('Restore as copies', { exact: true }).click();
   await page.getByText('Restored 3 decks as copies.').waitFor();
-  assert.equal(await page.locator('#active-deck option').count(), 6);
+  assert.equal(await page.locator('#active-deck option:not([value^=base-])').count(), 6);
 
   await page.goto(base + 'deck.html');
   await page.getByLabel('Active deck').selectOption({ label: 'Party' });
@@ -289,11 +298,12 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   assert.equal(await page.url(), base + 'youtube.html');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
-  await page.locator('.sheet svg').first().waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 1);
+  await page.locator('.print-card svg').first().waitFor();
+  assert.equal(await page.locator('.print-card svg').count(), 1);
   assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
-  await page.getByText('Select cards', { exact: true }).click();
-  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await page.locator('#choose-print-cards').click();
+  await page.getByRole('button', { name: 'Clear shown' }).click();
+  await page.getByRole('button', { name: 'Apply selection' }).click();
   assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isDisabled(), true);
 });
 
@@ -315,7 +325,7 @@ test('Catalog covers every requested base year and all specialist decks use vali
   const { normalizeLibrary, cardPayload } = await import('../assets/cards.mjs');
   const raw = JSON.parse(await readFile(path.join(__dirname, '../decks/myster-base-decks.json')));
   const { decks } = normalizeLibrary(raw);
-  assert.equal(decks.length, 20);
+  assert.equal(decks.length, 21);
   const classical = decks.filter(d => d.id.startsWith('base-classical-'));
   assert.equal(classical.length, 5);
   assert.equal(classical[0].cards.length, 150);
@@ -330,7 +340,7 @@ test('Catalog covers every requested base year and all specialist decks use vali
   }
   for (const deck of decks) {
     assert.equal(new Set(deck.cards.map(c => c.spotifyUrl)).size, deck.cards.length, deck.id);
-    if (!deck.id.startsWith('base-classical-') && !['base-intl', 'base-hungary'].includes(deck.id)) assert.ok(deck.cards.length >= 50 && deck.cards.length <= 100, deck.id);
+    if (!deck.id.startsWith('base-classical-') && !['base-intl', 'base-hungary', 'base-christmas'].includes(deck.id)) assert.ok(deck.cards.length >= 50 && deck.cards.length <= 100, deck.id);
     assert.ok(deck.cards.every(c => c.spotifyUrl && cardPayload(c, 'qrsong') === c.spotifyUrl &&
       (!c.youtubeId || /^[\w-]{11}$/.test(c.youtubeId))));
   }
@@ -352,6 +362,7 @@ test('Phone deck library adds selected base packs, then makes a combined QR deck
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 393, height: 851 } });
   await page.goto(origin + '/manage.html');
+  await page.locator('#library-add-button').click();
   await page.getByRole('button', { name: 'Browse base decks' }).click();
   for (const id of ['base-intl', 'base-intl-00s']) await page.locator('#base-deck-options input[value="' + id + '"]').check();
   await page.getByRole('button', { name: 'Add selected decks' }).click();

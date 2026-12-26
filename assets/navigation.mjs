@@ -4,6 +4,7 @@ const paths = {
   tv: 'M2 4h20v13H2ZM8 21h8m-4-4v4M9 8l6 2.5L9 13z',
   phone: 'M6 2h12v20H6zM11 18h2',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+  settings: 'M4 6h16M8 3v6M4 12h16m-4-3v6M4 18h16m-9-3v6',
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   scan: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m3-3h12',
   video: 'M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4ZM10 9v6l5-3z',
@@ -20,6 +21,7 @@ const paths = {
   more: 'M4 12h.1m7.9 0h.1m7.9 0h.1',
   import: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  trash: 'M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6',
   edit: 'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
   down: 'm6 9 6 6 6-6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
@@ -37,13 +39,14 @@ export function icon(name) {
   return svg;
 }
 
-const header = document.querySelector('.site-header');
+const roomNav = document.querySelector('[data-room-nav]');
+const header = roomNav || document.querySelector('.site-header');
 const current = location.pathname.split('/').pop() || 'index.html';
 const pages = [
   ['index.html', 'Home', 'home'],
-  ['scan.html', 'Scan a card', 'scan'],
-  ['youtube.html', 'Play with YouTube', 'video'],
-  ['deck.html', 'Show QR cards', 'deck'],
+  ['scan.html', 'Scan to play', 'scan'],
+  ['youtube.html', 'Live deck', 'video'],
+  ['deck.html', 'QR cards to scan', 'deck'],
   ['room.html', 'Host on TV', 'tv'],
   ['join.html', 'Join a room', 'phone'],
   ['manage.html', 'Deck library', 'library'],
@@ -71,17 +74,25 @@ for (const [href, title, symbol] of pages) {
 const mobile = matchMedia('(max-width: 800px)');
 function placeMenu() {
   drawer.close();
-  if (mobile.matches) drawer.append(rail);
+  if (roomNav || mobile.matches) drawer.append(rail);
   else header.after(rail);
 }
 placeMenu();
-mobile.addEventListener('change', placeMenu);
-header.querySelector('button').onclick = () => drawer.showModal();
+mobile.addEventListener('change', () => {
+  placeMenu();
+  if (!roomNav && !mobile.matches) renderDeckLinks();
+});
+header.querySelector('button').onclick = () => {
+  drawer.showModal();
+  renderDeckLinks();
+};
 rail.querySelector('button').onclick = () => drawer.close();
 drawer.onclick = event => { if (event.target === drawer) drawer.close(); };
 for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
 
-export function renderDeckLinks(library = getLibrary()) {
+export function renderDeckLinks(library) {
+  if ((roomNav || mobile.matches) && !drawer.open) return;
+  library ??= getLibrary();
   rail.querySelector('#deck-links').replaceChildren(...library.decks.map((deck, i) => {
     const link = document.createElement('a');
     link.href = 'manage.html?deck=' + encodeURIComponent(deck.id);

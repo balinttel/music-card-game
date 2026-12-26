@@ -1,4 +1,5 @@
 const details = {
+  'base-christmas': ['❄', 'Christmas across decades'],
   party: ['♪', 'Familiar party favorites'],
   'base-intl': ['◎', 'Decades of hits'],
   'base-hungary': ['♫', 'Hungarian radio classics'],
@@ -22,3 +23,5 @@ const details = {
   'base-classical-modern': ['𝄞', 'Impressionism meets modernism'],
 };
 export const deckDetails = id => Object.hasOwn(details, id) ? details[id] : ['♪', 'Personal deck collection'];
+
+export const hasDeckCover = id => id !== 'base-christmas' && Object.hasOwn(details, id);

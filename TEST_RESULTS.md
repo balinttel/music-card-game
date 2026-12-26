@@ -1,5 +1,82 @@
 # Myster test results
 
+## Duplex print alignment verification
+
+The six version 13 PDFs had matching mirrored card borders within 0.2 mm across all 35 page pairs. The six version 14 PDFs have cut lines on the fronts and four printed registration marks mirrored within 0.3 mm across all pairs. All 395 QR samples still decoded from the rasterized fronts and matched their original URLs. Two focused app print tests and six Worker tests passed. The print tool and all six downloads matched the signed-out build. Physical duplex alignment is pending. [Classical PDFs](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
+## Classical print download verification
+
+All 383 full-deck QR cards and 12 sample cards decoded from rasterized PDF fronts and matched their expected Spotify URLs. All six files were A4, with mirrored answers, 60 mm cards, and a 50 mm calibration guide. Spotify returned track metadata for one sample from each deck. Two app print regressions and all six Worker tests passed. The two public pages and all six download responses matched the tested files byte for byte without sign-in. Physical printing, phone scanning, and playback remain to be checked. [Playtest version 13 downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
+## Room recovery and manual steals verification
+
+All 36 focused app tests passed, seven targeted tests passed in the final run, and all six playtest Worker tests passed. Coverage included both accepted steal answers, seat recovery, late-player eligibility, and host actions on the dedicated music phone.
+
+Seven signed-out playtest pages and scripts matched the app build. A live room with synthetic cards confirmed three starting steals, late admission, and seat recovery by the music phone. At the 30-second expiry, the room retained the song payload. Next player closed steals and revealed the round. Next song made the late player eligible. Actual audio and face-down behavior still need a physical phone check. [No-login playtest](https://myster-playtest.balynth.chatgpt.site/room.html)
+
+## Christmas songs and bingo verification
+
+All 65 app tests and five playtest worker tests passed. The final targeted browser checks covered Christmas card selection, hidden credits before reveal, the solo and group labels on the QR cards, and the featured artist on the printed back. CSV credit fields round-tripped, every built-in deck had classified Spotify cards, and signed-out HTTPS QR cards, Live deck and Print routes matched the published build. Provider checks used metadata. Real audio and physical print checks remain pending.
+
+App `51dd920` is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Sites revision `50a7396` is live as playtest version 11.
+
+## Direct TV playback production contingency
+
+App `b6d65ed` passed eight last-check tests covering invitation privacy, the separate music phone, automatic song selection without a song QR, face-down playback, pause and resume, Next song, two-phone QR cards, and the original player and countdown. Tests used simulated orientation and player events.
+
+All six production worker tests passed. Nine signed-out assets matched [production](https://myster-phone-beta.balynth.chatgpt.site/) version 6, Sites source `f84ea1f`. A live room with a fixture deck verified that regular players cannot start the music clock, a music phone can join by code and approval, the first playback starts a full 30-second turn, and pickup and resumption preserve the deadline. The live smoke used API events and closed the fixture room. Audible playback, motion permission and speaker behavior still need physical confirmation.
+
+## Beta 1.0 playtest verification
+
+App revision `28a972d` in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14). Sites revision `2a609c7`, version 10, deployment `appgdep_6b2d04c3a6d48191affbb21e30f84f13`, is live on the [no-login playtest](https://myster-playtest.balynth.chatgpt.site/).
+
+- All 62 app tests passed on `ba0ccd0`. After the startup changes, targeted browser checks covered two-phone QR cards, TV invitations and the separate music role, the drawer, offline navigation, library and PIN behavior, and the prepared player. The player fixture's readiness is now deterministic, and both player tests passed on the updated build. All five SQLite-backed Sites worker tests passed.
+- Fifteen signed-out HTTPS assets matched the deployed app revision byte for byte. The live worker passed private admission, music-role approval, goal 17, cue privacy, scan validation, and an idempotent grace deadline. Browser tests simulated motion and YouTube events. Target arrows were checked at 320, 393 and 1280 pixels.
+- The library checks covered basic-deck browsing, persistent list mode and keyboard ordering, local customization and original restoration, hide and restore, and the edit PIN. Chromium produced a two-page A4 PDF with 60 × 60 mm cards and a 50 mm guide. All three sample QRs decoded from the rasterized front, and answer columns matched the rear sheet's mirrored placement.
+
+Lighthouse 13.9.1 ran the mobile and desktop presets against the version 10 app revision. Accessibility, best practices and SEO scored 100 on all 16 runs. Agentic browsing scored 100 except for Deck library on desktop, which scored 99.
+
+| Route | Mobile performance | Desktop performance |
+| --- | ---: | ---: |
+| Home | 100 | 100 |
+| TV setup | 100 | 100 |
+| Join | 100 | 100 |
+| QR cards | 98 | 100 |
+| Live deck | 100 | 100 |
+| Deck library | 89 | 100 |
+| Print | 94 | 100 |
+| Scan to play | 100 | 100 |
+
+Physical checks still needed on Xiaomi and TV include camera permissions and decode, audible timing, pickup and bookmark resume, and QRSong background playback. Printing still needs a ruler check on the owner's card edition and a long-edge duplex run on the owner's printer.
+
+
+## Scan & play
+
+- Room tests cover designated-phone authorization, rejection of a wrong or repeated QR, a three-second grace period that runs on the server, and a host-only timer restart.
+- Chromium tests exercise late music phone assignment, camera decoding and stopping the simulated camera after a match. The real QRSong handoff and Spotify playback on Xiaomi remain unverified.
+
+## Round timing changes
+
+- Regression coverage checks that the active player can replace a saved spot before the deadline, including after tips, and a placement sent after the turn closes is rejected.
+- A partial steal remains pending after five simulated minutes. Only the host can end the steal period manually. The earliest eligible partial answer still wins if nobody submits a complete answer.
+- Chromium room and practice checks exercise changing placement, all six turn lengths in setup, and practice with a 90-second turn. The Xiaomi touch and TV viewing checks remain open.
+
+## Touch and layout refinement
+
+- A simulated TV and three guest browsers completed a round sequence with a touch drag, Lock in, on-turn tips, a quiet tip, a year-wheel selection, an overtime steal and a host override. The test checks that neither placement arrow is rendered.
+- Captured the phone timeline, guest steal sheet, TV turn and reveal, and scanner image fallback in desktop Chromium. The scanner action now has visible text on the light button.
+- GitHub's Chromium regression passed after the PIN menu was restored to locked libraries. Mobile and desktop room and join entry scored 100 in all five Lighthouse categories. The library header reserves space for playback controls so saved counts can appear without moving the song list.
+- Physical Android drag, keyboard layout, long timeline and TV distance checks remain open. The draft branch has no new public release.
+
+
+## UI and UX review implementation · PR #14
+
+- A full local application run passed 56 tests after the initial implementation. The focused playback, scanner and party run passed 27 tests. A follow-up exposed duplicate heading text from the live-region announcement in a strict browser locator. Room announcements now describe transitions in distinct language.
+- The final check found the illustrated library needed the deck description module offline. The service worker now caches it. The offline navigation, QR and print regression passed in isolation after the fix.
+- A simulated TV and three guest browsers completed admission, touch placement, quiet tips, overtime, a disputed steal, host override and final scoring. In a separate synthetic test at 1280 × 720, the active row with nine cards ended at y=596. Paging the other timelines preserved the active player.
+- The review captured 56 UI states and ran 23 axe checks without violations. This covers sampled states. Physical Xiaomi, TV distance and remote-control checks are pending.
+- Lighthouse found that a sticky setup button obscured part of the privacy selector on mobile. Removing the overlap restored 100 accessibility. Deferring the catalogue until the deck step brought mobile and desktop room entry to 100 in all categories. The idle recheck reported 99 mobile performance for the library, QR deck and print preview. The corresponding desktop runs reached 100 in all categories. These measurements cover initial loads.
+
 ## PR #13 · party release at `af5ac66`
 
 - 55/55 baseline and 56/56 final tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. Default Chrome was absent on the runner. The added Chromium check intercepts the Pages entry URLs and confirms Host, Join and Solo practice route to the hosted origin without forwarding private fragments.
