@@ -125,14 +125,21 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .print-card { display: grid; place-items: center; padding: 3mm; width: 60mm; height: 60mm; border: 1px solid #8e7d8e; text-align: center; overflow-wrap: anywhere }
 .print-card svg { width: 41mm; height: 41mm }
 .print-card strong { display: block; font-size: 1.65rem; line-height: 1.1 }
+.print-guides { display: none }
 @page { size: A4 portrait; margin: 12mm }
 @media print {
-  .card-print { background: white }
+  :root:has(.card-print), .card-print { background: white }
   .card-print main { width: 100%; padding: 0 }
   .card-print .site-header, .card-print .print-controls { display: none }
   .card-print .sheet-view { overflow: visible }
-  .card-print .sheet { break-after: page; break-inside: avoid; margin: 0 auto }
+  .card-print .sheet {
+    position: relative; width: 180mm; grid-template-rows: repeat(4, 60mm) auto;
+    break-after: page; break-inside: avoid; margin: 0 auto; padding-top: 5mm;
+  }
   .card-print .sheet:last-child { break-after: auto }
+  .card-print .print-card { border-color: transparent }
+  .print-guides { display: block; position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none }
+  .answer-sheet .print-cut-lines { display: none }
 }
 
 .card, #scan-view {

@@ -1,5 +1,9 @@
 # Myster test results
 
+## Duplex print alignment verification
+
+The six version 13 PDFs had matching mirrored card borders within 0.2 mm across all 35 page pairs. The six version 14 PDFs have cut lines on the fronts and four printed registration marks mirrored within 0.3 mm across all pairs. All 395 QR samples still decoded from the rasterized fronts and matched their original URLs. Two focused app print tests and six Worker tests passed. The print tool and all six downloads matched the signed-out build. Physical duplex alignment is pending. [Classical PDFs](https://myster-playtest.balynth.chatgpt.site/classical-print.html)
+
 ## Classical print download verification
 
 All 383 full-deck QR cards and 12 sample cards decoded from rasterized PDF fronts and matched their expected Spotify URLs. All six files were A4, with mirrored answers, 60 mm cards, and a 50 mm calibration guide. Spotify returned track metadata for one sample from each deck. Two app print regressions and all six Worker tests passed. The two public pages and all six download responses matched the tested files byte for byte without sign-in. Physical printing, phone scanning, and playback remain to be checked. [Playtest version 13 downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)

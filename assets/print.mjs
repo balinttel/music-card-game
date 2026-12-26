@@ -16,6 +16,7 @@ let chosenCards = new Set();
 let draft = new Set();
 let cards = [];
 const sheets = document.getElementById('sheets');
+const guides = document.getElementById('print-guides');
 const printButton = document.getElementById('print');
 const columns = 3;
 const perSheet = columns * 4;
@@ -91,6 +92,7 @@ function renderSheets() {
     for (const reverse of [false, true]) {
       const sheet = document.createElement('section');
       sheet.className = 'sheet';
+      sheet.classList.toggle('answer-sheet', reverse);
       sheet.setAttribute('aria-label', reverse ? 'Answer side' : 'QR side');
       for (let index = 0; index < perSheet; index++) {
         const row = Math.floor(index / columns) * columns;
@@ -103,6 +105,7 @@ function renderSheets() {
       guide.className = 'print-calibration';
       guide.textContent = '50 mm';
       sheet.append(guide);
+      sheet.append(guides.content.cloneNode(true));
       pages.append(sheet);
     }
   }

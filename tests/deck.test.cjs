@@ -135,8 +135,8 @@ test('CSV import is atomic and exports the edited deck', async t => {
   await page.getByLabel('Playback mode').selectOption('qrsong');
   await page.getByText('Card 1 of 3').waitFor();
   await page.goto('https://myster.test/print.html');
-  await page.locator('.sheet svg').nth(2).waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 3);
+  await page.locator('.print-card svg').nth(2).waitFor();
+  assert.equal(await page.locator('.print-card svg').count(), 3);
   await page.goto('https://myster.test/manage.html?deck=default');
   await row.getByRole('button', { name: /^Delete/ }).click();
   await page.getByRole('button', { name: 'Delete track', exact: true }).click();
@@ -174,10 +174,16 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   await page.locator('#qr svg').waitFor();
   await page.goto(base + '/print.html');
   await page.getByRole('button', { name: 'Print', exact: true }).waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 3);
+  assert.equal(await page.locator('.print-card svg').count(), 3);
   const back = page.getByRole('region', { name: 'Answer side' }).locator('.print-card');
   assert.match(await back.nth(2).textContent(), /Let It Be/);
   assert.match(await back.nth(0).textContent(), /Never Gonna Give You Up/);
+  await page.emulateMedia({ media: 'print' });
+  const frontGuides = page.getByRole('region', { name: 'QR side' }).locator('.print-guides');
+  const backGuides = page.getByRole('region', { name: 'Answer side' }).locator('.print-guides');
+  assert.equal(await frontGuides.locator('.print-cut-lines').isVisible(), true);
+  assert.equal(await backGuides.isVisible(), true);
+  assert.equal(await backGuides.locator('.print-cut-lines').isVisible(), false);
 });
 
 test('home, QR and playback cards stay square on small and wide screens', async t => {
@@ -292,8 +298,8 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   assert.equal(await page.url(), base + 'youtube.html');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
-  await page.locator('.sheet svg').first().waitFor();
-  assert.equal(await page.locator('.sheet svg').count(), 1);
+  await page.locator('.print-card svg').first().waitFor();
+  assert.equal(await page.locator('.print-card svg').count(), 1);
   assert.match(await page.getByRole('region', { name: 'Answer side' }).textContent(), /Legacy track/);
   await page.locator('#choose-print-cards').click();
   await page.getByRole('button', { name: 'Clear shown' }).click();

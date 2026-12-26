@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Duplex print alignment
+
+Playtest version 14 adds printed registration marks and front-side cut lines to the print tool and classical PDFs. Measure the physical test sheet before printing a full deck. [One-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) · [Verification](TEST_RESULTS.md)
+
 ## Classical print downloads
 
 Playtest version 13 adds five full classical PDFs and a one-sheet sample. Signed-out download, PDF decoding, and sampled Spotify metadata were verified. Next, print the sample and confirm phone scanning and audible playback. [Classical downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html)

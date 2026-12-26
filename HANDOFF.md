@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Duplex print alignment
+
+The [one-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) and all five classical downloads have four registration marks on both sides and cut lines on the QR side. Playtest version 14 uses source `b2659a0`, deployment `appgdep_6b2feea8081c8191aad194cb4f23b606`. Print one copy on A4 at 100% with long-edge flip and compare all four marks against a light. The next check is on the physical printer. [Draft PR #14](https://github.com/balinttel/music-card-game/pull/14)
+
 ## Classical print downloads
 
 The [classical PDF downloads](https://myster-playtest.balynth.chatgpt.site/classical-print.html) are live without a login in Sites version 13, source `68b41da`, deployment `appgdep_6b2e7e96158881919bedd363eba8a113`. Both the five full decks and the [12-card scan test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) use A4 with answers on the reverse. Print at 100% with long-edge flip and scan with QRSong using Spotify. The [draft PR #14](https://github.com/balinttel/music-card-game/pull/14) includes the print entry link and the PDF generator. Run `node scripts/classical-print.mjs decks` with Chromium available to regenerate locally. See [verification](TEST_RESULTS.md).

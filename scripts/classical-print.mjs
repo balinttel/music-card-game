@@ -34,7 +34,7 @@ try {
     await page.emulateMedia({ media: 'print' });
     const fronts = page.locator('.sheet[aria-label="QR side"]');
     const backs = page.locator('.sheet[aria-label="Answer side"]');
-    assert.equal(await fronts.locator('svg').count(), cards.length);
+    assert.equal(await fronts.locator('.print-card svg').count(), cards.length);
     assert.equal(await fronts.count(), Math.ceil(cards.length / 12));
     assert.equal(await backs.count(), await fronts.count());
     const titles = await backs.locator('.print-card').allTextContents();

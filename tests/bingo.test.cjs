@@ -72,7 +72,7 @@ test('bingo answers stay concealed until reveal and featured artists print on th
   await page.getByRole('button', { name: 'Apply selection' }).click();
   const front = page.getByRole('region', { name: 'QR side' });
   const back = page.getByRole('region', { name: 'Answer side' });
-  await front.locator('svg').waitFor();
+  await front.locator('.print-card svg').waitFor();
   assert.equal(await front.getByText('Kirsty MacColl').count(), 0);
   assert.equal(await back.locator('.print-credits').innerText(), 'Group · Feat. Kirsty MacColl');
 });
