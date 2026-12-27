@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 async function gameFor(required = ['title', 'artist']) {
   const rules = await import('../server/game.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const game = rules.createGame({ cards: starterSongs, seconds: 30, target: 5, stealSeconds: 20, required });
+  const game = rules.createGame({ cards: starterSongs, seconds: 30, target: 5, required });
   const send = (action, key, extra = {}) => rules.act(game, {
     phase: game.phase, round: game.round, reviewId: game.result?.id, key, action, ...extra,
   }, 100);
@@ -27,14 +27,19 @@ test('Only the active player can place. Equal years work, and a correct placemen
   assert.equal(view(0).choice, null);
   assert.throws(() => send('tip', keys[0]), /first/);
   send('place', keys[0], { slot: 1 });
-  assert.throws(() => send('place', keys[0], { slot: 0 }), /already/);
+  send('place', keys[0], { slot: 0 });
+  assert.equal(view(0).choice, 0);
   advance(30099);
   assert.equal(view(1).phase, 'turn');
   assert.equal(view(1).song, undefined);
   assert.equal(view(1).payload, undefined);
   assert.equal(view(1).players[0].credits, 0);
   send('tip', keys[0], { answers: { artist: game.songs[0].artist } });
+  assert.equal(view(0).phase, 'turn');
+  send('place', keys[0], { slot: 1 });
   advance(30100);
+  assert.equal(view(0).choice, 1);
+  assert.throws(() => send('place', keys[0], { phase: 'turn', slot: 0 }), /changed/);
   assert.equal(view(1).phase, 'reveal');
   assert.equal(view(1).players[0].timeline.length, 2);
   assert.equal(view(1).players[0].credits, 1);
@@ -52,7 +57,7 @@ test('First full answer beats a faster partial. Secret points only appear at the
   game.seed.year = game.songs[0].year + 1;
   send('place', keys[0], { slot: 1 });
   send('quiet', keys[3], { answers: full });
-  send('quiet', keys[1], { answers: full });
+  assert.throws(() => send('quiet', keys[1], { answers: full }), /without steals/);
   advance(30100);
   assert.equal(game.phase, 'steal');
   assert.throws(() => send('steal', keys[0], { answers: full }), /steal/);
@@ -62,6 +67,7 @@ test('First full answer beats a faster partial. Secret points only appear at the
   assert.equal(view(0).players[3].timeline.length, 1);
   send('steal', keys[1], { answers: { title: 'Csillag' } });
   assert.throws(() => send('steal', keys[1], { answers: full }), /Already/);
+  assert.throws(() => send('quiet', keys[1], { answers: full }), /without steals/);
   assert.equal(view(2).players[1].credits, 1);
   send('steal', keys[2], { answers: full });
   assert.equal(view(0).winner, 2);
@@ -71,13 +77,15 @@ test('First full answer beats a faster partial. Secret points only appear at the
   send('next', game.host);
   send('play', game.host);
   advance(50100);
+  assert.equal(view(0).phase, 'steal');
+  send('end-steals', game.host);
   assert.equal(view(0).phase, 'finished');
-  assert.deepEqual(view(0).dots, [0, 1, 0, 1]);
+  assert.deepEqual(view(0).dots, [0, 0, 0, 1]);
   send('again', game.host);
   assert.ok(game.players.every(p => !p.credits && !p.dots && p.timeline.length === 1));
 });
 
-test('Earliest partial wins on expiry, and single-field steals use first correct receipt', async () => {
+test('Earliest partial wins when the host ends steals, and single-field steals use first correct receipt', async () => {
   for (const required of [['artist', 'year'], ['title', 'year', 'artist'], ['year']]) {
     const { game, keys, send, view, advance } = await gameFor(required);
     game.players[2].credits = game.players[1].credits = 1;
@@ -87,8 +95,13 @@ test('Earliest partial wins on expiry, and single-field steals use first correct
     if (required.length === 1) {
       assert.throws(() => send('steal', keys[1], { answers }), /steal/);
       assert.equal(view(1).players[1].credits, 1);
-    } else send('steal', keys[1], { answers });
-    advance(50100);
+    } else {
+      advance(300100);
+      assert.equal(view(0).phase, 'steal');
+      assert.equal(view(0).until, 0);
+      assert.throws(() => send('end-steals', keys[3]), /host/);
+      send('end-steals', game.host);
+    }
     assert.equal(view(0).winner, required.length === 1 ? 2 : null);
     assert.equal(view(0).challenger, 2);
     assert.deepEqual(view(1).hits, Object.keys(answers));
@@ -103,14 +116,14 @@ test('Private room API limits access, rejects replay and expires stale rooms', a
   let now = 0;
   const { request, stop } = rooms(() => now);
   t.after(stop);
-  const options = { action: 'create', privacy: 'friends', cards, seconds: 60, target: 7, stealSeconds: 20, required: ['year'] };
+  const options = { action: 'create', privacy: 'friends', cards, seconds: 60, target: 7, required: ['year'] };
   assert.throws(() => request({ ...options, seconds: 29 }), /seconds/);
   assert.throws(() => request({ ...options, required: [] }), /field/);
   assert.throws(() => request({ ...options, cards: cards.slice(0, 2).map(c => ({ ...c, spotifyUrl: '' })) }), /Spotify/);
   const { code, key } = request(options);
   const player = request({ action: 'join', name: 'Ada', code });
   assert.ok(!JSON.stringify(player).includes(key));
-  assert.throws(() => request({ action: 'join', name: 'ada', code }), /another name/);
+  assert.equal(request({ action: 'join', name: 'ada', code }).waiting, true);
   assert.throws(() => request({ action: 'close', code, key: player.key }), /host/);
   assert.throws(() => request({ action: 'state', code }), /session/);
   request({ action: 'join', name: 'Sam', code });
@@ -129,7 +142,7 @@ test('Private room API limits access, rejects replay and expires stale rooms', a
 test('TV and three guest browsers play from an imported deck through the final reveal', async t => {
   const { startServer } = await import('../server/local.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const cards = starterSongs.slice(0, 4);
+  const cards = starterSongs.slice(0, 3);
   let time = 0;
   const server = startServer(() => time);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -146,21 +159,32 @@ test('TV and three guest browsers play from an imported deck through the final r
   }
   const tv = await page(1366, 768);
   await tv.goto(base + 'room.html');
-  await tv.locator('#goal').selectOption('3');
-  await tv.locator('.rule-options summary').click();
+  await tv.locator('#goal').fill('5');
+  await tv.locator('#provider').selectOption('qrsong');
+  assert.equal(await tv.locator('#steal-summary').textContent(), 'Artist and title or exact year · spend on submit');
+  await tv.locator('#steal-summary').click();
   assert.equal(await tv.locator('#spelling').inputValue(), 'standard');
   await tv.locator('#spelling').selectOption('strict');
+  await tv.locator('#steal-rule').selectOption('custom');
+  await tv.locator('[name=field][value=title]').uncheck();
+  assert.equal(await tv.locator('#steal-summary').textContent(), 'Artist · spend on submit');
+  await tv.locator('[name=field][value=title]').check();
+  await tv.locator('#steal-rule').selectOption('standard');
+  await tv.locator('#close-steal-options').click();
   await tv.getByRole('button', { name: 'Choose decks' }).click();
-  assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Standard decks', 'My decks']);
+  await tv.locator('#music-grid > details > summary').last().waitFor();
+  assert.deepEqual(await tv.locator('#music-grid > details > summary').allTextContents(), ['Basic decks', 'My decks']);
   await tv.locator('#backup-file').setInputFiles({
     name: 'decks.json', mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ version: 1, active: 'd', decks: [{ name: 'Live set', id: 'd', cards: cards.slice(0, 3) }, { name: 'Encore', id: 'e', cards: cards.slice(1) }] })),
+    buffer: Buffer.from(JSON.stringify({ version: 1, active: 'd', decks: [{ name: 'Live set', id: 'd', cards: cards.slice(0, 2) }, { name: 'Encore', id: 'e', cards: cards.slice(1) }] })),
   });
   await tv.getByLabel('Party mix', { exact: true }).uncheck();
   await tv.getByLabel('Live set', { exact: true }).check();
   await tv.getByLabel('Encore', { exact: true }).check();
-  await tv.getByText('4 unique songs').waitFor();
+  await tv.getByText('3 unique songs').waitFor();
   await tv.getByRole('button', { name: 'Create room', exact: true }).click();
+  const lobbyStart = await tv.getByRole('button', { name: 'Start game' }).boundingBox();
+  assert.ok(lobbyStart.y + lobbyStart.height <= 768);
   const code = await tv.locator('.code').innerText();
   await tv.addScriptTag({ url: base + 'assets/vendor/jsqr.min.js' });
   const invite = new URL(await decodeQR());
@@ -228,35 +252,52 @@ test('TV and three guest browsers play from an imported deck through the final r
   });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await ada.getByRole('button', { name: 'Mystery card. After ' + anchor }).waitFor();
-  if (first.year < anchor) await ada.getByLabel('Move earlier').click();
-  await ada.getByText('Submit placement').click();
+  assert.equal(await ada.getByLabel('Move earlier').count(), 0);
+  assert.equal(await ada.getByLabel('Move later').count(), 0);
+  if (first.year < anchor) await ada.locator('#place .mystery').press('ArrowLeft');
+  await ada.getByText('Lock in').click();
   assert.equal(await ada.locator('[name=artist]').inputValue(), first.artist);
   await ada.getByText('Submit tips').click();
-  await ada.locator('.answer').waitFor();
+  await ada.getByText('Tips saved').waitFor();
+  await ada.getByRole('button', { name: 'Change placement' }).click();
+  await ada.getByRole('button', { name: 'Keep saved placement' }).click();
   time += 30001;
+  await tv.getByRole('button', { name: 'Next player' }).click();
   await tv.getByText('Ada placed it!').waitFor();
   await tv.getByText('Next song').click();
   const second = await play();
-  await jo.getByText('Place the song').waitFor();
-  await eli.getByText('Play for a pirospont').waitFor();
+  await jo.getByText('Your turn').waitFor();
+  await eli.getByRole('button', { name: 'Tip', exact: true }).waitFor();
   const mark = Number(await jo.locator('.year b').innerText());
-  if (second.year < mark) await jo.getByLabel('Move later').click();
-  await jo.getByText('Submit placement').click();
+  if (second.year < mark) await jo.locator('#place .mystery').press('ArrowRight');
+  await jo.getByText('Lock in').click();
   await jo.getByText('Submit tips').waitFor();
-  await eli.getByRole('button', { name: 'Tip', exact: true }).click();
-  await eli.fill('[name=artist]', second.artist);
-  await eli.fill('[name=title]', second.title);
-  await eli.getByText('Submit quietly').click();
-  await eli.getByText('Quiet guess saved').waitFor();
+  await eli.getByRole('button', { name: 'Exit room' }).waitFor();
+  eli.once('dialog', dialog => dialog.accept());
+  await eli.getByRole('button', { name: 'Exit room' }).click();
+  await eli.reload();
+  await eli.getByRole('button', { name: /Rejoin room/ }).click();
+  await eli.getByText(/Eli · 3 steals/).waitFor();
   await jo.getByText('Submit tips').click();
   await jo.getByText('Tips saved').waitFor();
   time += 30001;
-  await ada.getByRole('button', { name: 'Steal', exact: true }).click();
+  const stealButton = ada.getByRole('button', { name: 'Steal', exact: true });
+  await stealButton.locator('svg').waitFor();
+  await stealButton.click();
+  await ada.getByRole('dialog', { name: 'Steal', exact: true }).waitFor();
   await ada.fill('[name=title]', second.title + 'x');
   await ada.getByText('Scroll years').click();
-  await ada.locator('.year-wheel').getByRole('button', { name: String(second.year), exact: true }).click();
+  await ada.locator('.year-wheel').press('End');
+  await ada.keyboard.press('Enter');
+  assert.equal(await ada.locator('[name=year]').inputValue(), String(Math.max(2026, new Date().getFullYear())));
+  await ada.getByText('Scroll years').click();
+  await ada.locator('.year-wheel').getByRole('option', { name: String(second.year), exact: true }).click();
   assert.equal(await ada.locator('[name=year]').inputValue(), String(second.year));
+  await ada.fill('[name=artist]', second.artist);
+  await ada.fill('[name=year]', String(second.year + 1));
   await ada.getByText('Submit steal').click();
+  await ada.getByText('Answer sent', { exact: true }).waitFor();
+  await tv.getByRole('button', { name: 'Next player' }).click();
   await tv.getByRole('button', { name: 'Review steals' }).click();
   await tv.getByRole('dialog').getByText('Title · ' + second.title + 'x', { exact: false }).waitFor();
   assert.equal(await ada.getByRole('button', { name: 'Review steals' }).count(), 0);
@@ -271,7 +312,7 @@ test('TV and three guest browsers play from an imported deck through the final r
   await tv.getByRole('radio').first().check();
   await tv.getByText('Award steal to Ada').click();
   await tv.getByText('Confirm final score').click();
-  await tv.getByText('Pirospont · Eli  ● 1').waitFor();
+  await tv.getByText('No pirospont this time.').waitFor();
   assert.ok((await tv.locator('#game h1').innerText()).includes('Ada'));
   assert.deepEqual(errors, []);
 });
@@ -287,6 +328,8 @@ test('Wrong placement can still earn a bonus. A silent score cannot win a card',
   send('quiet', keys[1], { answers });
   assert.equal(JSON.stringify(view(2)), before);
   send('tip', keys[0], { answers });
+  assert.equal(view(0).phase, 'turn');
+  advance(30100);
   assert.equal(view(0).phase, 'reveal');
   assert.throws(() => send('steal', keys[3], { answers }), /steal/);
   assert.equal(view(3).players[3].credits, 1);
@@ -303,7 +346,7 @@ test('Room codes and host privileges stay separate, and lobby seats can be relea
   const { starterSongs: cards } = await import('../assets/starter.mjs');
   const { request, stop } = rooms();
   t.after(stop);
-  const options = { action: 'create', privacy: 'friends', cards, seconds: 45, target: 5, stealSeconds: 30, required: ['title'] };
+  const options = { action: 'create', privacy: 'friends', cards, seconds: 50, target: 5, required: ['title'] };
   const first = request(options), second = request(options);
   const guest = request({ action: 'join', name: 'Ada', code: first.code });
   assert.throws(() => request({ action: 'state', code: second.code, key: guest.key }), /session/);
@@ -453,9 +496,9 @@ test('Room spelling applies to quiet guesses, on-turn tips and steals', async ()
     assert.equal(game.players[3].dots, Number(rule !== 'strict'));
     send('place', keys[0], { slot: 1 });
     send('tip', keys[0], { answers: { title: 'Septambor' } });
+    advance(30100);
     if (rule === 'relaxed') assert.equal(view(0).bonus, true);
     else {
-      advance(30100);
       send('steal', keys[1], { answers: { title: 'Septmber' } });
       assert.equal(view(0).challenger, rule === 'strict' ? null : 1);
     }
@@ -524,7 +567,7 @@ test('Private invitations, host approval, rotation, expiry and room isolation', 
   let now = 0;
   const { request, stop } = rooms(() => now);
   t.after(stop);
-  const options = { action: 'create', cards, seconds: 45, target: 5, stealSeconds: 30, required: ['title'] };
+  const options = { action: 'create', cards, seconds: 50, target: 5, required: ['title'] };
   const a = request(options);
   const b = request({ ...options, privacy: 'strict' });
   const join = (room, name, invite) => request({ action: 'join', code: room.code, name, invite });
@@ -556,8 +599,10 @@ test('Private invitations, host approval, rotation, expiry and room isolation', 
   act(a, 'lock', { locked: false });
   const prompt = join(a, 'Eli');
   act(a, 'start', { round: 0, phase: 'lobby' });
-  assert.throws(() => act(prompt, 'state'), /session/);
-  assert.throws(() => join(a, 'Eli', rotated.lobby.invite), /started/);
+  assert.equal(act(prompt, 'state').waiting, true);
+  act(a, 'approve', { id: act(a, 'state').lobby.requests[0].id });
+  assert.equal(act(prompt, 'state').waitingForTurn, true);
+  assert.equal(join(a, 'Late', rotated.lobby.invite).waitingForTurn, true);
   assert.equal(act(ada, 'state').phase, 'cue');
 
   const strict = join(b, 'Jo', b.lobby.invite);
@@ -602,7 +647,7 @@ test('HTTPS proxy mode expects the configured Host and Origin', async t => {
   t.after(() => server.close());
   function create(host, origin) {
     return new Promise((resolve, reject) => {
-      const body = JSON.stringify({ action: 'create', cards, seconds: 30, target: 10, stealSeconds: 20, required: ['title'] });
+      const body = JSON.stringify({ action: 'create', cards, seconds: 30, target: 10, required: ['title'] });
       const req = http.request({ host: '127.0.0.1', port: server.address().port, path: '/api/room', method: 'POST',
         headers: { Host: host, Origin: origin, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
       }, res => {
@@ -654,8 +699,8 @@ test('Cloud preview serves the app and keeps invitations and room requests on it
   assert.equal((await send('/decks/myster-base-decks.json')).headers['content-type'], 'application/json');
   assert.equal((await send('/library/manage.html?base=1')).headers.location, '/manage.html?base=1');
   assert.equal((await send('/room.html', { host: 'different.example' })).status, 403);
-  const create = { action: 'create', cards: starterSongs.slice(0, 4), seconds: 30, stealSeconds: 20,
-    target: 3, required: ['title'], privacy: 'strict' };
+  const create = { action: 'create', cards: starterSongs.slice(0, 4), seconds: 30,
+    target: 5, required: ['title'], privacy: 'strict' };
   const path = '/api/room';
   assert.equal((await send(path, { body: create, from: 'https://different.example' })).status, 400);
   const created = await send(path, { body: create });

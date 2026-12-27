@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { act, advance, check, createGame, view } from './game.mjs';
+import { act, advance, canControlRoom, check, createGame, view } from './game.mjs';
 
 import { createLobby, lobbyAction, lobbyView, requestSeat } from './admission.mjs';
 
@@ -11,7 +11,7 @@ function newCode() {
 
 // Single LAN process. Every submission is judged synchronously on receipt of
 // the complete request. No callbacks or database writes between check and award.
-export function rooms(clock = Date.now) {
+export function rooms(clock = Date.now, { testing = false } = {}) {
   const games = new Map();
   function purge(now) {
     for (const [code, room] of games) if (room.expires <= now) games.delete(code);
@@ -19,7 +19,7 @@ export function rooms(clock = Date.now) {
   const timer = setInterval(() => purge(clock()), 60000).unref();
   function snapshot(room, code, key, now) {
     const state = view(room.game, key);
-    return { now, code, ...state, ...(state.me === -1 && state.phase === 'lobby' ? { lobby: lobbyView(room) } : {}) };
+    return { now, code, ...state, ...(canControlRoom(room.game, key) ? { lobby: lobbyView(room) } : {}) };
   }
 
   function request(input) {
@@ -30,6 +30,8 @@ export function rooms(clock = Date.now) {
       purge(now);
       check(games.size < 64, 'Too many rooms. Close unused rooms first.');
       const lobby = createLobby(input.privacy);
+      check(testing || (!input.computers && !input.practice && (input.difficulty === undefined || input.difficulty === 'medium')),
+        'Computer players and difficulty settings are available in the playtest.');
       const game = createGame(input);
       let id;
       do { id = newCode(); } while (games.has(id));
@@ -42,6 +44,7 @@ export function rooms(clock = Date.now) {
     check(room && room.expires > now, 'Room not found or expired.');
     const { game, lobby } = room;
     for (const [key, request] of lobby.waiting) if (request.expires <= now) lobby.waiting.delete(key);
+    advance(game, now);
     if (action === 'join') {
       const result = requestSeat(room, input, now);
       if (result.waiting) return { now, code, ...result };
@@ -53,6 +56,10 @@ export function rooms(clock = Date.now) {
       lobbyAction(room, input);
       return snapshot(room, code, input.key, now);
     }
+    if (action === 'leave' && game.musicPhone && game.musicPhone.key === input.key) {
+      game.musicPhone = null;
+      return { closed: true };
+    }
     if (action === 'leave') {
       const index = game.players.findIndex(player => player.key === input.key);
       check(index >= 0 && game.phase === 'lobby', 'The room already started.');
@@ -60,13 +67,11 @@ export function rooms(clock = Date.now) {
       return { closed: true };
     }
     if (action === 'close') {
-      check(game.host === input.key, 'Only the host can close a room.');
+      check(canControlRoom(game, input.key), 'Only the host or music phone can close a room.');
       games.delete(code);
       return { closed: true };
     }
-    advance(game, now);
     const key = act(game, input, now);
-    if (action === 'start') lobby.waiting.clear();
     return snapshot(room, code, key, now);
   }
   return { request, stop: () => { clearInterval(timer); games.clear(); } };

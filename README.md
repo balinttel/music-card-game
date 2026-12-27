@@ -6,16 +6,21 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 [GitHub Pages](https://balinttel.github.io/music-card-game/) serves the scanner, YouTube player, QR cards and library. Party rooms and solo practice need the separate hosted service. Pages opens it automatically for those modes. Personal decks are saved separately on each site. Export a JSON backup to move decks. The [catalogue](DECK_CATALOG.md) lists all 20 standard decks and current YouTube coverage.
 
-## Play the public beta
+## Beta 1.0 playtest
 
-[Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) · [Join from a phone](https://myster-phone-beta.balynth.chatgpt.site/join.html) · [Solo practice](https://myster-phone-beta.balynth.chatgpt.site/room.html?practice=1) · [Sound check](https://myster-phone-beta.balynth.chatgpt.site/soundcheck.html)
+- For two phones, open [QR cards to scan](https://myster-playtest.balynth.chatgpt.site/deck.html?mode=youtube) on one and [Scan to play](https://myster-playtest.balynth.chatgpt.site/scan.html) on the other.
+- For TV mode, use [Host on TV](https://myster-playtest.balynth.chatgpt.site/room.html). On a spare phone, open [Join as the music phone](https://myster-playtest.balynth.chatgpt.site/join.html?music=1), scan the TV invitation and wait for approval. Players join separately. YouTube starts the grace period when the embedded player reports playback. With QRSong, scan in the official app and have the host start the clock when the music plays.
+- For one phone, open [Live deck](https://myster-playtest.balynth.chatgpt.site/youtube.html).
 
-The hosted beta accepts guests without a login. Keep the invitation within your group. Choose Strict to approve every player. Only the host can close the room. The room service stores the selected songs, names, guesses and game state until closure or expiry. Rooms expire after four hours and the service clears expired records on room creation.
+The playtest requires no login. Computer players and difficulty appear under **Playtest settings**. For a local playtest, start the room service with `MYSTER_PLAYTEST=1 npm start`. Release room creation rejects those options.
 
-Choose **Solo practice** for one screen or add computer players to a party for a TV and one human phone. Each computer uses the same deadlines and scoring as a guest. In the lobby, **Set music phone** gives a seated player the current cue and permission to start the clock. A spare phone can also scan the TV without taking a seat.
+## Play with friends
 
-In QRSong, select Spotify and Hidden Mode. The owner verified playback to a background Spotify Web Player tab with an ordinary Spotify track and with a provider-issued card. **Try QRSong on Android** asks Chrome to hand a plain Spotify URL to the installed QRSong app. This is experimental. If Chrome stays on the page, scan the same song on the TV with QRSong. A spare phone using its regular camera can open the Spotify track if QRSong rejects the code. Keep that display out of view to avoid spoilers. Press **Start timer** when audio starts, and pause in the playback app at reveal.
+Open [Host on TV](https://myster-phone-beta.balynth.chatgpt.site/room.html) on a TV or laptop. Players can [join from their phones](https://myster-phone-beta.balynth.chatgpt.site/join.html) without an account. Private invitations go directly to the name form. Strict rooms require host approval for every player.
 
+Use a [dedicated music phone](https://myster-phone-beta.balynth.chatgpt.site/join.html?music=1) and approve it in the lobby. In YouTube rooms, open the music player once. Turn it face down to start playback and the room clock. Pick it up to pause both. Flip again to resume from the bookmark. After reveal, tap **Next song** on the music phone. The host handles disputed results and can run the clock manually. In QRSong rooms, scan the song with the official scanner set to Spotify and start the clock from the TV.
+
+The service stores room data until the host closes the room or it expires after four hours.
 
 ## Base decks
 

@@ -15,7 +15,8 @@
   <header class="site-header"></header>
   <main class="deck play-deck">
     <section>
-      <h1>QR deck</h1>
+      <h1>QR cards to scan</h1>
+      <button id="choose-deck-grid" type="button" aria-haspopup="dialog">Choose decks</button>
       <label>Active deck <select id="active-deck"></select></label>
       <p id="base-error" hidden>Base decks unavailable. Saved decks are still available.</p>
         <details class="mix-pick"><summary>Include more decks</summary>
@@ -28,9 +29,9 @@
           <option value="qrsong">QRSong (Spotify)</option>
         </select>
       </label>
+      <label class="bingo-filter"><input id="bingo-ready" type="checkbox"> Only cards with a known artist type</label>
       <p id="scan-instructions">On a second device, choose Scan a card. Scan this code, then turn that phone face down.</p>
 
-      <div id="direct-play"></div>
       <p id="progress" role="status"></p>
       <div class="actions">
         <button id="reveal" class="primary" type="button" aria-controls="answer">Reveal</button>
@@ -39,11 +40,13 @@
       </div>
     </section>
     <section class="card" aria-label="Music card">
+      <p class="qr-scanner-name" id="qr-scanner-name"></p>
       <div id="qr"></div>
       <div class="answer-copy" id="answer" aria-live="polite" hidden>
         <strong class="answer-year" id="year"></strong>
         <h2 id="song"></h2>
         <p id="artist"></p>
+        <p class="bingo-credit" id="bingo-credit"></p>
       </div>
       <p id="empty" hidden></p>
     </section>

@@ -31,6 +31,8 @@ function csvTrack(row) {
     qrPayload: values.qrpayload,
     edition: values.edition,
     youtubeIntro: values.youtubeintro,
+    artistType: values.artisttype,
+    featuredArtists: values.featuredartists,
   };
 }
 
