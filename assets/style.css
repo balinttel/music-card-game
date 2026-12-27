@@ -231,7 +231,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .disc::before { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, #262d26 0 7%,#f7e6b5 8% 21%, #ff794c 22% 100%) }
 .cover-art i { position: absolute; inset: 0; background: #e74626; clip-path: polygon(0 40%, 41% 100%,0 100%) }
 .deck-info { min-width: 0 }
-.deck-select { position: relative; display: flex; gap: 10px; width: fit-content; max-width: 100%; align-items: center }
+.deck-select { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; width: fit-content; max-width: 100%; align-items: center }
 .deck-select h2 { min-height: 1.12em; font-size: clamp(1.7rem, 3.4vw, 2.9rem); overflow-wrap: anywhere }
 .deck-select span { display: flex }
 .deck-select select { position: absolute; inset: 0; opacity: 0; height: 100%; min-height: 0 }
@@ -407,7 +407,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .library .footer-tools { margin-block: .65rem 1rem; flex-wrap: wrap; }
 .library .cover-art { position: relative; }
 #library-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; z-index: 1; }
-.library-collection { display: block; font-size: .76rem; color: #44524b; }
+.library-collection { grid-column: 1 / -1; display: block; font-size: .76rem; color: #44524b; }
 #base-deck-options label { display: grid; grid-template-columns: 48px minmax(0, 1fr) 22px; align-items: center; gap: .6rem; }
 #base-deck-options .catalog-cover { border-radius: 8px; }
 #base-deck-options small { display: block; }
@@ -463,17 +463,17 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 /* Reserve the deck header's height while its saved title and counts load. */
 @media (max-width: 760px) {
   .deck-info { flex: 1; }
+  .deck-head { align-items: flex-start }
   .deck-info .actions {
     display: grid;
     max-width: 190px;
     grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-rows: 44px 44px;
+    grid-auto-rows: minmax(44px, auto);
     align-items: stretch;
     justify-content: start;
   }
-  .deck-info #play-deck { grid-area: 1 / 1; }
-  .deck-info #play-youtube { grid-area: 2 / 1; }
-  .deck-info #deck-tools { grid-area: 2 / 2; }
+  .deck-info #deck-tools { grid-area: 1 / 2; }
+  .deck-info :is(#play-deck, #play-youtube) { grid-column: 1; padding-inline: .25rem; font-size: .79rem }
   .deck-info .actions .button { justify-content: center; }
 }
 
@@ -481,22 +481,49 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 
 .deck-grid-sheet { width: min(94vw, 600px); overflow: auto }
 .deck-grid-sheet > button { position: sticky; bottom: 0 }
-.deck-grid-sheet .deck-options, #library-overview .deck-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: .65rem }
+.deck-grid-sheet .deck-options, #library-overview .deck-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: .65rem }
 .deck-grid-sheet .deck-group, #library-overview .deck-group { margin: 1rem 0 }
 .deck-grid-sheet summary, #library-overview summary { font-weight: 700; margin-bottom: .6rem }
 .deck-tile[hidden] { display: none }
 .deck-grid-sheet .deck-tile, .library-deck .deck-tile { text-align: start; width: 100%; padding: .5rem; border: 1px solid var(--line); background: white; border-radius: .65rem }
-.deck-tile .deck-symbol, .deck-tile .deck-symbol img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .4rem }
+.deck-tile .deck-symbol, .deck-tile .deck-symbol img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .4rem }
 .deck-tile .personal-cover { background: repeating-radial-gradient(circle at 30% 65%, var(--cover-paper) 0 17%, var(--cover-ink) 18% 19%, var(--cover-paper) 20% 27%) }
 .deck-tile .stripes { background: repeating-linear-gradient(45deg, var(--cover-paper) 0 20px, var(--cover-ink) 21px 23px, var(--cover-paper) 24px 31px) }
 .deck-tile .dots { background: radial-gradient(circle, var(--cover-ink) 13%, var(--cover-paper) 15%) 0 0 / 22px 22px }
 .deck-tile strong, .deck-tile small { display: block }
-.deck-tile[aria-pressed=true] { border-color: #426650; background: var(--mint) }
-
+.deck-tile[aria-pressed=true] { border-color: #426650; background: #e6f2ea }
+.deck-grid-sheet .deck-tile, .library-deck .deck-tile {
+  display: grid; grid-template-columns: 76px minmax(0,1fr); gap: .75rem; align-items: center;
+  min-height: 126px; padding: .7rem; font-weight: 400;
+}
+.deck-tile strong { line-height: 1.22; font-size: .96rem; text-wrap: pretty; overflow-wrap: anywhere }
+.library-deck .deck-tile strong, .deck-grid-sheet .deck-tile strong { min-height: 2lh; white-space: pre-line }
+.deck-tile small { color: #53635b; margin-top: .2rem; line-height: 1.3 }
+.deck-tile .deck-count {
+  display: flex; position: relative; flex-wrap: wrap; gap: .32rem; margin-top: .45rem;
+  font-size: .71rem; font-weight: 650; font-variant-numeric: tabular-nums; cursor: help;
+}
+.deck-count > span { border-radius: .4rem; padding: .18rem .42rem }
+.source-youtube { background: #fae9e5; color: #903e33 }
+.source-qrsong { background: #e1efe8; color: #295844 }
+.deck-count:hover::after, .deck-tile:focus-visible .deck-count::after, .deck-tile:has(:focus-visible) .deck-count::after {
+  content: attr(data-details); position: absolute; z-index: 3; bottom: calc(100% + .35rem);
+  left: 0; width: min(100%, 15rem); box-sizing: border-box; padding: .5rem;
+  border-radius: .5rem; background: #20342d; color: white; font-size: .76rem; font-weight: 500;
+}
+.library-deck {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto;
+  background: white; border: 1px solid var(--line); border-radius: .85rem;
+  box-shadow: 0 2px 5px #21372a08; min-width: 0;
+}
+.library-deck .deck-tile { grid-column: 1 / -1; border: none; border-radius: .85rem .85rem 0 0 }
+.library-deck .deck-quickstart { grid-row: 2 }
+.library-deck .actions { margin: 0; display: flex; flex-flow: row nowrap; gap: .25rem; padding: .35rem; border-top: 1px solid #eeefeb }
+.library-deck .deck-order { grid-column: 2; grid-row: 2; padding-left: 0; gap: 0 }
+.library-deck .deck-order button { border: none; color: #385448; padding: 0; font-size: 1.12rem }
+.library-deck .deck-quickstart .button { flex: 1; font-size: .78rem; min-height: 44px; padding: .2rem; background: #eef4ef; border-color: transparent; color: #244b3a }
+.library-deck .deck-quickstart .button:hover { background: #d7e9dd }
 #library-overview[data-view=list] .deck-options { grid-template-columns: 1fr }
-#library-overview[data-view=list] .library-deck { display: flex; align-items: center; gap: .5rem }
-#library-overview[data-view=list] .deck-tile { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: .75rem; flex: 1 }
-.deck-order { justify-content: center; padding: .3rem 0 }
 .deck-order button, .track-actions button { min-width: 44px; min-height: 44px }
 #restore-basic-decks { display: flex; flex-wrap: wrap; gap: .5rem }
 .song-row .song-text :is(strong,small:first-of-type) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
@@ -533,20 +560,19 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .print-calibration { width: 27.7778% }
 }
 
-.deck-quickstart { gap: .25rem; padding: .25rem 0 }
-.deck-quickstart .button { font-size: .79rem; padding: .3rem .45rem; min-height: 36px }
 .deck-order .deck-manage { display: none }
-#library-overview[data-view=list] .library-deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem }
-#library-overview[data-view=list] .deck-quickstart { grid-column: 1 }
-#library-overview[data-view=list] .deck-order { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(2, 44px); gap: .2rem }
+#library-overview[data-view=list] .deck-order { gap: .1rem }
 #library-overview[data-view=list] .deck-manage { display: grid; place-items: center }
-@media (max-width: 420px) {
-  #library-overview .deck-options { grid-template-columns: 1fr }
-  #library-overview .deck-tile {
-    display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: .65rem;
-  }
-  #library-overview .deck-tile > span:last-child { overflow-wrap: anywhere }
-  #library-overview .deck-order { justify-content: flex-start }
+#library-overview[data-view=list] .deck-manage.danger { color: #93382d }
+#library-overview[data-view=list] { container-type: inline-size }
+@container (min-width: 650px) {
+  #library-overview[data-view=list] .library-deck { grid-template-columns: 1fr 12rem auto; grid-template-rows: auto; align-items: center }
+  #library-overview[data-view=list] .deck-tile { grid-column: 1; border-radius: .85rem; min-height: 0 }
+  #library-overview[data-view=list] .actions { grid-column: auto; grid-row: 1; border: 0 }
+}
+@container (max-width: 350px) {
+  #library-overview[data-view=list] .deck-order { display: grid; grid-template-columns: repeat(2,44px) }
+  #library-overview[data-view=list] .deck-quickstart { align-items: center }
 }
 
 .deck-grid-option > button + button { margin-top: .25rem; width: 100%; font-size: .83rem }
@@ -554,7 +580,8 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .bingo-filter { display: flex; align-items: center; gap: .55rem }
 .answer-copy .bingo-credit { font-size: 4.2cqi; color: #384e43 }
 .print-credits { margin: 1.3mm 0 0; font-size: .78em; font-weight: 650 }
-.deck-tile .christmas-cover { display: grid; place-items: center; color: #fff7e4; font-size: 2.25rem; background: linear-gradient(140deg, #527c63, #255c4a, #194331) }
+.catalog-cover.christmas-cover { width: 48px; height: 48px }
+.deck-tile .christmas-cover, .catalog-cover.christmas-cover { display: grid; place-items: center; color: #fff7e4; font-size: 2.25rem; background: linear-gradient(140deg, #527c63, #255c4a, #194331) }
 
 .music-room-controls { margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: .75rem }
 .music-room-controls summary { cursor: pointer; font-weight: 750 }

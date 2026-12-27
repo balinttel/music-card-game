@@ -387,3 +387,7 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 .steal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .turn-tip { background: #e8eee6; padding: .6rem; border-radius: .6rem }
 .music-role-choice { display: flex; align-items: center; gap: .6rem }
+#setup .deck-options label.deck-tile { grid-template-rows: auto 1fr }
+#setup .deck-tile > span:nth-child(2) { display: flex; flex-direction: column; height: 100% }
+#setup .deck-tile small:not(.deck-count) { margin-bottom: .45rem }
+#setup .deck-tile .deck-count { margin-top: auto }

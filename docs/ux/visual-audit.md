@@ -21,3 +21,9 @@ The Chromium pass used viewports of 320 × 740, 393 × 852, 768 × 1024, 1024 ×
 | [#19](https://github.com/balinttel/music-card-game/issues/19) | Printer-specific duplex offset or skew |
 
 The old lost-seat report is covered by the saved-seat and host-approved recovery flow in playtest version 12. The earlier audition and resume logs are preserved for comparison under [bugs and rejected experiments](../../BUGS.md). No physical device or music streaming was used during this audit.
+
+## Library follow-up on playtest v17
+
+The original overflow checks did not detect the inconsistent card geometry. The new browser regression compares width, height, square artwork and action position across all 21 basic decks and the default personal deck at 320, 393, 620, 768, 1024 and 1440 CSS pixels. It also checks badge hover and filtering to a single personal deck. The collection label on the detail page now follows the deck type. The add dialog uses a snowflake for Christmas instead of requesting a missing cover.
+
+During the revision the five-width layout sweep included library list mode, bringing it to 100 page and dialog checks alongside 50 simulated room checks. These are geometry and browser error checks. They do not establish physical TV or phone behavior.

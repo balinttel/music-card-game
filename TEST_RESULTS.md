@@ -211,3 +211,9 @@ The integrated YouTube page passed the same mock-player and motion regression as
 ## Morning feature branch
 
 Five Chromium tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm test`. They cover the unchanged and integrated YouTube pages with mocked player and motion events, QR deck progress and reveal, generated QR decoding from an image, atomic CSV import and CSV export, service-worker offline navigation, and mirrored print columns. The print test verifies DOM layout order. Phone camera, streaming and actual printer alignment remain open.
+
+## Library and catalogue follow-up, playtest 17
+
+Site source `51229e5` on [the no-login playtest](https://myster-playtest.balynth.chatgpt.site/manage.html). All six worker tests passed. Verified deployed HTML, CSS, modules, catalogue and service worker against local bytes. Compared the catalogue with main 59c2209 and the supplied CSV. Only 877 missing ID fields changed, drawn from 705 distinct matched videos.
+
+The three targeted catalogue, mobile import and library geometry tests passed. The practice test originally waited for 112 QRSong cards while the newly linked Hungarian deck showed YouTube. The corrected test passed with 98 YouTube cards, then 112 QRSong cards and saved mode after reload. The five-width library and room picker recheck had no viewport overflow, clipped controls or script errors. No physical device or provider playback claims.

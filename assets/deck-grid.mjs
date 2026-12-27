@@ -29,14 +29,25 @@ export function deckTile(deck, { index = 0, control, label = 'button' } = {}) {
   }
   const nameplate = document.createElement('span');
   const title = document.createElement('strong');
-  title.textContent = deck.name;
+  title.title = deck.name;
+  title.textContent = deck.id.startsWith('base-') ? deck.name.replace(' · ', '\n') : deck.name;
   const subtitle = document.createElement('small');
   subtitle.textContent = description;
   const count = document.createElement('small');
   count.className = 'deck-count';
   const youtube = deck.cards.filter(card => card.youtubeId).length;
   const qrsong = deck.cards.filter(card => card.spotifyUrl || cardPayload(card, 'qrsong')).length;
-  count.textContent = youtube + ' YouTube · ' + qrsong + ' QRSong';
+  for (const [provider, total] of [['YouTube', youtube], ['QRSong', qrsong]]) {
+    const badge = document.createElement('span');
+    badge.className = 'source-' + provider.toLowerCase();
+    badge.textContent = (provider === 'YouTube' ? 'YT' : 'QR') + ' ' + total;
+    count.append(badge);
+  }
+  const descriptionText = youtube + ' of ' + deck.cards.length + ' have YouTube links. ' +
+    qrsong + ' of ' + deck.cards.length + ' support QRSong.';
+  count.dataset.details = descriptionText;
+  count.setAttribute('role', 'img');
+  count.setAttribute('aria-label', descriptionText);
   nameplate.append(title, subtitle, count);
   tile.append(art, nameplate);
   if (control) tile.append(control);

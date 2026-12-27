@@ -391,3 +391,37 @@ test('Phone deck library adds selected base packs, then makes a combined QR deck
   await page.reload();
   await page.getByText('Card 1 of ' + count).waitFor();
 });
+
+test('basic and lone personal cards share geometry, badges and aligned actions', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/manage.html');
+  const cards = page.locator('.library-deck');
+  await cards.nth(21).waitFor();
+  for (const width of [320, 393, 620, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await cards.evaluateAll(rows => rows.map(row => {
+      const box = row.getBoundingClientRect();
+      const art = row.querySelector('.deck-symbol').getBoundingClientRect();
+      const actions = row.querySelector('.deck-quickstart').getBoundingClientRect();
+      return [box.width, box.height, art.width, art.height, actions.top - box.top].map(Math.round);
+    }));
+    for (const size of dimensions) {
+      assert.equal(size[2], size[3]);
+      assert.ok(size.every((n, i) => Math.abs(n - dimensions[0][i]) <= 1), width + 'px ' + size + ' vs ' + dimensions[0]);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    if (process.env.MYSTER_AUDIT_DIR) await page.screenshot({path: process.env.MYSTER_AUDIT_DIR + '/' + width + '.png'});
+  }
+  const badge = cards.first().locator('.deck-count');
+  await badge.hover();
+  assert.match(await badge.evaluate(el => getComputedStyle(el, '::after').content), /YouTube links.*QRSong/);
+  await page.locator('#library-search').fill('My deck');
+  assert.equal(await page.locator('.library-deck:visible').count(), 1);
+  assert.ok((await cards.last().boundingBox()).width < 500);
+});
