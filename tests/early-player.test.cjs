@@ -52,8 +52,8 @@ async function playerPage(t) {
 test('regular YouTube rounds have no diagnostics and reveal a square answer card', async t => {
   const page = await playerPage(t);
   await page.goto('https://myster.test/youtube.html');
-  assert.equal(await page.locator('#debug-panel, #diagnostics, #timing').count(), 0);
   await page.getByText('Song 1 of 3').waitFor();
+  assert.equal(await page.locator('#debug-panel, #diagnostics, #timing').count(), 0);
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.waitForFunction(() => window.players?.length === 1);
   const tilt = beta => page.evaluate(beta => {
