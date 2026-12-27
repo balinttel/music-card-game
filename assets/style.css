@@ -277,6 +277,11 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .stacked > * { justify-content: flex-start }
 .pair { display: grid; grid-template-columns: 2fr 3fr; gap: 12px }
 .pair label { margin: 0 }
+.pair:has([name="artistType"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 1rem }
+@media (max-width: 520px) {
+  .pair:has([name="artistType"]) { grid-template-columns: 1fr }
+}
+#provider-fields { margin-top: 1rem }
 .file-drop { border: 1px dashed #8a918b; background: #eff2eb; border-radius: 14px; padding: 26px 12px; text-align: center; justify-items: center; cursor: pointer }
 .file-drop .glyph { width: 32px; height: 32px }
 .file-drop input { max-width: 310px; font-size: .83rem; cursor: pointer }
@@ -479,8 +484,17 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 
 .home .choose .card:nth-child(-n+2) { background: linear-gradient(150deg,#e3eed9,#d2e5db,#c3dbd6); border-color: #a9c4b5; box-shadow: 0 4px 0 #b7cfc8, 0 13px 25px #47334d14 }
 
-.deck-grid-sheet { width: min(94vw, 600px); overflow: auto }
-.deck-grid-sheet > button { position: sticky; bottom: 0 }
+.deck-grid-sheet[open] {
+  display: grid; width: min(94vw, 650px); max-height: 92dvh; overflow: hidden;
+  grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .75rem;
+}
+.deck-grid-sheet .deck-options { grid-auto-rows: 1fr }
+@media (max-width: 380px) {
+  .deck-grid-sheet .deck-grid-option .deck-tile { grid-template-columns: 58px minmax(0, 1fr); gap: .55rem; padding: .5rem }
+}
+.deck-grid-sheet > div { overflow-y: auto; overscroll-behavior: contain; padding: 0 .4rem }
+.deck-grid-sheet > button { width: 100%; background: var(--ink); color: white }
+.deck-grid-sheet > button:hover:enabled { background: #394941 }
 .deck-grid-sheet .deck-options, #library-overview .deck-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: .65rem }
 .deck-grid-sheet .deck-group, #library-overview .deck-group { margin: 1rem 0 }
 .deck-grid-sheet summary, #library-overview summary { font-weight: 700; margin-bottom: .6rem }
@@ -550,6 +564,10 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #print-picker { width: min(94vw, 560px); max-height: 85dvh }
 .print-adjustment { margin-block: 1rem }
 .print-offsets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 24rem }
+#print-picker .actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: .45rem }
+#print-picker .actions button { padding-inline: .35rem; font-size: .85rem }
+#print-picker .print-picker-footer { grid-template-columns: 1fr 1.65fr }
+#print-selection-count { grid-column: 1 / -1; color: #43564a; font-size: .86rem }
 #print-selection { display: grid; gap: .3rem; max-height: 38dvh; overflow-y: auto }
 #print-selection label { min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: .3rem }
 .print-picker-footer { position: sticky; bottom: 0; padding-block: .4rem; background: var(--paper) }
@@ -575,9 +593,12 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   #library-overview[data-view=list] .deck-quickstart { align-items: center }
 }
 
-.deck-grid-option > button + button { margin-top: .25rem; width: 100%; font-size: .83rem }
+.deck-grid-option { display: grid; grid-template-rows: 1fr auto }
+.active-deck-label { display: grid; place-items: center; min-height: 44px; color: #295844; font-weight: 650 }
+.deck-grid-option > button + button, .active-deck-label { margin-top: .25rem; width: 100%; font-size: .83rem }
 
-.bingo-filter { display: flex; align-items: center; gap: .55rem }
+.bingo-filter input[type="checkbox"] { width: 24px; height: 24px; margin: 0 }
+.bingo-filter { min-height: 44px; display: flex; align-items: center; gap: .55rem }
 .answer-copy .bingo-credit { font-size: 4.2cqi; color: #384e43 }
 .print-credits { margin: 1.3mm 0 0; font-size: .78em; font-weight: 650 }
 .catalog-cover.christmas-cover { width: 48px; height: 48px }
@@ -590,3 +611,24 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .room-admission { margin-block: .75rem }
 .room-admission summary { cursor: pointer; font-weight: 700 }
 .room-admission .tile { max-width: 165px }
+
+.downloads { max-width: 46rem }
+.downloads h2 { margin-top: 1.6rem; font-size: 1.25rem }
+.downloads ul { list-style: none; padding: 0; display: grid; gap: .55rem }
+.downloads li a {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem;
+  padding: .8rem 1rem; text-decoration: none; background: white; border: 1px solid var(--line); border-radius: .75rem;
+}
+.downloads ul:first-of-type a { background: linear-gradient(110deg, #e6f1e4, #d7e9e2) }
+.downloads li a:hover, .downloads li a:focus-visible { border-color: #426650 }
+.downloads small { color: #40564c; font-size: .78rem; font-variant-numeric: tabular-nums }
+@media (max-width: 460px) {
+  .downloads li a { grid-template-columns: 1fr; gap: .15rem }
+}
+
+.print-actions { display: grid; grid-template-columns: auto auto minmax(8rem, 1fr); gap: .5rem }
+@media (max-width: 520px) {
+  .print-actions { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) }
+  .print-actions #print { grid-column: 1 / -1 }
+  .print-actions > :is(button, a) { padding-inline: .35rem }
+}

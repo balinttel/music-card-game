@@ -12,7 +12,9 @@ const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
 const deckPicker = document.getElementById('active-deck');
 const mixPicker = document.getElementById('mix-decks');
-const needsCatalogue = pageUrl.searchParams.get('deck')?.startsWith('base-') || sessionStorage.getItem('myster.mix.' + location.pathname + '.base');
+// Build the live mix from the same catalogue as the chooser. A scan or TV cue
+// already identifies its track and must not wait for catalogue loading.
+const needsCatalogue = !scannedId && !pageUrl.searchParams.has('room-playback');
 const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
 const gameDecks = setupGameDeckPicker(deckPicker, mixPicker, undefined, catalog)();
 const chooseDeckGrid = document.getElementById('choose-deck-grid');
@@ -175,6 +177,7 @@ function pauseOnPickup(test, prepareResume = true) {
   if (test.started) roomPlayback?.paused();
   const seconds = test.player?.getCurrentTime?.();
   if (test.started && Number.isFinite(seconds)) test.position = Math.max(0, Math.floor(seconds));
+  if (roomMode) roomPosition = test.position;
   removeVideo(test);
   test.started = false;
   test.manual = false;
@@ -490,6 +493,7 @@ if (roomMode) {
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const hostView = document.createElement('section');
+  hostView.id = 'game';
   controls.append(summary, status, hostView);
   document.querySelector('main').append(controls);
   const interaction = { onMusicPlayer: true };
@@ -519,14 +523,16 @@ if (roomMode) {
     closeRoom.textContent = 'Close room';
     closeRoom.onclick = () => control('close');
     hostView.append(closeRoom);
+    updateClock();
   }
-  setInterval(() => {
+  function updateClock() {
     const clock = hostView.querySelector('#left');
     if (clock && currentRoom) {
       clock.textContent = Math.max(0, Math.ceil((currentRoom.pausedMs ??
         currentRoom.until - roomOffset - Date.now()) / 1000));
     }
-  }, 150);
+  }
+  setInterval(updateClock, 150);
 
   function updateRoom(state) {
     showControls(state);

@@ -18,11 +18,14 @@ let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
   const page = await browser.newPage({ serviceWorkers: 'block' });
-  for (const deck of [...decks, { ...decks[0], sample: true }]) {
+  for (const deck of [...decks, { ...decks[0], sample: true }, { ...decks[0], sample: true, youtube: true }]) {
     await page.goto(`http://127.0.0.1:${server.address().port}/print.html?deck=${deck.id}`);
     await page.waitForFunction(id => document.querySelector('#active-deck').value === id, deck.id);
-    const cards = playableMix([deck], 'qrsong').slice(0, deck.sample ? 12 : undefined);
+    const mode = deck.youtube ? 'youtube' : 'qrsong';
+    if (deck.youtube) await page.selectOption('#print-mode', mode);
+    const cards = playableMix([deck], mode).slice(0, deck.sample ? 12 : undefined);
     if (deck.sample) {
+      assert.equal(cards.length, 12);
       await page.locator('#choose-print-cards').click();
       await page.locator('#select-none').click();
       for (const checkbox of (await page.locator('#print-selection input').all()).slice(0, cards.length)) {
@@ -47,9 +50,9 @@ try {
     assert.ok(Math.abs(size.width * 25.4 / 96 - 60) < 0.1);
     assert.ok(Math.abs(size.height * 25.4 / 96 - 60) < 0.1);
     assert.ok(Math.abs(guide.width * 25.4 / 96 - 50) < 0.1);
-    const name = (deck.sample ? 'classical-scan-test' : deck.id.replace(/^base-/, '')) + '.pdf';
+    const name = (deck.youtube ? 'classical-youtube-test' : deck.sample ? 'classical-scan-test' : deck.id.replace(/^base-/, '')) + '.pdf';
     await page.pdf({ path: join(output, name), preferCSSPageSize: true, printBackground: true });
-    manifest.push({ name, payloads: cards.map(card => cardPayload(card, 'qrsong')) });
+    manifest.push({ name, payloads: cards.map(card => cardPayload(card, mode)) });
     console.log(`${name}: ${cards.length} cards`);
     await page.emulateMedia({ media: 'screen' });
   }

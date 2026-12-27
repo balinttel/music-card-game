@@ -69,7 +69,7 @@ export function deckGroup(name, open = true) {
 export function filterDecks(container, query) {
   const keyword = query.trim().toLocaleLowerCase();
   for (const list of container.querySelectorAll('.deck-options')) {
-    for (const tile of list.children) tile.hidden = !tile.textContent.toLocaleLowerCase().includes(keyword);
+    for (const tile of list.children) tile.hidden = !tile.textContent.replace(/\s+/g, ' ').toLocaleLowerCase().includes(keyword);
     if (keyword && [...list.children].some(tile => !tile.hidden)) list.parentElement.open = true;
   }
 }
@@ -118,7 +118,12 @@ export function setupDeckGrid(button, select, extras, getDecks) {
           option.className = 'deck-grid-option';
           option.append(tile);
           const extra = [...extras.querySelectorAll('input')].find(input => input.value === deck.id);
-          if (extra) {
+          if (select.value === deck.id) {
+            const active = document.createElement('span');
+            active.className = 'active-deck-label';
+            active.textContent = 'Active deck';
+            option.append(active);
+          } else if (extra) {
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.setAttribute('aria-label', 'Include ' + deck.name + ' in the mix');

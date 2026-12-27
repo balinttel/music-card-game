@@ -1,4 +1,5 @@
-body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --peach: #ffd2b7 }
+body.party { padding: 0 }
+body.party, .music-room-controls { --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --peach: #ffd2b7 }
 .party-bar { max-width: 1350px; margin: auto; display: flex; align-items: center; justify-content: space-between; padding: 20px 4% }
 .party-bar .brand { display: flex; gap: 10px; align-items: center }
 .party main { padding: clamp(18px,5vh,70px) 0 32px; width: min(91%, 1160px) }
@@ -204,8 +205,6 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 .tv-line.active-line { border-color: #739883; background: #e8f1e9; }
 .tv-line h2 { font-size: 1.12rem; margin: 0 0 .45rem; }
 .tv-line .timeline { margin: 0; gap: 8px; }
-.tv-line .year { width: clamp(67px, 7.2vw, 105px); }
-.tv-line .year span { font-size: .8rem; }
 .room:has(.tv-timelines) #game .timer { width: min(100%, 29vh); font-size: min(10vw,12vh); }
 .guess-field { border-radius: 10px; margin-bottom: .55rem; }
 .guess-field label { display: grid; gap: .25rem; margin: 0; }
@@ -235,8 +234,12 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 #music-grid .deck-options { max-height: min(31dvh, 280px); overflow: auto; padding: 3px; }
 #game .tv-timelines { margin-top: 16px; }
 .tv-line .timeline { flex-wrap: nowrap; overflow-x: auto; padding: 2px 3px 6px; }
-.tv-line .year { flex: 0 0 clamp(63px, 7vw, 94px); }
-.tv-line .year span { font-size: .9rem; }
+.tv-line .year { flex: 0 0 clamp(76px, 7vw, 100px); width: auto; grid-template-columns: minmax(0, 1fr) }
+.tv-line .year b { font-size: clamp(1.25rem, 2vw, 1.65rem); white-space: nowrap }
+.tv-line .year span { font-size: .8rem }
+@media (max-width: 540px) {
+  #game .tv-scores .person { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto auto }
+}
 .other-timelines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: .5rem; }
 .room #game[data-phase="turn"][data-practice="false"] .timer,
 .room #game[data-phase="steal"][data-practice="false"] .timer { width: min(100%, 21vh); font-size: 8vh; }
@@ -391,3 +394,12 @@ body.party { padding: 0; --dark: #20342d; --mint: #d3e9da; --lilac: #e5dbf4; --p
 #setup .deck-tile > span:nth-child(2) { display: flex; flex-direction: column; height: 100% }
 #setup .deck-tile small:not(.deck-count) { margin-bottom: .45rem }
 #setup .deck-tile .deck-count { margin-top: auto }
+
+.music-room-controls summary { padding-block: .6rem }
+.music-room-controls #game .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem }
+.music-room-controls #game .actions button { padding-inline: .75rem }
+.music-room-controls #game .turn-heading { margin: .5rem 0; font-size: 1.5rem }
+.music-room-controls #game .tv-line { min-width: 0; overflow-wrap: anywhere }
+.music-room-controls .tile { margin-block: 1rem }
+.music-room-controls .board { gap: .5rem }
+.music-room-controls #game > button:last-child { color: #943d32 }

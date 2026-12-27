@@ -184,6 +184,31 @@ test('the TV player loads each song directly after admission and keeps the playb
   await phone.waitForFunction(() => window.position === 17);
   await phone.evaluate(() => window.simulatedPlayer.events.onStateChange({ data: 1 }));
   await tv.getByText('Clock paused', { exact: true }).waitFor({ state: 'hidden' });
+  // A locked Android screen must stop the player and the shared timer.
+  await phone.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await tv.getByText('Clock paused', { exact: true }).waitFor();
+  await phone.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
+  assert.equal(await phone.locator('#screen iframe').count(), 0);
+  advanceTime += 45000;
+  assert.ok((await api({ ...input, action: 'state' })).pausedMs > 0);
+  await phone.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.position = null;
+  });
+  assert.equal(await phone.locator('#screen iframe').count(), 0);
+  const controls = phone.getByText('Room controls', { exact: true });
+  await controls.click();
+  await phone.locator('#game').getByText('Clock paused', { exact: true }).waitFor();
+  await controls.click();
+  await phone.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
+  await phone.waitForFunction(() => window.position === 17);
+  await phone.evaluate(() => window.simulatedPlayer.events.onStateChange({ data: 1 }));
+  await tv.getByText('Clock paused', { exact: true }).waitFor({ state: 'hidden' });
   advanceTime += 34000;
   await tv.getByRole('button', { name: 'Next player' }).waitFor();
   await phone.getByRole('button', { name: 'Next player', exact: true }).click();

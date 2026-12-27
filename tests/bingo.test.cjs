@@ -34,7 +34,7 @@ test('Christmas songs contain classified recordings in both playback modes', asy
   const deck = decks.find(candidate => candidate.id === 'base-christmas');
   assert.equal(deck.cards.length, 30);
   assert.equal(deck.cards.filter(card => cardPayload(card, 'qrsong')).length, 30);
-  assert.equal(deck.cards.filter(card => cardPayload(card, 'youtube')).length, 10);
+  assert.equal(deck.cards.filter(card => cardPayload(card, 'youtube')).length, 29);
   assert.equal(new Set(deck.cards.map(card => card.spotifyUrl)).size, 30);
   const credits = deck.cards.map(bingoCredits);
   for (const type of ['solo', 'group', 'collaboration']) assert.ok(credits.some(credit => credit.type === type));
@@ -56,7 +56,7 @@ test('bingo answers stay concealed until reveal and featured artists print on th
   const page = await browser.newPage({ viewport: { width: 393, height: 851 } });
   page.setDefaultTimeout(12000);
   await page.goto(origin + '/deck.html?deck=base-christmas&mode=youtube&bingo=1');
-  await page.getByText('Card 1 of 10').waitFor();
+  await page.getByText('Card 1 of 29').waitFor();
   assert.equal(await page.locator('#bingo-credit').isVisible(), false);
   await page.getByRole('button', { name: 'Reveal', exact: true }).click();
   assert.equal(await page.locator('#bingo-credit').innerText(), 'Solo artist');

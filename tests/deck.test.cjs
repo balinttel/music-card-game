@@ -425,3 +425,29 @@ test('basic and lone personal cards share geometry, badges and aligned actions',
   assert.equal(await page.locator('.library-deck:visible').count(), 1);
   assert.ok((await cards.last().boundingBox()).width < 500);
 });
+
+test('Live deck includes basic decks from the first chooser and keeps its footer clear', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 740 }, serviceWorkers: 'block' });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/youtube.html');
+  await page.locator('#choose-deck-grid').click();
+  const dialog = page.locator('.deck-grid-sheet');
+  const include = dialog.getByRole('button', { name: /Include Hungarian classics/ });
+  await include.waitFor();
+  const list = await dialog.locator(':scope > div').boundingBox();
+  const footer = await dialog.getByRole('button', { name: 'Done' }).boundingBox();
+  assert.ok(list.y + list.height <= footer.y);
+  await Promise.all([page.waitForEvent('load'), include.click()]);
+  await page.locator('#mix-decks input[value="base-hungary"]:checked').waitFor({state: 'attached'});
+  const { playableMix } = await import('../assets/deck-mix.mjs');
+  const { getLibrary } = await import('../assets/cards.mjs');
+  const basic = require('../decks/myster-base-decks.json').decks.find(d => d.id === 'base-hungary');
+  const count = playableMix([...getLibrary().decks, basic], 'youtube').length;
+  assert.ok(count > 3);
+  assert.equal(await page.locator('#song-count').textContent(), 'Song 1 of ' + count);
+});

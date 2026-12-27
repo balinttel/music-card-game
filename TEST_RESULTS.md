@@ -217,3 +217,11 @@ Five Chromium tests passed with `MYSTER_CHROME_EXECUTABLE=/usr/bin/chromium npm 
 Site source `51229e5` on [the no-login playtest](https://myster-playtest.balynth.chatgpt.site/manage.html). All six worker tests passed. Verified deployed HTML, CSS, modules, catalogue and service worker against local bytes. Compared the catalogue with main 59c2209 and the supplied CSV. Only 877 missing ID fields changed, drawn from 705 distinct matched videos.
 
 The three targeted catalogue, mobile import and library geometry tests passed. The practice test originally waited for 112 QRSong cards while the newly linked Hungarian deck showed YouTube. The corrected test passed with 98 YouTube cards, then 112 QRSong cards and saved mode after reload. The five-width library and room picker recheck had no viewport overflow, clipped controls or script errors. No physical device or provider playback claims.
+
+## Beta print, room and catalogue checks
+
+Playtest source `c102f96` contains the release audit fixes and second CSV import. All 407 QR codes in the seven downloadable classical PDFs decoded to their expected URLs at 144 DPI. Registration marks on 36 mirrored A4 sheet pairs aligned within 0.273 mm. Cut lines appeared on the QR faces. These measurements describe the PDFs.
+
+Browser checks covered 155 page and dialog views and 65 simulated room views. The signed-out playtest accepted a rasterized test code and waited for the face-down gate. The live room smoke test confirmed admission, late joining, seat recovery, three starting steals and manual closure of the steal window. Simulated screen lock suspended the YouTube player and shared timer, then a fresh face-down event restored the saved position.
+
+Lighthouse checked 11 routes on mobile and desktop. After raising the Bingo checkbox hit target, all accessibility, best practices, SEO and agentic browsing scores reached 100. Performance ranged from 99 to 100. These runs preceded the second CSV import. The first regression pass after that import exposed two Christmas assertions tied to the old 10-link count. The tests now expect the expanded 29-link coverage. The updated Site worker passed all six checks.
