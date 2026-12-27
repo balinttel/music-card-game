@@ -1,5 +1,9 @@
 # Myster bugs and rejected experiments
 
+## Current issue list
+
+The [visual audit](docs/ux/visual-audit.md) links to the five open tickets for physical TV and phone checks, Android lock recovery, Xiaomi QRSong, catalogue matches, and printer registration. The older entries below record their original observations and previous attempts.
+
 ## Beta 1.0 verification gaps
 
 - The submitted YouTube candidates await independent metadata and embed checks. The provider metadata endpoint returned a proxy 403. The private reconciliation report retains conflicts and missing entries.

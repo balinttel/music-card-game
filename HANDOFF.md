@@ -1,5 +1,9 @@
 # Myster beta handoff
 
+## Visual alignment audit
+
+The [room settings](https://myster-playtest.balynth.chatgpt.site/room.html), [library](https://myster-playtest.balynth.chatgpt.site/manage.html) and [print tool](https://myster-playtest.balynth.chatgpt.site/print.html) use playtest version 16, source `889422f`. Turn length and First to … wins align on one row, join actions stay with their form, and the Print tool can offset the answer side for a particular printer. The [visual audit](docs/ux/visual-audit.md) lists the cases and five open device and catalogue checks. Code is in [draft PR #14](https://github.com/balinttel/music-card-game/pull/14).
+
 ## Duplex print alignment
 
 The [one-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) and all five classical downloads have four registration marks on both sides and cut lines on the QR side. Playtest version 14 uses source `b2659a0`, deployment `appgdep_6b2feea8081c8191aad194cb4f23b606`. Print one copy on A4 at 100% with long-edge flip and compare all four marks against a light. The next check is on the physical printer. [Draft PR #14](https://github.com/balinttel/music-card-game/pull/14)

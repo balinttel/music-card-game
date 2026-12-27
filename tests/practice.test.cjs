@@ -2,6 +2,28 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+test('turn length and winning target share the same row at phone, tablet and TV widths', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/room.html`);
+  for (const width of [320, 393, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const duration = await page.locator('#duration').boundingBox();
+    const target = await page.locator('.goal-stepper').boundingBox();
+    assert.ok(Math.abs(duration.y - target.y) < .5, `top alignment at ${width}px`);
+    assert.ok(Math.abs(duration.height - target.height) < .5, `height alignment at ${width}px`);
+  }
+  await page.getByRole('button', { name: 'Increase target' }).click();
+  assert.equal(await page.locator('#goal').inputValue(), '11');
+  await page.getByRole('button', { name: 'Decrease target' }).click();
+  assert.equal(await page.locator('#goal').inputValue(), '10');
+});
+
 async function setup(t, config) {
   const { rooms } = await import('../server/api.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');

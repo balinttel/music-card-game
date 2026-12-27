@@ -21,6 +21,17 @@ const printButton = document.getElementById('print');
 const columns = 3;
 const perSheet = columns * 4;
 
+for (const axis of ['x', 'y']) {
+  const input = element('print-offset-' + axis);
+  const updateOffset = () => {
+    const offset = Math.max(Number(input.min), Math.min(Number(input.max), input.valueAsNumber || 0));
+    sheets.style.setProperty('--print-offset-' + axis, offset + 'mm');
+    return offset;
+  };
+  input.addEventListener('input', updateOffset);
+  input.addEventListener('change', () => { input.value = updateOffset(); });
+}
+
 function createCard(card, reverse, jobs, index) {
   const tile = document.createElement('div');
   tile.className = 'print-card';

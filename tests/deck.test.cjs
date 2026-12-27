@@ -184,6 +184,19 @@ test('PWA works offline and print preview mirrors the answer columns', async t =
   assert.equal(await frontGuides.locator('.print-cut-lines').isVisible(), true);
   assert.equal(await backGuides.isVisible(), true);
   assert.equal(await backGuides.locator('.print-cut-lines').isVisible(), false);
+  const firstBack = back.first();
+  const firstFront = page.getByRole('region', { name: 'QR side' }).locator('.print-card').first();
+  const origin = await firstBack.boundingBox();
+  const frontOrigin = await firstFront.boundingBox();
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByText('Adjust answer-side alignment', { exact: true }).click();
+  await page.getByLabel('Horizontal (mm)').fill('2');
+  await page.getByLabel('Vertical (mm)').fill('-1');
+  await page.emulateMedia({ media: 'print' });
+  const shifted = await firstBack.boundingBox();
+  const front = await firstFront.boundingBox();
+  assert.ok(Math.abs((shifted.x - origin.x - (front.x - frontOrigin.x)) * 25.4 / 96 - 2) < .02);
+  assert.ok(Math.abs((shifted.y - origin.y - (front.y - frontOrigin.y)) * 25.4 / 96 + 1) < .02);
 });
 
 test('home, QR and playback cards stay square on small and wide screens', async t => {

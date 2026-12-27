@@ -1,5 +1,9 @@
 # Myster test results
 
+## Visual alignment verification
+
+Checked 19 setup and library states and ten active-room states at five viewport sizes, for 145 combinations. The duration selector and target stepper share exact top and bottom positions at 320, 393, 768, 1024 and 1440 px. No page-level horizontal overflow was found in the final checks. The final library spot check at 320 px confirmed that the toolbar fits in one row. The print browser test verified that a 2 mm horizontal and −1 mm vertical setting moves the back by those distances relative to the front. All 69 app tests and six Worker tests passed. A signed-out 570 px playtest check matched the settings row from the report. [Visual audit](docs/ux/visual-audit.md)
+
 ## Duplex print alignment verification
 
 The six version 13 PDFs had matching mirrored card borders within 0.2 mm across all 35 page pairs. The six version 14 PDFs have cut lines on the fronts and four printed registration marks mirrored within 0.3 mm across all pairs. All 395 QR samples still decoded from the rasterized fronts and matched their original URLs. Two focused app print tests and six Worker tests passed. The print tool and all six downloads matched the signed-out build. Physical duplex alignment is pending. [Classical PDFs](https://myster-playtest.balynth.chatgpt.site/classical-print.html)

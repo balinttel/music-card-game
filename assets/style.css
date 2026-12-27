@@ -47,6 +47,7 @@ button:disabled { opacity: .48; cursor: default }
 button:active:enabled,.button:active { transform: translateY(1px) }
 label { display: grid; gap: 6px; margin: 14px 0; font-weight: 600; font-size: .88rem; min-width: 0 }
 input,select,textarea { width: 100%; font-weight: 400; font-size: 1rem }
+input[type="checkbox"], input[type="radio"] { width: 1rem; height: 1rem; min-height: 0; padding: 0; flex: none; accent-color: var(--ink) }
 select,summary { cursor: pointer }
 :focus-visible { outline: 3px solid #ce4c21; outline-offset: 3px }
 .glyph { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
@@ -140,6 +141,7 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
   .card-print .print-card { border-color: transparent }
   .print-guides { display: block; position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none }
   .answer-sheet .print-cut-lines { display: none }
+  .answer-sheet .print-card { translate: var(--print-offset-x, 0mm) var(--print-offset-y, 0mm) }
 }
 
 .card, #scan-view {
@@ -451,6 +453,12 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 
 .library .library-top .actions { flex-direction: row; }
 .library-top #library-add-button { order: -1; }
+@media (max-width: 460px) {
+  .library-top { flex-direction: column; align-items: flex-start }
+  .library .library-top .actions { flex-wrap: wrap; gap: .35rem; max-width: 100%; }
+  .library-top .actions button { white-space: nowrap; padding-inline: .5rem; }
+  .library-top :is(#library-add-button, #pin-button) .glyph { display: none }
+}
 #camera-image { bottom: 13%; }
 /* Reserve the deck header's height while its saved title and counts load. */
 @media (max-width: 760px) {
@@ -513,6 +521,8 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 .print-gradient, .print-pattern { print-color-adjust: exact; -webkit-print-color-adjust: exact }
 .print-calibration { grid-column: 1 / -1; display: block; width: 50mm; margin: 3mm auto 0; border-top: 1px solid #222; text-align: center; font-size: 9pt }
 #print-picker { width: min(94vw, 560px); max-height: 85dvh }
+.print-adjustment { margin-block: 1rem }
+.print-offsets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 24rem }
 #print-selection { display: grid; gap: .3rem; max-height: 38dvh; overflow-y: auto }
 #print-selection label { min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: .3rem }
 .print-picker-footer { position: sticky; bottom: 0; padding-block: .4rem; background: var(--paper) }
@@ -530,6 +540,14 @@ dialog.drawer { padding: 0; border-radius: 0; margin: 0; max-height: 100dvh; hei
 #library-overview[data-view=list] .deck-quickstart { grid-column: 1 }
 #library-overview[data-view=list] .deck-order { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(2, 44px); gap: .2rem }
 #library-overview[data-view=list] .deck-manage { display: grid; place-items: center }
+@media (max-width: 420px) {
+  #library-overview .deck-options { grid-template-columns: 1fr }
+  #library-overview .deck-tile {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: .65rem;
+  }
+  #library-overview .deck-tile > span:last-child { overflow-wrap: anywhere }
+  #library-overview .deck-order { justify-content: flex-start }
+}
 
 .deck-grid-option > button + button { margin-top: .25rem; width: 100%; font-size: .83rem }
 

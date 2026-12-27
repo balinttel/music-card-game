@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Visual alignment audit
+
+Fixed the offset room settings row, split join form, oversized checkboxes, and cramped library toolbar. The Print tool can now shift the back by up to 5 mm per axis. The [audit](docs/ux/visual-audit.md) tracks the five outstanding device and catalogue items. The build is on the no-login playtest.
+
 ## Duplex print alignment
 
 Playtest version 14 adds printed registration marks and front-side cut lines to the print tool and classical PDFs. Measure the physical test sheet before printing a full deck. [One-sheet QR test](https://myster-playtest.balynth.chatgpt.site/decks/classical-scan-test.pdf) · [Verification](TEST_RESULTS.md)

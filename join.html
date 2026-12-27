@@ -39,14 +39,16 @@
         <h1>Join a room</h1>
         <p>Scan the invitation or enter the code from the big screen.</p>
       </div>
-      <button id="rejoin" class="wide" type="button" hidden>Rejoin room</button>
-      <button id="scan-invitation" class="wide" type="button" data-icon="scan">Scan invitation</button>
-      <form id="setup" class="panel">
-        <label>Room code<input id="code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
-        <label>Your name<input id="name" required maxlength="18" autocomplete="nickname" placeholder="Name on the scoreboard"></label>
-        <label class="music-role-choice"><input id="join-music" type="checkbox"> Join as the music phone</label>
-        <button class="primary wide">Join room</button>
-      </form>
+      <div class="join-entry">
+        <button id="rejoin" class="wide" type="button" hidden>Rejoin room</button>
+        <button id="scan-invitation" class="wide" type="button" data-icon="scan">Scan invitation</button>
+        <form id="setup" class="panel">
+          <label>Room code<input id="code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
+          <label>Your name<input id="name" required maxlength="18" autocomplete="nickname" placeholder="Name on the scoreboard"></label>
+          <label class="music-role-choice"><input id="join-music" type="checkbox"> Join as the music phone</label>
+          <button class="primary wide">Join room</button>
+        </form>
+      </div>
     </div>
     <div id="game" hidden></div>
     <p id="room-announcement" class="screen-reader-only" role="status"></p>
