@@ -204,10 +204,15 @@ function setupRoomSettings() {
     const fields = new FormData(setup).getAll('field')
       .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
+    const race = el('steal-mode').value === 'race';
+    el('spending').closest('label').hidden = race;
+    el('steal-mode-help').textContent = race
+      ? 'After Continue, the first correct guess wins. Each submitted steal costs a ticket.'
+      : 'After Continue, the active player guesses or passes. Then one player at a time can try a steal.';
     const standard = el('steal-rule').value === 'standard';
     el('custom-steal-fields').hidden = standard;
     const rule = standard ? 'Artist and title or exact year' : fields.join(' + ') || 'Choose fields';
-    el('steal-summary-text').textContent = rule + ' · ' + spending[el('spending').value];
+    el('steal-summary-text').textContent = rule + ' · ' + spending[race ? 'submit' : el('spending').value];
   }
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
@@ -252,7 +257,7 @@ function tick() {
   if (timer.textContent !== String(left)) timer.textContent = left;
   timer.parentElement.classList.toggle('urgent', left <= 5);
   for (const control of el('game').querySelectorAll('#place button, [data-placement-edit]')) {
-    control.disabled = left === 0 || Boolean(state.pausedMs);
+    control.disabled = (!state.stealMode && left === 0) || Boolean(state.pausedMs);
   }
   const duration = state.phase === 'lead-in' ? state.scanDelay : state.seconds;
   timer.parentElement.style.setProperty('--sweep', Math.min(100, left * 100 / duration) + '%');
@@ -306,6 +311,7 @@ function display(data) {
         cue: 'The next song is ready.',
         'lead-in': 'Song scanned. The turn is about to start.',
         turn: 'The placement clock has started.',
+        hold: 'Time is up. Continue or reveal when ready.',
         steal: 'The steal window has opened.',
         reveal: 'The song answer is available.',
         finished: 'The final scores are available.',
@@ -441,6 +447,7 @@ setup.onsubmit = async event => {
   if (deck.length < 2) return showError('Choose at least two different songs linked for the selected provider.');
   return send('create', {
     provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
+    stealMode: setup.elements.mode.value === 'practice' ? undefined : el('steal-mode').value,
     cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: !el('earn-title').checked ? 'artist' : !el('earn-artist').checked ? 'title' : el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });

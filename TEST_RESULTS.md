@@ -227,3 +227,7 @@ Browser checks covered 155 page and dialog views and 65 simulated room views. Th
 Lighthouse checked 11 routes on mobile and desktop. After raising the Bingo checkbox hit target, all accessibility, best practices, SEO and agentic browsing scores reached 100. Performance ranged from 99 to 100. These runs preceded the second CSV import. The first regression pass after that import exposed two Christmas assertions tied to the old 10-link count. The tests now expect the expanded 29-link coverage. The updated Site worker passed all six checks.
 
 On playtest v19, 22 signed-out live resources matched the build, including all seven PDFs. A rasterized code from the refreshed YouTube PDF routed to the expected video and waited for face down. In the 71-test catalogue run, 70 passed on the first attempt. The remaining assertion inspected hidden diagnostic elements before catalogue startup completed. After moving that assertion after the startup signal, both player tests passed on rerun.
+
+## Round pause, placement and steal flow
+
+The round-flow checks cover placement and tips at zero, protected face-down placement, direct reveal, sequential steal claims, race submission order and ticket costs, track end and confirmed skip. Chromium simulates YouTube player events to check that the music phone pauses at zero and resumes from its bookmark after Continue. The existing TV and player-browser regression now exercises the paused round and checks the player's revealed timeline. Physical playback remains a device check.

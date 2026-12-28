@@ -1,5 +1,10 @@
 # Myster beta tracker
 
+## Round flow follow-up
+
+New party rooms pause at zero and keep the active player's placement and tip available. Continue opens the selected steal mode. Reveal closes steals and settles the grey pending card in the player's timeline. The host and music phone use matching controls and confirm before skipping. Older rooms and standalone playback keep their existing workflow. Review the button screenshots before updating the production Site and GitHub Pages.
+
+
 ## Beta release checks and second catalogue pass
 
 [Draft PR #20](https://github.com/balinttel/music-card-game/pull/20) adds the remaining playtest UI fixes, the classical YouTube print test, and 373 further video IDs from the second CSV. The [playtest](https://myster-playtest.balynth.chatgpt.site/) is the phone testing target. See [test results](TEST_RESULTS.md) and [catalogue coverage](DECK_CATALOG.md). Remaining checks are physical duplex alignment and scanning, Android playback and interruptions, TV display and focus, and the 231 outstanding catalogue entries. Production release requires approval.

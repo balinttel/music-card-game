@@ -17,7 +17,7 @@ export const canControlRoom = (game, key) => Boolean(key && (key === game.host |
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
 export function createGame({ cards, seconds, target, required, stealRule = required === undefined ? 'standard' : 'legacy',
   spending = 'submit', cardRule = stealRule === 'standard' ? 'winner' : 'miss-year', tipRule = 'either', spelling = 'standard',
-  practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
+  stealMode, practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
   check(Number.isInteger(scanDelay) && scanDelay >= 0 && scanDelay <= 10, 'Choose a scan delay of 0 to 10 seconds.');
@@ -25,6 +25,8 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   check(['strict', 'standard', 'relaxed'].includes(spelling), 'Unknown spelling rule.');
   check(['submit', 'win', 'keep'].includes(spending), 'Unknown steal rule.');
   check(['standard', 'custom', 'legacy'].includes(stealRule), 'Choose a steal rule.');
+  check(stealMode === undefined || ['sequential', 'race'].includes(stealMode), 'Choose a steal mode.');
+  if (stealMode === 'race') spending = 'submit';
   if (stealRule === 'standard') required = fields;
   check(Array.isArray(required) && required.length > 0 && required.length <= 3 &&
     new Set(required).size === required.length && required.every(f => fields.includes(f)), 'Pick at least one steal field.');
@@ -46,7 +48,7 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
     : 'Choose at least two different Spotify or QRSong songs.');
   const [seed, ...songs] = shuffled(playable.map(card => ({ ...answer(card), payload: cardPayload(card, mode) })));
   const game = {
-    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, stealMode, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
   if (practice) {
@@ -78,6 +80,11 @@ function cue(game) {
   game.result = null;
   game.partial = null;
   game.stealWinner = null;
+  game.stealClaim = null;
+  game.stealsClosed = false;
+  game.passed = false;
+  game.activeFirst = false;
+  game.trackEnded = false;
   game.cursor = null;
   game.scanRound = false;
   game.scanCode = game.provider === 'youtube' ? 'myster-song:' + randomUUID() : null;
@@ -95,6 +102,7 @@ function cue(game) {
 }
 
 function cardRecipient(game, challenger) {
+  if (game.stealMode && game.placed) return game.turn;
   if (challenger !== null) {
     if (game.cardRule === 'winner') return challenger;
     const exact = game.guesses[challenger].includes('year');
@@ -110,7 +118,7 @@ function finish(game, challenger = null) {
   game.result = {
     original: challenger, bonus: game.bonus,
     scores: game.players.map(p => ({ credits: p.credits, timeline: p.timeline.slice() })),
-    reviewable: game.attempts.some(a => a.index !== challenger && a.canAward),
+    reviewable: game.stealMode !== 'race' && !game.activeFirst && game.attempts.some(a => a.index !== challenger && a.canAward),
   };
   settle(game, challenger);
 }
@@ -132,8 +140,13 @@ function settle(game, challenger) {
   }
   if (game.winner !== null) {
     const timeline = game.players[game.winner].timeline;
-    timeline.push(answer(game.songs[game.round - 1]));
-    timeline.sort((a, b) => a.year - b.year);
+    const card = answer(game.songs[game.round - 1]);
+    if (game.stealMode && game.winner === game.turn && game.placed) {
+      timeline.splice(game.guesses[game.turn], 0, card);
+    } else {
+      timeline.push(card);
+      timeline.sort((a, b) => a.year - b.year);
+    }
   }
   const end = game.round === game.songs.length || game.players.some(p => p.timeline.length >= game.target);
   // Do not reveal secret scores until a disputed winning card is confirmed.
@@ -153,7 +166,7 @@ function correct(game, slot) {
 const inRound = (game, i) => (game.players[i]?.joinedRound ?? -1) < game.round;
 const canSteal = (game, i) => i !== game.turn && inRound(game, i) && game.players[i]?.credits > 0;
 const manualSteals = game => game.stealRule === 'standard' || game.stealRule === 'custom';
-const startingSteals = game => manualSteals(game) ? 3 : 0;
+const startingSteals = game => game.stealMode || manualSteals(game) ? 3 : 0;
 function winsSteal(game, hits) {
   return game.stealRule === 'standard'
     ? hits.includes('year') || hits.includes('artist') && hits.includes('title')
@@ -183,6 +196,16 @@ function canRestartTimer(game) {
     !Object.keys(game.guesses).length && !Object.keys(game.quiet).length));
 }
 
+const acceptingSteals = game => game.phase === 'steal' && !game.stealsClosed &&
+  (game.stealMode !== 'sequential' || game.tipped || game.passed);
+
+function holdTurn(game) {
+  game.phase = 'hold';
+  game.until = 0;
+  game.tasks = [];
+  game.musicPause = null;
+}
+
 function overtime(game) {
   game.missed = !Object.hasOwn(game.guesses, game.turn);
   if (!manualSteals(game) && (game.bonus || !pending(game))) return finish(game);
@@ -200,8 +223,11 @@ export function advance(game, now) {
     const task = game.tasks?.[0];
     if (task && task.at <= now && (game.phase === 'steal' || task.at < game.until)) {
       game.tasks.shift();
+      if (game.stealMode && task.action === 'steal' &&
+          (!acceptingSteals(game) || game.stealClaim !== null || Object.hasOwn(game.guesses, task.index))) continue;
       act(game, { ...task, phase: game.phase, round: game.round, key: game.players[task.index].key }, task.at);
     } else if (game.phase === 'steal' || now < game.until) return;
+    else if (game.stealMode) holdTurn(game);
     else overtime(game);
   }
 }
@@ -252,7 +278,7 @@ export function act(game, input, now) {
   const me = host && game.practice ? 0 : game.players.findIndex(p => p.key === input.key);
   check(host || dedicatedMusic || me >= 0, 'This session has ended.');
   if (action === 'state') return input.key;
-  if (game.provider === 'youtube' && ['scan-play', 'music-playing', 'music-paused', 'music-next'].includes(action)) {
+  if (game.provider === 'youtube' && ['scan-play', 'music-playing', 'music-paused', 'music-ended', 'music-next'].includes(action)) {
     check(dedicatedMusic, 'Only the assigned music phone can do this.');
     check(game.round === input.round && game.scanCode && game.scanCode === input.payload, 'This song has changed.');
     if (action === 'music-next') {
@@ -263,6 +289,12 @@ export function act(game, input, now) {
       // Older playtest clients can complete their existing song handoff.
       check(['cue', 'lead-in', 'turn'].includes(game.phase), 'This turn has changed.');
       game.scanAccepted = true;
+    } else if (action === 'music-ended') {
+      if (game.stealMode && ['cue', 'lead-in', 'turn', 'hold', 'steal'].includes(game.phase)) {
+        game.trackEnded = true;
+        if (game.stealMode === 'race') game.stealsClosed = true;
+        if (['cue', 'lead-in', 'turn'].includes(game.phase)) holdTurn(game);
+      }
     } else if (action === 'music-paused') {
       if (game.musicClock && !game.musicPause && ['lead-in', 'turn'].includes(game.phase)) {
         game.musicPause = { at: now, remaining: game.until - now };
@@ -284,30 +316,59 @@ export function act(game, input, now) {
   const crossedDeadline = (action === 'tip' || action === 'quiet') && input.phase === 'turn' && game.phase === 'steal';
   const closedWindow = ['next-player', 'end-steals'].includes(action) && game.phase === 'steal' && input.phase === 'turn';
   const crossedLeadIn = action === 'restart-timer' && input.phase === 'lead-in' && game.phase === 'turn';
-  check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn || closedWindow), 'This turn has changed.');
+  const crossedHold = game.stealMode && game.phase === 'hold' && input.phase === 'turn' &&
+    ['place', 'preview', 'tip', 'pass-tip', 'quiet', 'reveal', 'skip-player'].includes(action);
+  check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn || closedWindow || crossedHold), 'This turn has changed.');
   const song = game.songs[game.round - 1];
   if (game.musicPause && ['place', 'preview', 'tip', 'quiet'].includes(action)) throw new GameError('The music phone paused the clock.');
   if (action === 'place' || action === 'preview') {
-    check(game.phase === 'turn' && me === game.turn, 'Wait for your turn.');
-    check(now < game.until, 'Placement is closed.');
+    check(me === game.turn && (game.phase === 'turn' ||
+      (game.stealMode && ['hold', 'steal'].includes(game.phase))), 'Wait for your turn.');
+    check(game.stealMode || now < game.until, 'Placement is closed.');
     check(Number.isInteger(slot) && slot >= 0 && slot <= game.players[me].timeline.length, 'Choose a gap.');
     if (action === 'place') {
       game.guesses[me] = slot;
       game.cursor = slot;
       game.placed = correct(game, slot);
     } else game.cursor = slot;
+  } else if (action === 'pass-tip') {
+    check(game.stealMode === 'sequential' && me === game.turn && !game.tipped && !game.passed &&
+      ['turn', 'hold', 'steal'].includes(game.phase), 'You cannot pass now.');
+    game.passed = true;
+    if (game.phase === 'steal' && game.computers) game.tasks = planOpponents(game, now);
+  } else if (action === 'claim-steal' || action === 'release-steal') {
+    check(game.stealMode === 'sequential' && acceptingSteals(game) &&
+      canSteal(game, me) && !Object.hasOwn(game.guesses, me), 'Wait for a steal.');
+    if (action === 'claim-steal') {
+      check(game.stealClaim === null || game.stealClaim === me, 'Someone is already taking a steal.');
+      game.stealClaim = me;
+    } else if (game.stealClaim === me) game.stealClaim = null;
   } else if (action === 'tip' || action === 'quiet') {
-    check((game.phase === 'turn' || game.phase === 'steal') && me >= 0 && inRound(game, me),
+    check((game.phase === 'turn' || game.phase === 'steal' || game.phase === 'hold') && me >= 0 && inRound(game, me),
       'This turn has ended.');
     const title = matches('title', input.answers?.title, song, game.spelling);
     const artist = matches('artist', input.answers?.artist, song, game.spelling);
     const hit = { either: title || artist, both: title && artist, title, artist }[game.tipRule];
     if (action === 'tip') {
-      check(me === game.turn && Object.hasOwn(game.guesses, me), 'Place the song first.');
+      check(me === game.turn && (game.stealMode || Object.hasOwn(game.guesses, me)), 'Place the song first.');
+      check(!game.passed, 'You passed on this guess.');
       check(!game.tipped, 'Tips already submitted.');
+      if (game.stealMode) check(fields.some(field =>
+        typeof input.answers?.[field] === 'string' && input.answers[field].trim()), 'Enter an answer or pass.');
       game.tipped = true;
       game.bonus = hit;
-      if (game.phase === 'steal' && !manualSteals(game) && (hit || !pending(game))) finish(game, hit ? null : game.partial);
+      if (game.stealMode) {
+        const year = matches('year', input.answers?.year, song, game.spelling);
+        const matchesRule = winsSteal(game, fields.filter(field => ({ title, artist, year })[field]));
+        if (matchesRule && game.stealWinner == null) {
+          game.activeFirst = true;
+          if (game.stealMode === 'sequential') game.stealsClosed = true;
+        }
+        if (game.stealMode === 'sequential' && game.phase === 'steal' && game.computers) {
+          game.tasks = planOpponents(game, now);
+        }
+      }
+      if (game.phase === 'steal' && !game.stealMode && !manualSteals(game) && (hit || !pending(game))) finish(game, hit ? null : game.partial);
     } else {
       check(me !== game.turn, 'Use your turn’s tip.');
       check(game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me), 'Quiet tips are for players without steals.');
@@ -319,6 +380,11 @@ export function act(game, input, now) {
     check(game.phase === 'steal' && me >= 0 && me !== game.turn, 'Wait for a steal.');
     check(!Object.hasOwn(game.guesses, me), 'Already submitted.');
     check(canSteal(game, me), 'You have no steals.');
+    if (game.stealMode) {
+      check(acceptingSteals(game), 'The steal window is closed.');
+      if (game.stealMode === 'sequential') check(game.stealClaim === me ||
+        (game.players[me].computer && game.stealClaim === null), 'Claim the next steal first.');
+    }
     const answers = input.answers;
     check(answers && game.required.some(field => typeof answers[field] === 'string' && answers[field].trim()),
       'Enter at least one answer.');
@@ -336,7 +402,13 @@ export function act(game, input, now) {
     game.attempts.push({ index: me, answers: submitted, hits, canAward: !!(submitted.title || submitted.artist) });
     game.guesses[me] = hits;
     if (game.spending === 'submit') game.players[me].credits--;
-    if (manualSteals(game)) {
+    if (game.stealMode) {
+      game.stealClaim = null;
+      if (!game.activeFirst && game.stealWinner == null && winsSteal(game, hits)) {
+        game.stealWinner = me;
+        if (game.stealMode === 'sequential') game.stealsClosed = true;
+      }
+    } else if (manualSteals(game)) {
       if (game.stealWinner == null && winsSteal(game, hits)) game.stealWinner = me;
     } else if (winsSteal(game, hits)) finish(game, me);
     else {
@@ -374,7 +446,21 @@ export function act(game, input, now) {
       game.musicClock = false;
       game.scanRound = false;
       startTurn(game, now);
-    } else if ((action === 'next-player' || action === 'end-steals') && game.phase === 'steal') {
+    } else if (action === 'continue-round' && game.stealMode && game.phase === 'hold') {
+      game.phase = 'steal';
+      game.balances = game.players.map(p => p.credits);
+      if (game.computers && acceptingSteals(game)) game.tasks = planOpponents(game, now);
+    } else if (game.stealMode && ['turn', 'hold', 'steal'].includes(game.phase) &&
+        ['reveal', 'skip-player'].includes(action)) {
+      if (action === 'reveal') finish(game, game.stealWinner);
+      else if (game.round === game.songs.length) {
+        game.placed = game.bonus = false;
+        finish(game);
+      } else {
+        game.turn = (game.turn + 1) % game.players.length;
+        cue(game);
+      }
+    } else if ((action === 'next-player' || action === 'end-steals') && game.phase === 'steal' && !game.stealMode) {
       finish(game, manualSteals(game) ? game.stealWinner ?? null : game.partial);
     } else if (game.phase === 'reveal' && ['award', 'undo', 'confirm', 'next'].includes(action)) {
       const result = game.result;
@@ -415,7 +501,7 @@ export function view(game, key) {
   const host = game.host === key;
   const controller = canControlRoom(game, key);
   const dedicatedMusic = Boolean(game.musicPhone && game.musicPhone.key === key);
-  const playing = game.phase === 'turn' || game.phase === 'steal';
+  const playing = ['turn', 'hold', 'steal'].includes(game.phase);
   const me = host && game.practice && playing ? 0 : game.players.findIndex(p => p.key === key);
   check(host || dedicatedMusic || me >= 0, 'This session has ended.');
   const { phase, round, turn, until, seconds, target, winner } = game;
@@ -425,6 +511,10 @@ export function view(game, key) {
     practice: game.practice, computers: game.computers, provider: game.provider, musicPhone: game.musicPhone?.name, dedicatedMusic, controller, music: game.players.findIndex(p => p.key === game.musicKey),
     phase, round, turn, until: ['lead-in', 'turn'].includes(phase) ? until : 0, seconds, scanDelay: game.scanDelay ?? 3, target, winner, me, required: game.required, total: game.songs.length,
     stealRule: game.stealRule, manualSteals: manualSteals(game),
+    ...(game.stealMode ? {
+      stealMode: game.stealMode, passed: game.passed, trackEnded: game.trackEnded,
+      stealsOpen: acceptingSteals(game), stealsClosed: game.stealsClosed, stealClaim: game.stealClaim,
+    } : {}),
     waitingForTurn: me >= 0 && !inRound(game, me),
     spelling: game.spelling, spending: game.spending, missed: game.missed, cardRule: game.cardRule, tipRule: game.tipRule,
     players: game.players.map(({ name, timeline, credits, computer }, i) => ({
@@ -437,11 +527,11 @@ export function view(game, key) {
     ...(game.musicPause ? { pausedMs: game.musicPause.remaining } : {}),
     ...(dedicatedMusic && phase === 'reveal' && (!game.result.reviewable || manualSteals(game)) && !game.result.confirm ? { canMusicNext: true } : {}),
     ...(controller && canRestartTimer(game) ? { canRestartTimer: true } : {}),
-    ...(controller && !game.practice && phase === 'turn' ? { cursor: game.cursor } : {}),
+    ...(controller && !game.practice && ['turn', 'hold', 'steal'].includes(phase) ? { cursor: game.cursor } : {}),
     choice: me === turn || controller && !game.practice ? game.guesses[turn] ?? null : null,
     ...(game.provider === 'youtube'
       ? { ...((host && phase === 'cue' || dedicatedMusic && phase !== 'lobby') ? { scanCode: game.scanCode } : {}),
-          ...(dedicatedMusic && ['cue', 'lead-in', 'turn', 'steal'].includes(phase) ? { payload: song.payload } : {}) }
+          ...(dedicatedMusic && ['cue', 'lead-in', 'turn', 'hold', 'steal'].includes(phase) && !game.trackEnded ? { payload: song.payload } : {}) }
       : (controller || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
     ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),
     ...(controller && phase === 'reveal' && game.result.reviewable ? {

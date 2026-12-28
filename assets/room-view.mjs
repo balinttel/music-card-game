@@ -1,3 +1,4 @@
+import { roundActions } from './round-actions.mjs';
 import { bingoCreditLabel } from './bingo.mjs';
 import { playLink, songQR as qr } from './music-link.mjs';
 const count = n => n + (n === 1 ? ' steal' : ' steals');
@@ -249,9 +250,9 @@ function answerForm(s, send, action, interaction) {
   form.dataset.action = action;
   const submit = node('button', { tip: 'Submit tips', quiet: 'Submit quietly', steal: 'Submit steal' }[action], 'primary wide');
   const draft = (interaction.drafts ??= {})[action] ??= {};
-  const scoringFields = action === 'steal' ? s.required
+  const scoringFields = action === 'steal' || action === 'tip' && s.stealMode ? s.required
     : action === 'tip' && ['title', 'artist'].includes(s.tipRule) ? [s.tipRule] : ['title', 'artist'];
-  const canSubmit = action !== 'tip' || s.choice !== null;
+  const canSubmit = action !== 'tip' || s.stealMode || s.choice !== null;
   for (const field of ['artist', 'title', 'year']) {
     const row = node('div', '', scoringFields.includes(field) ? 'guess-field scoring-answer' : 'guess-field optional-answer');
     const label = node('label');
@@ -278,7 +279,7 @@ function answerForm(s, send, action, interaction) {
     const has = field => Boolean(form.elements[field].value.trim());
     const valid = action === 'steal' && s.stealRule === 'standard'
       ? has('year') || has('artist') && has('title')
-      : action === 'tip' || scoringFields.some(has);
+      : action === 'tip' && !s.stealMode || (action === 'tip' ? ['artist', 'title', 'year'].some(has) : scoringFields.some(has));
     submit.disabled = !canSubmit || !valid;
   }
   form.oninput = () => {
@@ -305,11 +306,17 @@ function sheetHeader(title, dialog) {
 
 function guestAnswers(area, s, send, interaction) {
   const quiet = !s.quietSubmitted && s.quietEligible;
-  const steal = s.phase === 'steal' && !s.submitted && s.players[s.me].credits > 0;
+  const sequential = s.stealMode === 'sequential';
+  const steal = s.phase === 'steal' && (!s.stealMode || s.stealsOpen) && !s.submitted &&
+    s.players[s.me].credits > 0 && (!sequential || s.stealClaim === null || s.stealClaim === s.me);
+  const ownsClaim = sequential && steal && s.stealClaim === s.me;
   const choices = node('div', '', 'guest-actions');
   const tipButton = button('Tip', () => open('quiet'));
   const stealButton = button(s.manualSteals ? 'Steal' : steal && s.spending === 'submit' ? 'Steal · −1' : 'Steal',
-    () => open('steal'), steal);
+    () => {
+      if (sequential && !ownsClaim) send('claim-steal');
+      else open('steal');
+    }, steal);
   if (s.manualSteals) {
     const mic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     mic.setAttribute('viewBox', '0 0 32 32');
@@ -334,10 +341,14 @@ function guestAnswers(area, s, send, interaction) {
     interaction.answerAction = action;
     dialog.showModal();
   }
-  dialog.onclose = () => { if (dialog.isConnected) interaction.answerAction = null; };
+  dialog.onclose = () => {
+    if (!dialog.isConnected) return;
+    if (interaction.answerAction === 'steal' && ownsClaim) send('release-steal');
+    interaction.answerAction = null;
+  };
   area.append(choices, dialog);
-  if ((interaction.answerAction === 'quiet' && quiet) || (interaction.answerAction === 'steal' && steal)) {
-    queueMicrotask(() => { if (dialog.isConnected) open(interaction.answerAction); });
+  if ((interaction.answerAction === 'quiet' && quiet) || (interaction.answerAction === 'steal' && steal) || ownsClaim) {
+    queueMicrotask(() => { if (dialog.isConnected) open(ownsClaim ? 'steal' : interaction.answerAction); });
   }
 }
 
@@ -349,10 +360,10 @@ function tvTimelines(s, interaction, revealed) {
     const line = node('div', '', active ? 'tv-line active-line' : 'tv-line');
     line.append(node('h2', player.name + ' · ' + player.timeline.length +
       (player.timeline.length === 1 ? ' card' : ' cards') + ' · ' + count(player.credits)));
-    const slot = s.phase === 'turn' && active ? s.cursor ?? s.choice ?? null : null;
+    const slot = (s.phase === 'turn' || s.stealMode && ['hold', 'steal'].includes(s.phase)) && active ? s.cursor ?? s.choice ?? null : null;
     const track = timeline(player.timeline, slot, true);
     if (revealed && s.winner === index) {
-      const match = player.timeline.findIndex(card => card.title === s.song.title &&
+      const match = s.stealMode && active ? s.choice : player.timeline.findIndex(card => card.title === s.song.title &&
         card.artist === s.song.artist && card.year === s.song.year);
       track.children[match]?.classList.add('just-revealed');
     }
@@ -474,7 +485,7 @@ export function render(root, s, send, interaction = {}) {
   const me = s.players[s.me];
   const active = s.players[s.turn];
   const mine = s.me === s.turn;
-  const revealed = s.phase === 'reveal' && !interaction.revealed;
+  const revealed = ['reveal', 'finished'].includes(s.phase) && !interaction.revealed;
   if (revealed) interaction.revealed = true;
   const fields = s.stealRule === 'standard' ? 'artist and title, or the exact year' : s.required.map(f => labels[f]).join(' + ');
   const command = (title, action, primary = true) => {
@@ -487,6 +498,10 @@ export function render(root, s, send, interaction = {}) {
     link.href = 'youtube.html?room-playback=1';
     actions.append(link);
   };
+  if (s.stealMode && host && !interaction.onMusicPlayer) {
+    const controls = roundActions(s, send);
+    if (controls.children.length) actions.append(controls);
+  }
   const heading = value => area.append(node('h1', value, 'turn-heading'));
   const note = value => area.append(node('p', value));
   grid.append(area);
@@ -561,15 +576,16 @@ export function render(root, s, send, interaction = {}) {
         ? 'You’re the music phone. Scan & play appears here when the host starts the game.'
         : 'Wait here for the host. To scan the songs, ask the host to select your name as the music phone.');
     }
-    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · Untimed steals', 'small'));
-    area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + awards[s.cardRule], 'small'));
+    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · ' +
+      (s.stealMode === 'race' ? 'Race to answer' : s.stealMode === 'sequential' ? 'Take turns stealing' : 'Untimed steals'), 'small'));
+    area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + (s.stealMode ? 'Correct placements stay with the active player.' : awards[s.cardRule]), 'small'));
     area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
     const seats = s.players.length + (s.computers || 0);
     area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
     area.append(scoreboard(s, send));
   } else {
     area.append(node('div', (me ? me.name + ' · ' + count(me.credits) + ' left  /  ' : '') + 'Song ' + s.round + ' of ' + s.total, 'kicker'));
-    if (s.until) {
+    if (s.until || s.phase === 'hold') {
       const timer = node('div', '', 'timer');
       const seconds = node('span');
       seconds.id = 'left';
@@ -596,7 +612,7 @@ export function render(root, s, send, interaction = {}) {
       populate();
       area.append(admission);
     }
-    if (s.waitingForTurn && ['cue', 'lead-in', 'turn', 'steal'].includes(s.phase)) {
+    if (s.waitingForTurn && ['cue', 'lead-in', 'turn', 'hold', 'steal'].includes(s.phase)) {
       heading('You’re in, ' + me.name);
       note('Your first turn is available from the next song.');
     } else if (s.phase === 'cue') {
@@ -634,7 +650,19 @@ export function render(root, s, send, interaction = {}) {
     } else if (s.phase === 'lead-in') {
       heading('Starting music');
       note(s.provider === 'youtube' ? 'Playback started. The turn begins after the grace period.' : 'The turn begins after the scan delay.');
-    } else if (s.phase === 'turn') {
+    } else if (s.phase === 'turn' || s.stealMode && ['hold', 'steal'].includes(s.phase)) {
+      const held = s.phase === 'hold';
+      const stealing = s.phase === 'steal';
+      if (held) {
+        area.append(node('span', 'Time’s up · Round paused', 'round-status'));
+        if (host) note(s.provider === 'youtube' ? 'Continue opens the steal round. Reveal ends the round.' :
+          'Pause playback in QRSong. Continue opens the steal round.');
+      }
+      if (stealing) {
+        area.append(node('span', s.stealsClosed ? 'Steals closed' : s.stealsOpen ? 'Steals open' :
+          'Waiting for the active player', 'round-status'));
+        if (s.stealClaim !== null) note(s.players[s.stealClaim].name + ' is taking a steal.');
+      }
       if (mine) {
         heading(s.submitted ? 'Tips saved' : 'Your turn');
         if (s.choice === null) {
@@ -659,19 +687,30 @@ export function render(root, s, send, interaction = {}) {
             });
             edit.dataset.placementEdit = '';
             position.replaceChildren(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'), edit);
+            if (s.stealMode) {
+              const track = timeline(active.timeline, s.choice, true);
+              track.classList.add('pending-timeline');
+              track.setAttribute('aria-label', 'Your timeline with a face-down card');
+              position.prepend(track);
+              requestAnimationFrame(() => {
+                if (track.isConnected) revealCardInTrack(track, track.children[s.choice]);
+              });
+            }
           }
           showSaved();
           area.append(position);
         }
-        if (!s.submitted) {
+        if (!s.submitted && !s.passed) {
+          if (s.stealMode === 'race') note('The first correct guess wins the answer contest.');
           note('Earn a steal with the correct ' + tips[s.tipRule] + '.');
           area.append(answerForm(s, send, 'tip', interaction));
+          if (s.stealMode === 'sequential') area.append(button('Pass on guessing', () => send('pass-tip')));
         }
       } else if (host) {
         heading(active.name + '’s turn');
         note(s.choice === null ? 'Choosing a spot' : 'Placement saved');
       } else {
-        heading(s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
+        heading(stealing && s.submitted ? 'Answer sent' : s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
         guestAnswers(area, s, send, interaction);
       }
     } else if (s.phase === 'steal') {
@@ -703,6 +742,20 @@ export function render(root, s, send, interaction = {}) {
         const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
         area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
       }
+      if (s.stealMode && me) {
+        const track = timeline(me.timeline, null, true);
+        track.classList.add('pending-timeline');
+        track.setAttribute('aria-label', 'Your revealed timeline');
+        if (revealed && s.winner === s.me) {
+          const index = mine ? s.choice : me.timeline.findIndex(item =>
+            item.title === s.song.title && item.artist === s.song.artist && item.year === s.song.year);
+          track.children[index]?.classList.add('just-revealed');
+          requestAnimationFrame(() => {
+            if (track.isConnected && track.children[index]) revealCardInTrack(track, track.children[index]);
+          });
+        }
+        area.append(track);
+      }
       const card = node('div', '', revealed ? 'tile answer just-revealed' : 'tile answer');
       card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist), node('p', bingoCreditLabel(s.song), 'bingo-credit'));
       if (s.phase === 'finished') {
@@ -721,8 +774,8 @@ export function render(root, s, send, interaction = {}) {
         }
         if (s.phase === 'finished') command('Play again', 'again');
         else if (s.confirmFinal) command('Confirm final score', 'confirm');
-        else command('Next song', 'next');
-      } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
+        else if (!s.stealMode) command('Next song', 'next');
+      } else if (!s.stealMode && s.phase === 'reveal') area.append(timeline(me.timeline));
     }
     if (s.pausedMs) {
       note('Clock paused');

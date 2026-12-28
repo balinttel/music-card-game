@@ -262,9 +262,14 @@ test('TV and three guest browsers play from an imported deck through the final r
   await ada.getByRole('button', { name: 'Change placement' }).click();
   await ada.getByRole('button', { name: 'Keep saved placement' }).click();
   time += 30001;
-  await tv.getByRole('button', { name: 'Next player' }).click();
+  await tv.getByRole('button', { name: 'Continue', exact: true }).waitFor();
+  assert.equal(await ada.getByLabel('Your timeline with a face-down card').locator('.mystery').count(), 1);
+  await tv.getByRole('button', { name: 'Reveal', exact: true }).click();
   await tv.getByText('Ada placed it!').waitFor();
-  await tv.getByText('Next song').click();
+  const revealedLine = ada.getByLabel('Your revealed timeline');
+  await revealedLine.locator('.year').nth(1).waitFor();
+  assert.equal(await revealedLine.locator('.year').count(), 2);
+  await tv.getByRole('button', { name: 'Next player', exact: true }).click();
   const second = await play();
   await jo.getByText('Your turn').waitFor();
   await eli.getByRole('button', { name: 'Tip', exact: true }).waitFor();
@@ -278,9 +283,9 @@ test('TV and three guest browsers play from an imported deck through the final r
   await eli.reload();
   await eli.getByRole('button', { name: /Rejoin room/ }).click();
   await eli.getByText(/Eli · 3 steals/).waitFor();
-  await jo.getByText('Submit tips').click();
-  await jo.getByText('Tips saved').waitFor();
   time += 30001;
+  await tv.getByRole('button', { name: 'Continue', exact: true }).click();
+  await jo.getByRole('button', { name: 'Pass on guessing' }).click();
   const stealButton = ada.getByRole('button', { name: 'Steal', exact: true });
   await stealButton.locator('svg').waitFor();
   await stealButton.click();
@@ -297,7 +302,7 @@ test('TV and three guest browsers play from an imported deck through the final r
   await ada.fill('[name=year]', String(second.year + 1));
   await ada.getByText('Submit steal').click();
   await ada.getByText('Answer sent', { exact: true }).waitFor();
-  await tv.getByRole('button', { name: 'Next player' }).click();
+  await tv.getByRole('button', { name: 'Reveal', exact: true }).click();
   await tv.getByRole('button', { name: 'Review steals' }).click();
   await tv.getByRole('dialog').getByText('Title · ' + second.title + 'x', { exact: false }).waitFor();
   assert.equal(await ada.getByRole('button', { name: 'Review steals' }).count(), 0);
