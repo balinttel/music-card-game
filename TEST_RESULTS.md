@@ -231,3 +231,5 @@ On playtest v19, 22 signed-out live resources matched the build, including all s
 ## Round pause, placement and steal flow
 
 The round-flow checks cover placement and tips at zero, protected face-down placement, direct reveal, sequential steal claims, race submission order and ticket costs, track end and confirmed skip. Chromium simulates YouTube player events to check that the music phone pauses at zero and resumes from its bookmark after Continue. The existing TV and player-browser regression now exercises the paused round and checks the player's revealed timeline. Physical playback remains a device check.
+
+Steal review coverage includes the 45-second and eight-win defaults, explicit pass before sequential steals, full match approval and decline, partial review with manual placement, protection of correct placements, and ticket spending on approval. The TV and player browser regression exercises the partial review and placement through the final score.

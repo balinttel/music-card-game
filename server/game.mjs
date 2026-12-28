@@ -17,7 +17,7 @@ export const canControlRoom = (game, key) => Boolean(key && (key === game.host |
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
 export function createGame({ cards, seconds, target, required, stealRule = required === undefined ? 'standard' : 'legacy',
   spending = 'submit', cardRule = stealRule === 'standard' ? 'winner' : 'miss-year', tipRule = 'either', spelling = 'standard',
-  stealMode, practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
+  stealMode, skipStealApproval, practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
   check(Number.isInteger(scanDelay) && scanDelay >= 0 && scanDelay <= 10, 'Choose a scan delay of 0 to 10 seconds.');
@@ -26,13 +26,15 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   check(['submit', 'win', 'keep'].includes(spending), 'Unknown steal rule.');
   check(['standard', 'custom', 'legacy'].includes(stealRule), 'Choose a steal rule.');
   check(stealMode === undefined || ['sequential', 'race'].includes(stealMode), 'Choose a steal mode.');
-  if (stealMode === 'race') spending = 'submit';
+  check(skipStealApproval === undefined || (stealMode && typeof skipStealApproval === 'boolean'),
+    'Choose whether to skip steal approval.');
+  if (stealMode === 'race' && skipStealApproval === undefined) spending = 'submit';
   if (stealRule === 'standard') required = fields;
   check(Array.isArray(required) && required.length > 0 && required.length <= 3 &&
     new Set(required).size === required.length && required.every(f => fields.includes(f)), 'Pick at least one steal field.');
   check(['winner', 'miss-year', 'none', 'any-year', 'miss'].includes(cardRule), 'Unknown card rule.');
-  check(['either', 'title', 'artist', 'both'].includes(tipRule), 'Unknown tips rule.');
-  check([30, 40, 50, 60, 75, 90].includes(seconds), 'Choose a turn length of 30, 40, 50, 60, 75 or 90 seconds.');
+  check(['either', 'title', 'artist', 'both', 'standard'].includes(tipRule), 'Unknown tips rule.');
+  check([30, 40, 45, 50, 60, 75, 90].includes(seconds), 'Choose a turn length of 30, 40, 45, 50, 60, 75 or 90 seconds.');
   check(provider === undefined || ['youtube', 'qrsong'].includes(provider), 'Choose YouTube or QRSong.');
   check(Number.isInteger(target) && target >= 5 && target <= 17, 'Choose a goal of 5 to 17 cards.');
   check(Array.isArray(cards) && cards.length >= 2 && cards.length <= 300, 'Choose 2 to 300 playable songs.');
@@ -48,7 +50,7 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
     : 'Choose at least two different Spotify or QRSong songs.');
   const [seed, ...songs] = shuffled(playable.map(card => ({ ...answer(card), payload: cardPayload(card, mode) })));
   const game = {
-    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, stealMode, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, stealMode, skipStealApproval, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
   if (practice) {
@@ -84,6 +86,7 @@ function cue(game) {
   game.stealsClosed = false;
   game.passed = false;
   game.activeFirst = false;
+  game.activeHits = [];
   game.trackEnded = false;
   game.cursor = null;
   game.scanRound = false;
@@ -114,16 +117,34 @@ function cardRecipient(game, challenger) {
 
 // Snapshot after submission costs and quiet guesses, before awarding this song.
 // Rejudging always recomputes from here, including a change of card recipient.
-function finish(game, challenger = null) {
+const usesStealApproval = game => game.skipStealApproval !== undefined;
+
+function finish(game, challenger = null, allowSteal = true) {
+  let decision;
+  if (allowSteal && usesStealApproval(game) && !game.activeFirst) {
+    const partial = challenger === null && game.attempts.find(attempt =>
+      attempt.hits.length === 1 && ['artist', 'title'].includes(attempt.hits[0]));
+    if (challenger !== null || partial) {
+      const index = challenger ?? partial.index;
+      decision = {
+        index, partial: Boolean(partial),
+        status: partial || !game.skipStealApproval ? 'pending' : 'approved',
+      };
+    }
+  }
+  if (allowSteal && usesStealApproval(game) && game.activeFirst && game.attempts.length) {
+    decision = { index: game.turn, partial: false, status: 'defended' };
+  }
+  if (decision?.status === 'pending') challenger = null;
   game.result = {
-    original: challenger, bonus: game.bonus,
+    original: challenger, bonus: game.bonus, decision,
     scores: game.players.map(p => ({ credits: p.credits, timeline: p.timeline.slice() })),
-    reviewable: game.stealMode !== 'race' && !game.activeFirst && game.attempts.some(a => a.index !== challenger && a.canAward),
+    reviewable: !usesStealApproval(game) && game.stealMode !== 'race' && !game.activeFirst && game.attempts.some(a => a.index !== challenger && a.canAward),
   };
   settle(game, challenger);
 }
 
-function settle(game, challenger) {
+function settle(game, challenger, placement = null) {
   const result = game.result;
   game.players.forEach((p, i) => {
     p.credits = result.scores[i].credits;
@@ -131,17 +152,19 @@ function settle(game, challenger) {
   });
   game.challenger = challenger;
   game.bonus = challenger === null && result.bonus;
-  game.winner = cardRecipient(game, challenger);
+  game.winner = placement !== null ? challenger : cardRecipient(game, result.decision?.partial ? null : challenger);
   if (game.bonus) game.players[game.turn].credits++;
   if (challenger !== null) {
     const player = game.players[challenger];
     if (game.spending === 'win') player.credits--;
-    player.credits++;
+    if (!usesStealApproval(game)) player.credits++;
   }
   if (game.winner !== null) {
     const timeline = game.players[game.winner].timeline;
     const card = answer(game.songs[game.round - 1]);
-    if (game.stealMode && game.winner === game.turn && game.placed) {
+    if (placement !== null) {
+      timeline.splice(placement, 0, card);
+    } else if (game.stealMode && game.winner === game.turn && game.placed) {
       timeline.splice(game.guesses[game.turn], 0, card);
     } else {
       timeline.push(card);
@@ -152,7 +175,7 @@ function settle(game, challenger) {
   // Do not reveal secret scores until a disputed winning card is confirmed.
   result.confirm = end && result.reviewable;
   result.id = randomUUID();
-  game.phase = end && !result.confirm ? 'finished' : 'reveal';
+  game.phase = end && !result.confirm && result.decision?.status !== 'pending' ? 'finished' : 'reveal';
   game.until = 0;
   game.musicPause = null;
 }
@@ -197,7 +220,8 @@ function canRestartTimer(game) {
 }
 
 const acceptingSteals = game => game.phase === 'steal' && !game.stealsClosed &&
-  (game.stealMode !== 'sequential' || game.tipped || game.passed);
+  (game.stealMode !== 'sequential' || game.passed ||
+    (!usesStealApproval(game) && game.tipped));
 
 function holdTurn(game) {
   game.phase = 'hold';
@@ -282,7 +306,7 @@ export function act(game, input, now) {
     check(dedicatedMusic, 'Only the assigned music phone can do this.');
     check(game.round === input.round && game.scanCode && game.scanCode === input.payload, 'This song has changed.');
     if (action === 'music-next') {
-      check(game.phase === 'reveal' && !game.result.confirm && (!game.result.reviewable || manualSteals(game) && input.reviewId === game.result.id), 'Wait for the host to finish this round.');
+      check(game.phase === 'reveal' && game.result.decision?.status !== 'pending' && !game.result.confirm && (!game.result.reviewable || manualSteals(game) && input.reviewId === game.result.id), 'Wait for the host to finish this round.');
       game.turn = (game.turn + 1) % game.players.length;
       cue(game);
     } else if (action === 'scan-play') {
@@ -316,9 +340,13 @@ export function act(game, input, now) {
   const crossedDeadline = (action === 'tip' || action === 'quiet') && input.phase === 'turn' && game.phase === 'steal';
   const closedWindow = ['next-player', 'end-steals'].includes(action) && game.phase === 'steal' && input.phase === 'turn';
   const crossedLeadIn = action === 'restart-timer' && input.phase === 'lead-in' && game.phase === 'turn';
-  const crossedHold = game.stealMode && game.phase === 'hold' && input.phase === 'turn' &&
-    ['place', 'preview', 'tip', 'pass-tip', 'quiet', 'reveal', 'skip-player'].includes(action);
-  check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn || closedWindow || crossedHold), 'This turn has changed.');
+  const placingAfterPause = game.stealMode && (
+    game.phase === 'hold' && input.phase === 'turn' ||
+    game.phase === 'steal' && ['turn', 'hold'].includes(input.phase)
+  ) && ['place', 'preview', 'tip', 'pass-tip', 'quiet'].includes(action);
+  const controlsAfterTimeout = game.stealMode && game.phase === 'hold' && input.phase === 'turn' &&
+    ['reveal', 'skip-player'].includes(action);
+  check(game.round === input.round && (game.phase === input.phase || crossedDeadline || crossedLeadIn || closedWindow || placingAfterPause || controlsAfterTimeout), 'This turn has changed.');
   const song = game.songs[game.round - 1];
   if (game.musicPause && ['place', 'preview', 'tip', 'quiet'].includes(action)) throw new GameError('The music phone paused the clock.');
   if (action === 'place' || action === 'preview') {
@@ -332,7 +360,8 @@ export function act(game, input, now) {
       game.placed = correct(game, slot);
     } else game.cursor = slot;
   } else if (action === 'pass-tip') {
-    check(game.stealMode === 'sequential' && me === game.turn && !game.tipped && !game.passed &&
+    check(game.stealMode === 'sequential' && me === game.turn && !game.passed &&
+      (!game.tipped || usesStealApproval(game) && !game.activeFirst) &&
       ['turn', 'hold', 'steal'].includes(game.phase), 'You cannot pass now.');
     game.passed = true;
     if (game.phase === 'steal' && game.computers) game.tasks = planOpponents(game, now);
@@ -348,7 +377,9 @@ export function act(game, input, now) {
       'This turn has ended.');
     const title = matches('title', input.answers?.title, song, game.spelling);
     const artist = matches('artist', input.answers?.artist, song, game.spelling);
-    const hit = { either: title || artist, both: title && artist, title, artist }[game.tipRule];
+    const year = matches('year', input.answers?.year, song, game.spelling);
+    const hit = { either: title || artist, both: title && artist, title, artist,
+      standard: year || title && artist }[game.tipRule];
     if (action === 'tip') {
       check(me === game.turn && (game.stealMode || Object.hasOwn(game.guesses, me)), 'Place the song first.');
       check(!game.passed, 'You passed on this guess.');
@@ -358,13 +389,13 @@ export function act(game, input, now) {
       game.tipped = true;
       game.bonus = hit;
       if (game.stealMode) {
-        const year = matches('year', input.answers?.year, song, game.spelling);
-        const matchesRule = winsSteal(game, fields.filter(field => ({ title, artist, year })[field]));
+        game.activeHits = fields.filter(field => ({ title, artist, year })[field]);
+        const matchesRule = game.tipRule === 'standard' ? hit : winsSteal(game, game.activeHits);
         if (matchesRule && game.stealWinner == null) {
           game.activeFirst = true;
           if (game.stealMode === 'sequential') game.stealsClosed = true;
         }
-        if (game.stealMode === 'sequential' && game.phase === 'steal' && game.computers) {
+        if (game.stealMode === 'sequential' && acceptingSteals(game) && game.computers) {
           game.tasks = planOpponents(game, now);
         }
       }
@@ -395,7 +426,7 @@ export function act(game, input, now) {
       check(typeof value === 'string' && value.length <= 200, 'Check the length of your answer.');
       if (value.trim()) submitted[field] = value.trim();
     }
-    if (game.stealRule === 'standard') {
+    if (game.stealRule === 'standard' && !usesStealApproval(game)) {
       check(submitted.year || submitted.artist && submitted.title, 'Enter artist and title, or the exact year.');
     }
     const hits = considered.filter(field => matches(field, submitted[field], song, game.spelling));
@@ -455,13 +486,30 @@ export function act(game, input, now) {
       if (action === 'reveal') finish(game, game.stealWinner);
       else if (game.round === game.songs.length) {
         game.placed = game.bonus = false;
-        finish(game);
+        finish(game, null, false);
       } else {
         game.turn = (game.turn + 1) % game.players.length;
         cue(game);
       }
     } else if ((action === 'next-player' || action === 'end-steals') && game.phase === 'steal' && !game.stealMode) {
       finish(game, manualSteals(game) ? game.stealWinner ?? null : game.partial);
+    } else if (game.phase === 'reveal' && ['approve-steal', 'decline-steal'].includes(action)) {
+      const { result } = game;
+      const decision = result.decision;
+      check(decision?.status === 'pending' && input.reviewId === result.id, 'This steal decision has changed.');
+      const approve = action === 'approve-steal';
+      let placement = null;
+      if (approve && decision.partial && input.slot !== undefined) {
+        check(!game.placed, 'The active player already placed this card correctly.');
+        const timeline = result.scores[decision.index].timeline;
+        const year = song.year;
+        check(Number.isInteger(slot) && slot >= 0 && slot <= timeline.length &&
+          (slot === 0 || timeline[slot - 1].year <= year) &&
+          (slot === timeline.length || year <= timeline[slot].year), 'Choose a gap that fits the release year.');
+        placement = slot;
+      }
+      decision.status = approve ? 'approved' : 'declined';
+      settle(game, approve ? decision.index : null, placement);
     } else if (game.phase === 'reveal' && ['award', 'undo', 'confirm', 'next'].includes(action)) {
       const result = game.result;
       if (result.reviewable) check(input.reviewId === result.id, 'This result has changed. Review it again.');
@@ -476,7 +524,7 @@ export function act(game, input, now) {
         check(result.confirm, 'No final result to confirm.');
         game.phase = 'finished';
       } else {
-        check(!result.confirm, 'Confirm the final result first.');
+        check(!result.confirm && result.decision?.status !== 'pending', 'Finish reviewing the result first.');
         game.turn = (game.turn + 1) % game.players.length;
         cue(game);
       }
@@ -512,7 +560,10 @@ export function view(game, key) {
     phase, round, turn, until: ['lead-in', 'turn'].includes(phase) ? until : 0, seconds, scanDelay: game.scanDelay ?? 3, target, winner, me, required: game.required, total: game.songs.length,
     stealRule: game.stealRule, manualSteals: manualSteals(game),
     ...(game.stealMode ? {
-      stealMode: game.stealMode, passed: game.passed, trackEnded: game.trackEnded,
+      stealMode: game.stealMode, skipStealApproval: game.skipStealApproval,
+      activeCanPass: game.stealMode === 'sequential' && !game.passed &&
+        (!game.tipped || usesStealApproval(game) && !game.activeFirst),
+      passed: game.passed, trackEnded: game.trackEnded,
       stealsOpen: acceptingSteals(game), stealsClosed: game.stealsClosed, stealClaim: game.stealClaim,
     } : {}),
     waitingForTurn: me >= 0 && !inRound(game, me),
@@ -525,7 +576,7 @@ export function view(game, key) {
     quietSubmitted: Boolean(game.quiet?.[me]),
     quietEligible: me >= 0 && inRound(game, me) && me !== turn && game.players[me].credits === 0 && !Object.hasOwn(game.guesses, me),
     ...(game.musicPause ? { pausedMs: game.musicPause.remaining } : {}),
-    ...(dedicatedMusic && phase === 'reveal' && (!game.result.reviewable || manualSteals(game)) && !game.result.confirm ? { canMusicNext: true } : {}),
+    ...(dedicatedMusic && phase === 'reveal' && game.result.decision?.status !== 'pending' && (!game.result.reviewable || manualSteals(game)) && !game.result.confirm ? { canMusicNext: true } : {}),
     ...(controller && canRestartTimer(game) ? { canRestartTimer: true } : {}),
     ...(controller && !game.practice && ['turn', 'hold', 'steal'].includes(phase) ? { cursor: game.cursor } : {}),
     choice: me === turn || controller && !game.practice ? game.guesses[turn] ?? null : null,
@@ -533,6 +584,17 @@ export function view(game, key) {
       ? { ...((host && phase === 'cue' || dedicatedMusic && phase !== 'lobby') ? { scanCode: game.scanCode } : {}),
           ...(dedicatedMusic && ['cue', 'lead-in', 'turn', 'hold', 'steal'].includes(phase) && !game.trackEnded ? { payload: song.payload } : {}) }
       : (controller || key === game.musicKey) && phase === 'cue' ? { payload: song.payload } : {}),
+    ...(reveal && game.result.decision ? {
+      stealDecision: {
+        ...game.result.decision,
+        hits: game.result.decision.status === 'defended' ? game.activeHits : game.guesses[game.result.decision.index],
+        manualPlacement: game.result.decision.partial && !game.placed,
+      },
+      ...(controller && game.result.decision.status === 'pending' ? {
+        reviewId: game.result.id,
+        stealSubmission: game.attempts.find(attempt => attempt.index === game.result.decision.index)?.answers,
+      } : {}),
+    } : {}),
     ...(reveal ? { overridden: game.challenger !== game.result.original } : {}),
     ...(controller && phase === 'reveal' && game.result.reviewable ? {
       reviewId: game.result.id, confirmFinal: game.result.confirm, original: game.result.original,

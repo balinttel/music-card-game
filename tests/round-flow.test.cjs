@@ -1,13 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-async function fixture(stealMode) {
+async function fixture(stealMode, options = {}) {
   const { act, advance, createGame, seatPlayer, view } = await import('../server/game.mjs');
   const cards = Array.from({ length: 5 }, (_, index) => ({
     title: 'Test Track ' + index, artist: 'Test Artist ' + index,
     year: 1980 + index, youtubeId: 'Fixture' + String(index).padStart(4, '0'),
   }));
-  const game = createGame({ cards, seconds: 30, target: 10, stealMode, provider: 'youtube', scanDelay: 0 });
+  const game = createGame({ cards, seconds: 30, target: 10, stealMode, provider: 'youtube', scanDelay: 0, ...options });
   const active = seatPlayer(game, 'Alex');
   const guest = seatPlayer(game, 'Sam');
   const other = seatPlayer(game, 'Kim');
@@ -26,7 +26,7 @@ async function fixture(stealMode) {
   const correctSlot = Number(game.seed.year < song.year);
   const answers = { year: String(song.year), title: song.title, artist: song.artist };
   return { active, guest, other, music, host, send, correctSlot, answers,
-    deadline: () => { now = 30000; advance(game, now); } };
+    deadline: () => { now = game.seconds * 1000; advance(game, now); } };
 }
 
 test('expiry pauses without closing placement or tipping. Reveal protects and flips a correctly placed card', async () => {
@@ -181,4 +181,87 @@ test('music phone pauses at zero, resumes from the bookmark, and confirms skippi
   await page.getByRole('button', { name: 'Skip turn', exact: true }).click();
   await page.waitForFunction(() => !document.querySelector('.music-round-toolbar [data-room-focus="skip-player"]'));
   assert.equal((await hostState()).round, 2);
+});
+
+const approvalSettings = {
+  seconds: 45, target: 8, cardRule: 'none', spending: 'win', tipRule: 'standard',
+  skipStealApproval: true, spelling: 'relaxed',
+};
+
+test('with default review settings a wrong tip still requires giving up, and full steals only spend on a win', async () => {
+  const { host, active, guest, other, send, answers, deadline } = await fixture('sequential', approvalSettings);
+  deadline();
+  send(host, 'continue-round');
+  const wrong = send(active, 'tip', { answers: { title: 'Wrong track' } });
+  assert.equal(wrong.stealsOpen, false);
+  assert.equal(wrong.activeCanPass, true);
+  send(active, 'pass-tip');
+  send(guest, 'claim-steal');
+  send(guest, 'steal', { answers: { artist: answers.artist } });
+  send(other, 'claim-steal');
+  send(other, 'steal', { answers: { year: answers.year } });
+  const result = send(host, 'reveal');
+  assert.equal(result.stealDecision.status, 'approved');
+  assert.equal(result.stealDecision.index, 2);
+  assert.equal(result.stealDecision.partial, false);
+  assert.equal(result.winner, null);
+  assert.deepEqual(result.players.map(p => p.credits), [3, 3, 2]);
+});
+
+test('with manual approval enabled a full steal can be declined without charging the winner', async () => {
+  const options = { ...approvalSettings, skipStealApproval: false };
+  const { host, guest, music, send, answers, deadline } = await fixture('race', options);
+  deadline();
+  send(host, 'continue-round');
+  send(guest, 'steal', { answers });
+  const review = send(host, 'reveal');
+  assert.equal(review.stealDecision.status, 'pending');
+  assert.equal(review.players[1].credits, 3);
+  assert.throws(() => send(host, 'next'), /reviewing/);
+  assert.throws(() => send(guest, 'approve-steal', { reviewId: review.reviewId }), /host/);
+  assert.equal(send(guest, 'state').reviewId, undefined);
+  const decision = send(music, 'decline-steal', { reviewId: review.reviewId });
+  assert.equal(decision.stealDecision.status, 'declined');
+  assert.equal(decision.players[1].credits, 3);
+  assert.throws(() => send(host, 'approve-steal', { reviewId: review.reviewId }), /changed/);
+});
+
+test('partial steals always need approval and may place an unclaimed card in a valid gap', async () => {
+  const { host, guest, send, correctSlot, answers, deadline } = await fixture('race', approvalSettings);
+  deadline();
+  send(host, 'continue-round');
+  send(guest, 'steal', { answers: { title: answers.title } });
+  const review = send(host, 'reveal');
+  assert.deepEqual(review.stealDecision.hits, ['title']);
+  assert.equal(review.stealDecision.partial, true);
+  assert.equal(review.stealDecision.status, 'pending');
+  assert.throws(() => send(host, 'approve-steal', { reviewId: review.reviewId, slot: 2 }), /fits the release year/);
+  const result = send(host, 'approve-steal', { reviewId: review.reviewId, slot: correctSlot });
+  assert.equal(result.winner, 1);
+  assert.equal(result.players[1].timeline[correctSlot].title, answers.title);
+  assert.equal(result.players[1].credits, 2);
+});
+
+test('an approved partial steal cannot take the active player’s correctly placed card', async () => {
+  const { host, active, guest, send, correctSlot, answers, deadline } = await fixture('race', approvalSettings);
+  deadline();
+  send(active, 'place', { slot: correctSlot });
+  send(host, 'continue-round');
+  send(guest, 'steal', { answers: { artist: answers.artist } });
+  const review = send(host, 'reveal');
+  assert.equal(review.stealDecision.manualPlacement, false);
+  assert.throws(() => send(host, 'approve-steal', { reviewId: review.reviewId, slot: correctSlot }), /already placed/);
+  assert.equal(send(host, 'approve-steal', { reviewId: review.reviewId }).winner, 0);
+});
+
+test('on-turn tip uses the standard matching rule including the exact year', async () => {
+  const { host, active, guest, send, answers, deadline } = await fixture('race', approvalSettings);
+  deadline();
+  send(host, 'continue-round');
+  send(active, 'tip', { answers: { year: answers.year } });
+  send(guest, 'steal', { answers });
+  const result = send(host, 'reveal');
+  assert.equal(result.stealDecision.status, 'defended');
+  assert.equal(result.players[0].credits, 4);
+  assert.equal(result.players[1].credits, 3);
 });

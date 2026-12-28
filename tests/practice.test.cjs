@@ -19,9 +19,9 @@ test('turn length and winning target share the same row at phone, tablet and TV 
     assert.ok(Math.abs(duration.height - target.height) < .5, `height alignment at ${width}px`);
   }
   await page.getByRole('button', { name: 'Increase target' }).click();
-  assert.equal(await page.locator('#goal').inputValue(), '11');
+  assert.equal(await page.locator('#goal').inputValue(), '9');
   await page.getByRole('button', { name: 'Decrease target' }).click();
-  assert.equal(await page.locator('#goal').inputValue(), '10');
+  assert.equal(await page.locator('#goal').inputValue(), '8');
 });
 
 async function setup(t, config) {
@@ -125,7 +125,7 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   assert.equal(await page.locator('#deck-mode').inputValue(), 'qrsong');
   await page.goto(base + '/room.html?practice=1');
   assert.deepEqual(await page.locator('#duration option').allTextContents(),
-    ['30 seconds', '40 seconds', '50 seconds', '60 seconds', '75 seconds', '90 seconds']);
+    ['30 seconds', '40 seconds', '45 seconds', '50 seconds', '60 seconds', '75 seconds', '90 seconds']);
   await page.locator('#duration').selectOption('90');
   await page.getByRole('button', { name: 'Choose decks' }).click();
   await page.getByText('21 base decks available').waitFor();

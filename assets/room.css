@@ -455,3 +455,19 @@ body.party, .music-room-controls { --dark: #20342d; --mint: #d3e9da; --lilac: #e
   }
   @keyframes flip-in { from { transform: perspective(350px) rotateY(-80deg) } to { transform: perspective(350px) rotateY(0) } }
 }
+
+#steal-options .skip-steal-approval {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  margin-top: 1rem;
+}
+#steal-options .skip-steal-approval input { width: 20px; height: 20px; margin: 0 }
+.steal-decision { max-width: 430px }
+.steal-decision .steal-decision-lead { margin-block: .75rem .4rem; color: #22362d; font-weight: 700 }
+.steal-decision .round-status { margin-block: .2rem }
+.steal-decision .steal-decision-actions { justify-content: end; gap: .5rem }
+.steal-decision-panel { margin-block: .75rem }
+#steal-summary-text { text-align: start }
+.steal-decision p { overflow-wrap: anywhere }

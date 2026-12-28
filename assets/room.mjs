@@ -189,15 +189,7 @@ function setupRoomSettings() {
     if (decks.length) updateRoomMix();
   };
   for (const [id, delta] of [['goal-down', -1], ['goal-up', 1]]) {
-    el(id).onclick = () => { el('goal').value = Math.max(5, Math.min(17, (el('goal').valueAsNumber || 10) + delta)); };
-  }
-  for (const control of [el('earn-title'), el('earn-artist')]) {
-    control.onchange = () => {
-      if (!el('earn-title').checked && !el('earn-artist').checked) {
-        (control === el('earn-title') ? el('earn-artist') : el('earn-title')).checked = true;
-      }
-      el('earn-combination').hidden = !(el('earn-title').checked && el('earn-artist').checked);
-    };
+    el(id).onclick = () => { el('goal').value = Math.max(5, Math.min(17, (el('goal').valueAsNumber || Number(el('goal').defaultValue)) + delta)); };
   }
   el('back-to-rules').onclick = () => deckStep(false);
   function updateStealSummary() {
@@ -205,14 +197,13 @@ function setupRoomSettings() {
       .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
     const race = el('steal-mode').value === 'race';
-    el('spending').closest('label').hidden = race;
     el('steal-mode-help').textContent = race
-      ? 'After Continue, the first correct guess wins. Each submitted steal costs a ticket.'
-      : 'After Continue, the active player guesses or passes. Then one player at a time can try a steal.';
+      ? 'After Continue, the active player and challengers race to submit the first correct guess.'
+      : 'After Continue, challengers wait for the active player to give up. Then they take turns.';
     const standard = el('steal-rule').value === 'standard';
     el('custom-steal-fields').hidden = standard;
     const rule = standard ? 'Artist and title or exact year' : fields.join(' + ') || 'Choose fields';
-    el('steal-summary-text').textContent = rule + ' · ' + spending[race ? 'submit' : el('spending').value];
+    el('steal-summary-text').textContent = rule + ' · ' + spending[el('spending').value];
   }
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
@@ -448,7 +439,8 @@ setup.onsubmit = async event => {
   return send('create', {
     provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
     stealMode: setup.elements.mode.value === 'practice' ? undefined : el('steal-mode').value,
-    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: !el('earn-title').checked ? 'artist' : !el('earn-artist').checked ? 'title' : el('tip-rule').value,
+    skipStealApproval: setup.elements.mode.value === 'practice' ? undefined : el('skip-steal-approval').checked,
+    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });
 };

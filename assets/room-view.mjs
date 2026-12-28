@@ -2,7 +2,7 @@ import { roundActions } from './round-actions.mjs';
 import { bingoCreditLabel } from './bingo.mjs';
 import { playLink, songQR as qr } from './music-link.mjs';
 const count = n => n + (n === 1 ? ' steal' : ' steals');
-const tips = { title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
+const tips = { standard: 'artist and title, or the exact year', title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
 const awards = {
   'miss-year': 'An exact year also wins a misplaced or unplaced card.',
   'none': 'Only the active player can win a card.',
@@ -12,7 +12,7 @@ const awards = {
 };
 const costs = {
   submit: 'Submitting costs one steal, even if you miss.',
-  win: 'You spend one steal only if you win the card.',
+  win: 'An approved winning steal costs one ticket.',
   keep: 'Once earned, your steals never run out.',
 };
 const labels = { title: 'Title', artist: 'Artist', year: 'Release year' };
@@ -277,7 +277,7 @@ function answerForm(s, send, action, interaction) {
   }
   function refresh() {
     const has = field => Boolean(form.elements[field].value.trim());
-    const valid = action === 'steal' && s.stealRule === 'standard'
+    const valid = action === 'steal' && s.stealRule === 'standard' && s.skipStealApproval === undefined
       ? has('year') || has('artist') && has('title')
       : action === 'tip' && !s.stealMode || (action === 'tip' ? ['artist', 'title', 'year'].some(has) : scoringFields.some(has));
     submit.disabled = !canSubmit || !valid;
@@ -397,6 +397,82 @@ function tvTimelines(s, interaction, revealed) {
   table.append(show, dialog);
   if (interaction.timelinesOpen) queueMicrotask(() => { if (dialog.isConnected) show.click(); });
   return table;
+}
+
+function stealDecisionPanel(s, send, interaction, host) {
+  const decision = s.stealDecision;
+  const pending = decision.status === 'pending';
+  const player = s.players[decision.index];
+  if (decision.status === 'declined') return node('p', 'The group declined the steal.', 'small');
+  if (pending && !host) return node('p', 'Waiting for the host to review the steal.', 'round-status');
+
+  const title = pending
+    ? (decision.partial ? 'Review partial steal' : 'Review winning steal')
+    : 'Steal result';
+  const panel = node('div', '', 'steal-decision-panel');
+  const dialog = node('dialog', '', 'room-sheet steal-decision');
+  dialog.setAttribute('aria-label', title);
+  dialog.append(sheetHeader(title, dialog));
+  dialog.append(node('p', pending
+    ? player.name + (decision.partial ? ' has the best partial match.' : ' submitted the first correct steal.')
+    : player.name + (decision.status === 'defended' ? ' won the race on their turn.' : ' won the steal.'), 'steal-decision-lead'));
+  dialog.append(node('p', 'Matched ' + decision.hits.map(field => labels[field]).join(' + '), 'round-status'));
+  dialog.append(node('p', s.song.artist + ' · ' + s.song.title + ' · ' + s.song.year, 'small'));
+
+  if (pending) {
+    if (decision.partial) {
+      const submitted = Object.entries(s.stealSubmission ?? {})
+        .map(([field, value]) => labels[field] + ' “' + value + '”').join(' · ');
+      if (submitted) dialog.append(node('p', 'Submitted ' + submitted, 'small'));
+      dialog.append(node('p', 'Discuss the match before approving it.', 'small'));
+    }
+    const form = node('form');
+    let placement;
+    if (decision.manualPlacement) {
+      const label = node('label', 'Place the unclaimed card');
+      placement = node('select');
+      placement.append(new Option('Leave the card unclaimed', ''));
+      for (let slot = 0; slot <= player.timeline.length; slot++) {
+        const left = player.timeline[slot - 1]?.year;
+        const right = player.timeline[slot]?.year;
+        if ((left === undefined || left <= s.song.year) && (right === undefined || right >= s.song.year)) {
+          placement.append(new Option(gap(player.timeline, slot), String(slot)));
+        }
+      }
+      label.append(placement);
+      form.append(label);
+    }
+    const controls = node('div', '', 'actions steal-decision-actions');
+    const decline = button('Decline', () => send('decline-steal', { reviewId: s.reviewId }));
+    const approve = node('button', 'Approve steal', 'primary');
+    approve.type = 'submit';
+    controls.append(decline, approve);
+    form.append(controls);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!dialog.isConnected) return;
+      const slot = placement?.value;
+      send('approve-steal', { reviewId: s.reviewId, ...(slot ? { slot: Number(slot) } : {}) });
+    };
+    dialog.append(form);
+  } else {
+    dialog.append(button('Done', () => dialog.close(), true));
+  }
+
+  const announced = s.round + ':' + decision.status + ':' + decision.index;
+  function show() {
+    dialog.showModal();
+    interaction.stealDialogOpen = announced;
+    interaction.stealAnnouncement = announced;
+  }
+  dialog.onclose = () => {
+    if (dialog.isConnected) interaction.stealDialogOpen = null;
+  };
+  panel.append(button(pending ? 'Review steal' : 'Show steal result', show, pending), dialog);
+  if (interaction.stealAnnouncement !== announced || interaction.stealDialogOpen === announced) {
+    queueMicrotask(() => { if (dialog.isConnected && !dialog.open) show(); });
+  }
+  return panel;
 }
 
 function reviewSteals(s, send) {
@@ -704,8 +780,8 @@ export function render(root, s, send, interaction = {}) {
           if (s.stealMode === 'race') note('The first correct guess wins the answer contest.');
           note('Earn a steal with the correct ' + tips[s.tipRule] + '.');
           area.append(answerForm(s, send, 'tip', interaction));
-          if (s.stealMode === 'sequential') area.append(button('Pass on guessing', () => send('pass-tip')));
         }
+        if (s.activeCanPass) area.append(button('Pass on guessing', () => send('pass-tip')));
       } else if (host) {
         heading(active.name + '’s turn');
         note(s.choice === null ? 'Choosing a spot' : 'Placement saved');
@@ -734,13 +810,14 @@ export function render(root, s, send, interaction = {}) {
         area.append(node('p', 'Party decision · ' + currentAward(s) + ' earned the steal.', 'reveal-line'));
       } else if (s.hits.length) {
         const type = (s.stealFull ?? s.required.every(field => s.hits.includes(field))) ? 'Full' : 'Partial';
-        const award = s.players[s.challenger].name + ' earned a steal. ';
+        const award = s.players[s.challenger].name + (s.stealDecision ? ' won the steal. ' : ' earned a steal. ');
         note(award + type + ' match · ' + s.hits.map(f => labels[f]).join(' + '));
       }
+      if (s.stealDecision) area.append(stealDecisionPanel(s, send, interaction, host));
       if (s.bonus) area.append(node('span', active.name + ' earned a steal', 'tag'));
       if (me && !mine && s.submitted) {
         const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
-        area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
+        area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me && !s.stealDecision ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
       }
       if (s.stealMode && me) {
         const track = timeline(me.timeline, null, true);

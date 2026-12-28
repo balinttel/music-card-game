@@ -20,7 +20,7 @@ export function roundActions(state, send) {
   }
 
   if (state.phase === 'reveal') {
-    if (!state.confirmFinal) control('Next player', 'skip', 'next', 'primary');
+    if (!state.confirmFinal && state.stealDecision?.status !== 'pending') control('Next player', 'skip', 'next', 'primary');
     return toolbar;
   }
   if (!['turn', 'hold', 'steal'].includes(state.phase)) return toolbar;

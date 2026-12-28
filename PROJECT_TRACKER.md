@@ -1,5 +1,10 @@
 # Myster beta tracker
 
+## Room defaults and steal review
+
+New rooms default to 45 seconds, eight wins, relaxed spelling and artist plus title or exact year for the active player's tip and for steals. Challengers wait for the active player to pass. Competition is available in Steal settings. A winning steal spends a ticket and the default card rule keeps the current card out of automatic steal awards. Full matches are approved automatically when Skip manual approval is checked. Partial matches always go to the host or music phone for a decision, with an explicit placement option for an unclaimed card only. Draft PR #21 remains the review checkpoint before production.
+
+
 ## Round flow follow-up
 
 New party rooms pause at zero and keep the active player's placement and tip available. Continue opens the selected steal mode. Reveal closes steals and settles the grey pending card in the player's timeline. The host and music phone use matching controls and confirm before skipping. Older rooms and standalone playback keep their existing workflow. Review the button screenshots before updating the production Site and GitHub Pages.
