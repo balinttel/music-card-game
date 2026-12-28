@@ -107,6 +107,9 @@ function cue(game) {
 function cardRecipient(game, challenger) {
   if (game.stealMode && game.placed) return game.turn;
   if (challenger !== null) {
+    if (usesStealApproval(game) && game.stealMode === 'sequential') {
+      return canStealMissedCard(game, game.guesses[challenger]) ? challenger : null;
+    }
     if (game.cardRule === 'winner') return challenger;
     const exact = game.guesses[challenger].includes('year');
     const takeMiss = !game.placed && (game.cardRule === 'miss' || game.cardRule === 'miss-year' && exact);
@@ -118,10 +121,17 @@ function cardRecipient(game, challenger) {
 // Snapshot after submission costs and quiet guesses, before awarding this song.
 // Rejudging always recomputes from here, including a change of card recipient.
 const usesStealApproval = game => game.skipStealApproval !== undefined;
+const canStealMissedCard = (game, hits) =>
+  !game.placed && Object.hasOwn(game.guesses, game.turn) && fields.every(field => hits.includes(field));
 
 function finish(game, challenger = null, allowSteal = true) {
   let decision;
   if (allowSteal && usesStealApproval(game) && !game.activeFirst) {
+    // In take-turns mode a card-winning answer takes priority over an earlier
+    // credit-only answer. Keep placement correctness private until Reveal.
+    if (game.stealMode === 'sequential') {
+      challenger = game.attempts.find(attempt => canStealMissedCard(game, attempt.hits))?.index ?? challenger;
+    }
     const partial = challenger === null && game.attempts.find(attempt =>
       attempt.hits.length === 1 && ['artist', 'title'].includes(attempt.hits[0]));
     if (challenger !== null || partial) {
@@ -157,7 +167,7 @@ function settle(game, challenger, placement = null) {
   if (challenger !== null) {
     const player = game.players[challenger];
     if (game.spending === 'win') player.credits--;
-    if (!usesStealApproval(game)) player.credits++;
+    player.credits++;
   }
   if (game.winner !== null) {
     const timeline = game.players[game.winner].timeline;
@@ -419,7 +429,8 @@ export function act(game, input, now) {
     const answers = input.answers;
     check(answers && game.required.some(field => typeof answers[field] === 'string' && answers[field].trim()),
       'Enter at least one answer.');
-    const considered = [...new Set([...game.required, 'year'])];
+    const considered = usesStealApproval(game) && game.stealMode === 'sequential'
+      ? fields : [...new Set([...game.required, 'year'])];
     const submitted = {};
     for (const field of considered) {
       const value = answers[field] ?? '';
@@ -437,7 +448,10 @@ export function act(game, input, now) {
       game.stealClaim = null;
       if (!game.activeFirst && game.stealWinner == null && winsSteal(game, hits)) {
         game.stealWinner = me;
-        if (game.stealMode === 'sequential') game.stealsClosed = true;
+        if (game.stealMode === 'sequential' && !usesStealApproval(game)) game.stealsClosed = true;
+      }
+      if (usesStealApproval(game) && game.stealMode === 'sequential' && hits.length === fields.length) {
+        game.stealsClosed = true;
       }
     } else if (manualSteals(game)) {
       if (game.stealWinner == null && winsSteal(game, hits)) game.stealWinner = me;
@@ -589,6 +603,9 @@ export function view(game, key) {
         ...game.result.decision,
         hits: game.result.decision.status === 'defended' ? game.activeHits : game.guesses[game.result.decision.index],
         manualPlacement: game.result.decision.partial && !game.placed,
+        cardRecipient: game.result.decision.status === 'pending'
+          ? cardRecipient(game, game.result.decision.partial ? null : game.result.decision.index)
+          : winner,
       },
       ...(controller && game.result.decision.status === 'pending' ? {
         reviewId: game.result.id,

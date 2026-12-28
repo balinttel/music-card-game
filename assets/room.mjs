@@ -197,6 +197,8 @@ function setupRoomSettings() {
       .map(field => field[0].toUpperCase() + field.slice(1));
     const spending = { submit: 'spend on submit', win: 'spend on win', keep: 'keep credits' };
     const race = el('steal-mode').value === 'race';
+    el('card-rule').closest('label').hidden = !race;
+    el('sequential-card-help').hidden = race;
     el('steal-mode-help').textContent = race
       ? 'After Continue, the active player and challengers race to submit the first correct guess.'
       : 'After Continue, challengers wait for the active player to give up. Then they take turns.';

@@ -471,3 +471,54 @@ body.party, .music-room-controls { --dark: #20342d; --mint: #d3e9da; --lilac: #e
 .steal-decision-panel { margin-block: .75rem }
 #steal-summary-text { text-align: start }
 .steal-decision p { overflow-wrap: anywhere }
+
+.tv-round-bar {
+  margin-top: .85rem;
+  padding: .75rem;
+  border: 1px solid #ced9cf;
+  border-radius: 1rem;
+  background: #edf2ec;
+}
+.tv-round-bar .round-actions { gap: .65rem }
+.tv-round-bar .round-actions button {
+  min-height: 48px;
+  padding: .55rem .95rem;
+  border-radius: .7rem;
+  font-size: .95rem;
+}
+.tv-round-bar .round-utility { margin-left: auto }
+@media (min-width: 761px) {
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 22%);
+    gap: clamp(12px, 3vw, 38px);
+    text-align: start;
+  }
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid > .timer {
+    grid-area: 1 / 2;
+    place-self: center;
+    width: clamp(86px, 17vh, 140px);
+    font-size: clamp(1.75rem, 6vh, 3.2rem);
+  }
+}
+@media (max-width: 520px) {
+  .tv-round-bar .round-utility { margin-left: 0 }
+  .tv-round-bar .round-actions button { flex-grow: 1 }
+}
+.steal-decision .steal-outcome {
+  border: 1px solid #c9d9cf;
+  border-radius: .65rem;
+  background: #eaf2ec;
+  color: #274b3a;
+  padding: .55rem .7rem;
+  font-size: .94rem;
+  font-weight: 650;
+}
+.steal-decision .steal-decision-actions > button { min-height: 52px }
+@media (min-width: 640px) {
+  .tv-round-bar .round-actions .round-skip { margin-left: auto }
+  .tv-round-bar .round-utility { margin-left: 0 }
+}

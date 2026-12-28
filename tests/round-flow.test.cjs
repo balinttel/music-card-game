@@ -205,7 +205,7 @@ test('with default review settings a wrong tip still requires giving up, and ful
   assert.equal(result.stealDecision.index, 2);
   assert.equal(result.stealDecision.partial, false);
   assert.equal(result.winner, null);
-  assert.deepEqual(result.players.map(p => p.credits), [3, 3, 2]);
+  assert.deepEqual(result.players.map(p => p.credits), [3, 3, 3]);
 });
 
 test('with manual approval enabled a full steal can be declined without charging the winner', async () => {
@@ -239,7 +239,7 @@ test('partial steals always need approval and may place an unclaimed card in a v
   const result = send(host, 'approve-steal', { reviewId: review.reviewId, slot: correctSlot });
   assert.equal(result.winner, 1);
   assert.equal(result.players[1].timeline[correctSlot].title, answers.title);
-  assert.equal(result.players[1].credits, 2);
+  assert.equal(result.players[1].credits, 3);
 });
 
 test('an approved partial steal cannot take the active player’s correctly placed card', async () => {
@@ -264,4 +264,63 @@ test('on-turn tip uses the standard matching rule including the exact year', asy
   assert.equal(result.stealDecision.status, 'defended');
   assert.equal(result.players[0].credits, 4);
   assert.equal(result.players[1].credits, 3);
+});
+
+test('a timeline placement awards the card without awarding a steal credit', async () => {
+  const { host, active, correctSlot, send, deadline } = await fixture('sequential', approvalSettings);
+  deadline();
+  send(active, 'place', { slot: correctSlot });
+  const result = send(host, 'reveal');
+  assert.equal(result.winner, 0);
+  assert.equal(result.players[0].timeline.length, 2);
+  assert.equal(result.players[0].credits, 3);
+});
+
+test('a sequential triple wins a wrongly placed card over a credit-only answer', async () => {
+  const { host, active, guest, other, correctSlot, send, answers, deadline } = await fixture('sequential', approvalSettings);
+  deadline();
+  send(active, 'place', { slot: 1 - correctSlot });
+  send(active, 'pass-tip');
+  send(host, 'continue-round');
+  send(guest, 'claim-steal');
+  send(guest, 'steal', { answers: { year: answers.year } });
+  assert.equal(send(host, 'state').stealsOpen, true);
+  send(other, 'claim-steal');
+  send(other, 'steal', { answers });
+  const result = send(host, 'reveal');
+  assert.equal(result.winner, 2);
+  assert.equal(result.challenger, 2);
+  assert.equal(result.players[2].timeline.length, 2);
+  assert.equal(result.stealDecision.cardRecipient, 2);
+});
+
+test('a sequential triple earns a credit but cannot take a correctly placed card', async () => {
+  const { host, active, guest, correctSlot, send, answers, deadline } = await fixture('sequential', {
+    ...approvalSettings, spending: 'keep', skipStealApproval: false,
+  });
+  deadline();
+  send(active, 'place', { slot: correctSlot });
+  send(active, 'pass-tip');
+  send(host, 'continue-round');
+  send(guest, 'claim-steal');
+  send(guest, 'steal', { answers });
+  const review = send(host, 'reveal');
+  assert.equal(review.stealDecision.cardRecipient, 0);
+  const result = send(host, 'approve-steal', { reviewId: review.reviewId });
+  assert.equal(result.winner, 0);
+  assert.equal(result.players[0].credits, 3);
+  assert.equal(result.players[1].credits, 4);
+});
+
+test('competition does not award a wrongly placed card on a triple by default', async () => {
+  const { host, active, guest, correctSlot, send, answers, deadline } = await fixture('race', approvalSettings);
+  deadline();
+  send(active, 'place', { slot: 1 - correctSlot });
+  send(host, 'continue-round');
+  send(guest, 'steal', { answers });
+  const result = send(host, 'reveal');
+  assert.equal(result.winner, null);
+  assert.equal(result.challenger, 1);
+  assert.equal(result.stealDecision.cardRecipient, null);
+  assert.equal(result.players[1].timeline.length, 1);
 });

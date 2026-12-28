@@ -12,7 +12,7 @@ const awards = {
 };
 const costs = {
   submit: 'Submitting costs one steal, even if you miss.',
-  win: 'An approved winning steal costs one ticket.',
+  win: 'Only an approved winner spends a ticket. A winning steal earns one credit.',
   keep: 'Once earned, your steals never run out.',
 };
 const labels = { title: 'Title', artist: 'Artist', year: 'Release year' };
@@ -250,7 +250,9 @@ function answerForm(s, send, action, interaction) {
   form.dataset.action = action;
   const submit = node('button', { tip: 'Submit tips', quiet: 'Submit quietly', steal: 'Submit steal' }[action], 'primary wide');
   const draft = (interaction.drafts ??= {})[action] ??= {};
-  const scoringFields = action === 'steal' || action === 'tip' && s.stealMode ? s.required
+  const scoringFields = action === 'steal' && s.skipStealApproval !== undefined && s.stealMode === 'sequential'
+    ? ['artist', 'title', 'year']
+    : action === 'steal' || action === 'tip' && s.stealMode ? s.required
     : action === 'tip' && ['title', 'artist'].includes(s.tipRule) ? [s.tipRule] : ['title', 'artist'];
   const canSubmit = action !== 'tip' || s.stealMode || s.choice !== null;
   for (const field of ['artist', 'title', 'year']) {
@@ -338,6 +340,9 @@ function guestAnswers(area, s, send, interaction) {
     const form = answerForm(s, send, action, interaction);
     dialog.replaceChildren(sheetHeader(title, dialog), node('p',
       isSteal ? (s.stealRule === 'standard' ? 'Artist and title, or the exact year. ' : '') + costs[s.spending] : 'A correct tip earns a secret point.', 'small'), form);
+    if (isSteal && s.stealMode === 'sequential' && s.skipStealApproval !== undefined) {
+      form.before(node('p', 'Match all three fields to win a wrongly placed card.', 'small'));
+    }
     interaction.answerAction = action;
     dialog.showModal();
   }
@@ -414,10 +419,18 @@ function stealDecisionPanel(s, send, interaction, host) {
   dialog.setAttribute('aria-label', title);
   dialog.append(sheetHeader(title, dialog));
   dialog.append(node('p', pending
-    ? player.name + (decision.partial ? ' has the best partial match.' : ' submitted the first correct steal.')
+    ? player.name + (decision.partial ? ' has the best partial match.' : ' submitted the winning answer.')
     : player.name + (decision.status === 'defended' ? ' won the race on their turn.' : ' won the steal.'), 'steal-decision-lead'));
   dialog.append(node('p', 'Matched ' + decision.hits.map(field => labels[field]).join(' + '), 'round-status'));
   dialog.append(node('p', s.song.artist + ' · ' + s.song.title + ' · ' + s.song.year, 'small'));
+  const recipient = s.players[decision.cardRecipient];
+  const outcome = decision.status === 'defended'
+    ? 'Correct guess · Earned 1 steal credit'
+    : recipient === player
+      ? 'Card + 1 steal credit'
+      : recipient ? '1 steal credit · Card stays with ' + recipient.name : '1 steal credit only';
+  const awardSummary = node('p', (pending ? 'If approved · ' : '') + outcome, 'steal-outcome');
+  dialog.append(awardSummary);
 
   if (pending) {
     if (decision.partial) {
@@ -439,6 +452,9 @@ function stealDecisionPanel(s, send, interaction, host) {
           placement.append(new Option(gap(player.timeline, slot), String(slot)));
         }
       }
+      placement.onchange = () => {
+        awardSummary.textContent = 'If approved · ' + (placement.value ? 'Card + 1 steal credit' : outcome);
+      };
       label.append(placement);
       form.append(label);
     }
@@ -574,9 +590,13 @@ export function render(root, s, send, interaction = {}) {
     link.href = 'youtube.html?room-playback=1';
     actions.append(link);
   };
+  let tvControls;
   if (s.stealMode && host && !interaction.onMusicPlayer) {
     const controls = roundActions(s, send);
-    if (controls.children.length) actions.append(controls);
+    if (controls.children.length) {
+      if (root.closest('.room')) tvControls = controls;
+      else actions.append(controls);
+    }
   }
   const heading = value => area.append(node('h1', value, 'turn-heading'));
   const note = value => area.append(node('p', value));
@@ -801,7 +821,9 @@ export function render(root, s, send, interaction = {}) {
       }
     } else {
       const who = s.players[s.winner];
-      const message = !who ? 'No card awarded' : who.name + (s.winner === s.turn ? ' placed it!' : ' stole it!');
+      const message = !who
+        ? (s.stealDecision?.status === 'pending' ? 'Steal under review' : 'No card awarded')
+        : who.name + (s.winner === s.turn ? ' placed it!' : ' stole it!');
       if (s.phase === 'finished') {
         podium(s, area);
         area.append(node('p', message, 'reveal-line'));
@@ -810,14 +832,14 @@ export function render(root, s, send, interaction = {}) {
         area.append(node('p', 'Party decision · ' + currentAward(s) + ' earned the steal.', 'reveal-line'));
       } else if (s.hits.length) {
         const type = (s.stealFull ?? s.required.every(field => s.hits.includes(field))) ? 'Full' : 'Partial';
-        const award = s.players[s.challenger].name + (s.stealDecision ? ' won the steal. ' : ' earned a steal. ');
+        const award = s.players[s.challenger].name + ' earned a steal credit. ';
         note(award + type + ' match · ' + s.hits.map(f => labels[f]).join(' + '));
       }
       if (s.stealDecision) area.append(stealDecisionPanel(s, send, interaction, host));
       if (s.bonus) area.append(node('span', active.name + ' earned a steal', 'tag'));
       if (me && !mine && s.submitted) {
         const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
-        area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me && !s.stealDecision ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
+        area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
       }
       if (s.stealMode && me) {
         const track = timeline(me.timeline, null, true);
@@ -858,7 +880,13 @@ export function render(root, s, send, interaction = {}) {
       note('Clock paused');
       if (host) command('Resume clock manually', 'resume-timer', false);
     }
-    if (s.canRestartTimer) command('Restart timer', 'restart-timer', false);
+    if (s.canRestartTimer) {
+      const restart = command('Restart timer', 'restart-timer', false);
+      if (tvControls) {
+        restart.classList.add('round-utility');
+        tvControls.append(restart);
+      }
+    }
     if (host || s.song || s.practice) {
       const scores = scoreboard(s, send);
       if (host && !s.practice && s.phase !== 'finished') scores.classList.add('tv-scores');
@@ -871,6 +899,13 @@ export function render(root, s, send, interaction = {}) {
   } else {
     if (actions.children.length) area.append(actions);
     root.replaceChildren(grid);
+    if (tvControls) {
+      const bar = node('div', '', 'tv-round-bar');
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', 'Round controls');
+      bar.append(tvControls);
+      root.append(bar);
+    }
   }
   if (host && !s.practice && s.phase !== 'lobby' && s.phase !== 'finished') {
     root.append(tvTimelines(s, interaction, revealed));

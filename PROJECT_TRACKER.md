@@ -1,5 +1,10 @@
 # Myster beta tracker
 
+## Placement and steal rewards
+
+Correct placement awards the card in its saved slot without awarding a steal credit. A separately correct on-turn guess still uses the configured tip rule. In turn-taking mode, a matching artist, title and year can win the card and a steal credit when a submitted placement was wrong. An earlier credit-only match does not outrank that answer. A correctly placed card stays with its player. Competition defaults to credit only, and manual partial placement remains an explicit decision for an unclaimed card. The TV uses an action bar above the timeline with Reveal and Skip grouped separately. Draft PR #21 is the review checkpoint.
+
+
 ## Room defaults and steal review
 
 New rooms default to 45 seconds, eight wins, relaxed spelling and artist plus title or exact year for the active player's tip and for steals. Challengers wait for the active player to pass. Competition is available in Steal settings. A winning steal spends a ticket and the default card rule keeps the current card out of automatic steal awards. Full matches are approved automatically when Skip manual approval is checked. Partial matches always go to the host or music phone for a decision, with an explicit placement option for an unclaimed card only. Draft PR #21 remains the review checkpoint before production.
