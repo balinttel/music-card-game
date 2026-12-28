@@ -451,3 +451,88 @@ test('Live deck includes basic decks from the first chooser and keeps its footer
   assert.ok(count > 3);
   assert.equal(await page.locator('#song-count').textContent(), 'Song 1 of ' + count);
 });
+
+test('editor copies or moves tracks without losing metadata and protects library edits', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 393, height: 850 }, serviceWorkers: 'block' });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const { normalizeCard } = await import('../assets/cards.mjs');
+  const track = normalizeCard({
+    title: 'Transfer fixture', artist: 'The Fixture Band', year: 1990,
+    spotifyUrl: 'https://open.spotify.com/track/ABCDEFGHIJKLMNOPQRSTUV',
+    youtubeId: 'Fixture0001', youtubeIntro: 'clean', artistType: 'group',
+    featuredArtists: 'Guest', edition: 'Album version', qrPayload: 'https://example.com/cards/transfer',
+  });
+  const moving = normalizeCard({ ...track, title: 'Move fixture', year: 1991,
+    spotifyUrl: 'https://open.spotify.com/track/ABCDEFGHIJKLMNOPQRSTUW', youtubeId: 'Fixture0002',
+    qrPayload: 'https://example.com/cards/move' });
+  await page.goto(base + '/manage.html');
+  await page.evaluate(async ({ cards }) => {
+    const { saveLibrary } = await import('/assets/cards.mjs');
+    saveLibrary({ active: 'source', hiddenBasics: ['base-rap'], decks: [
+      { id: 'source', name: 'Source', cards },
+      { id: 'destination', name: 'Destination', cards: [] },
+    ] });
+  }, { cards: [track, moving] });
+  await page.goto(base + '/manage.html?deck=source');
+  await page.locator('#active-deck option[value="base-intl"]').waitFor({ state: 'attached' });
+  const edit = title => page.getByRole('button', { name: 'Edit ' + title, exact: true }).click();
+  const library = () => page.evaluate(async () => (await import('/assets/cards.mjs')).getLibrary());
+  const transfer = page.getByRole('button', { name: 'Move or copy…', exact: true });
+  const destination = page.getByLabel('Destination deck');
+  await edit(track.title);
+  await page.getByLabel('Title', { exact: true }).fill('Unsaved');
+  await transfer.click();
+  await page.getByText('Save your edits before moving or copying this track.').waitFor();
+  await page.getByLabel('Title', { exact: true }).fill(track.title);
+  await transfer.click();
+  assert.equal(await destination.locator('option[value="source"]').count(), 0);
+  assert.equal(await destination.locator('option[value="base-rap"]').count(), 0);
+  await destination.selectOption('destination');
+  await page.getByRole('button', { name: 'Copy track', exact: true }).click();
+  await page.getByText('Copied to Destination.').waitFor();
+  let saved = await library();
+  assert.deepEqual(saved.decks.find(d => d.id === 'source').cards, [track, moving]);
+  assert.deepEqual(saved.decks.find(d => d.id === 'destination').cards, [track]);
+  await edit(track.title);
+  await transfer.click();
+  assert.ok(await destination.locator('option[value="destination"]').evaluate(option => option.disabled));
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Edit song' }).waitFor();
+  await page.keyboard.press('Escape');
+
+  await edit(moving.title);
+  await transfer.click();
+  await destination.selectOption('base-intl');
+  await page.getByRole('button', { name: 'Move track', exact: true }).click();
+  await page.getByText('Moved to International classics', { exact: false }).waitFor();
+  saved = await library();
+  assert.deepEqual(saved.decks.find(d => d.id === 'source').cards, [track]);
+  assert.deepEqual(saved.decks.find(d => d.id === 'base-intl').cards.at(-1), moving);
+
+  await page.getByLabel('Active deck').selectOption('base-hungary');
+  const basic = require('../decks/myster-base-decks.json').decks.find(d => d.id === 'base-hungary');
+  const original = normalizeCard(basic.cards[0]);
+  await edit(original.title);
+  await transfer.click();
+  await destination.selectOption('destination');
+  await page.getByRole('button', { name: 'Move track', exact: true }).click();
+  await page.getByText('Moved to Destination.').waitFor();
+  saved = await library();
+  assert.equal(saved.decks.find(d => d.id === 'base-hungary').cards.length, basic.cards.length - 1);
+  assert.deepEqual(saved.decks.find(d => d.id === 'destination').cards.at(-1), original);
+  assert.deepEqual(saved.hiddenBasics, ['base-rap']);
+
+  await page.getByLabel('Active deck').selectOption('source');
+  await page.locator('#pin-button').click();
+  await page.locator('#pin').fill('503724');
+  await page.locator('#pin-confirm').fill('503724');
+  await page.locator('#pin-submit').click();
+  await page.getByText('Unlock edits', { exact: true }).waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Edit ' + track.title, exact: true }).isDisabled());
+});

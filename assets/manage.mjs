@@ -2,7 +2,7 @@ import { bingoCreditLabel, bingoCredits } from './bingo.mjs';
 import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from './library-lock.mjs';
 import { setupPairing } from './pair-dialog.mjs';
 import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
-import { duplicateFlags, duplicateLabel } from './deck-mix.mjs';
+import { duplicateFlags, duplicateLabel, recordingDuplicates } from './deck-mix.mjs';
 import { deckDetails, hasDeckCover } from './deck-details.mjs';
 import { loadBaseDecks, onlyPersonalDecks, orderBasicDecks } from './deck-picker.mjs';
 import { deckGroup, deckTile, filterDecks } from './deck-grid.mjs';
@@ -401,6 +401,7 @@ element('card-sort').onchange = renderCards;
 
 function edit(index, qr = '') {
   selected = index;
+  element('transfer-card').hidden = index < 0;
   element('editor-title').textContent = index === -1 ? 'Add song' : 'Edit song';
   for (const field of cardFields) form.elements.namedItem(field).value = cards[index]?.[field] ?? '';
   if (index === -1) form.elements.namedItem('qrPayload').value = qr;
@@ -420,6 +421,88 @@ form.onsubmit = event => {
       ' by ' + duplicate.match.artist + '. Save both cards?')) return;
     next[index] = card;
     update(next, 'Card saved.');
+  } catch (error) { report(error); }
+};
+
+const transferDestination = element('transfer-destination');
+let transfer;
+function transferGroups() {
+  return [
+    ['My decks', onlyPersonalDecks(library)],
+    ['Basic decks', orderBasicDecks(baseDecks ?? library.decks.filter(deck => isBasic(deck.id)), library)],
+  ];
+}
+
+function updateTransferButtons() {
+  const available = Boolean(transferDestination.value) && !isLocked();
+  element('copy-track').disabled = element('move-track').disabled = !available;
+}
+
+function renderTransferDestinations() {
+  const previous = transferDestination.value;
+  transferDestination.replaceChildren(new Option('Choose a deck', ''));
+  let destinations = 0;
+  for (const [name, decks] of transferGroups()) {
+    const group = node('optgroup', '');
+    group.label = name;
+    for (const deck of decks) {
+      if (deck.id === transfer.sourceId) continue;
+      const duplicate = recordingDuplicates([transfer.card], deck.cards)[0];
+      const option = new Option(deck.name + (duplicate ? ' · Already in deck' : ''), deck.id);
+      option.disabled = duplicate;
+      if (!duplicate) destinations++;
+      group.append(option);
+    }
+    if (group.childElementCount) transferDestination.append(group);
+  }
+  element('transfer-track-help').textContent = destinations
+    ? 'Copy keeps the track in both decks. Move removes it from this deck.'
+    : 'No available destination. Create another deck or select a track that is not already in the other decks.';
+  if ([...transferDestination.options].some(option => option.value === previous && !option.disabled)) {
+    transferDestination.value = previous;
+  }
+  updateTransferButtons();
+}
+
+element('transfer-card').onclick = () => {
+  const card = cards[selected];
+  if (!card || isLocked()) return;
+  if (cardFields.some(field => form.elements.namedItem(field).value !== String(card[field] ?? ''))) {
+    return report(new Error('Save your edits before moving or copying this track.'));
+  }
+  const source = currentDeck();
+  transfer = { sourceId: source.id, index: selected, card };
+  element('transfer-track-name').textContent = card.title + ' · ' + card.artist + ' · From ' + source.name;
+  transferDestination.value = '';
+  renderTransferDestinations();
+  show('transfer-track');
+};
+
+transferDestination.onchange = updateTransferButtons;
+element('back-to-track-editor').onclick = () => edit(transfer.index);
+element('transfer-track-form').onsubmit = event => {
+  event.preventDefault();
+  const operation = event.submitter?.value;
+  if (!['move', 'copy'].includes(operation)) return;
+  const source = currentDeck();
+  if (!transfer || isLocked() || source.id !== transfer.sourceId || source.cards[transfer.index] !== transfer.card) {
+    return report(new Error('The source deck changed or edits are locked. Open the track again.'));
+  }
+  const target = transferGroups().flatMap(([, decks]) => decks).find(deck => deck.id === transferDestination.value);
+  if (!target || target.id === source.id) return report(new Error('Choose another deck.'));
+  if (recordingDuplicates([transfer.card], target.cards)[0]) {
+    return report(new Error('That recording is already in the destination deck.'));
+  }
+  const moving = operation === 'move';
+  const decks = new Map(library.decks.map(deck => [deck.id, deck]));
+  decks.set(target.id, { ...target, cards: [...target.cards, transfer.card] });
+  if (moving) {
+    decks.set(source.id, { ...source, cards: source.cards.filter((_, index) => index !== transfer.index) });
+  }
+  try {
+    commit({ ...library, active: moving ? source.id : library.active, decks: [...decks.values()] },
+      (moving ? 'Moved to ' : 'Copied to ') + target.name + '.');
+    element('card-search').focus();
   } catch (error) { report(error); }
 };
 
@@ -846,6 +929,7 @@ loadBaseDecks({ originals: true }).then(decks => {
   baseDecks = decks;
   if (directDeck && isBasic(directDeck)) switchDeck(directDeck);
   else renderLibrary();
+  if (element('transfer-track').open) renderTransferDestinations();
 }).catch(() => { libraryStatus.textContent = 'Basic decks could not load.'; });
 if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
 function openRequestedEditor() {

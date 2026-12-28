@@ -237,3 +237,7 @@ Steal review coverage includes the 45-second and eight-win defaults, explicit pa
 ## TV round score and control follow-up
 
 The scoring regressions cover card-only correct placement, a turn-taking steal with all three answers rescuing a wrongly placed card, a protected placement paying the successful stealer one credit only, and Competition keeping the card unclaimed under its default rule. Reveal still protects the active player's timeline while manual approval is pending. The TV capture checks measured the action bar at 393, 768, 1280 and 1920 CSS pixels. At TV widths the action buttons align on one row above the timeline. The recorded views include paused and open steal states, skip confirmation, full and partial reviews, a protected placement and Competition.
+
+## Move or copy a track
+
+Chromium verifies that copying keeps the full track in both decks, moving updates the source and destination together, and Basic deck changes are saved as local customizations. The test also covers duplicate destinations, unsaved edits, hidden decks and PIN-locked track controls.
