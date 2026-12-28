@@ -16,7 +16,7 @@
   <main>
     <section class="print-controls">
       <h1>Print cards</h1>
-      <p><a href="https://myster-playtest.balynth.chatgpt.site/classical-print.html">Download classical decks as PDFs</a></p>
+      <p><a href="classical-print.html">Download classical decks as PDFs</a></p>
       <p>Cards are 60 mm square. Measure the 50 mm guide and check the card size before printing a full deck.</p>
       <p>Print A4 portrait at 100%, disable browser headers and footers, and select duplex with long-edge flip. Test alignment on a single sheet first.</p>
       <p>Hold the test sheet up to a light to compare the four crosses on both sides. Cut along the lines on the QR side.</p>
@@ -45,7 +45,11 @@
           <label>Vertical (mm)<input id="print-offset-y" type="number" min="-5" max="5" step="0.5" value="0"></label>
         </div>
       </details>
-      <button id="choose-print-cards" type="button" aria-haspopup="dialog">Select cards</button>
+      <div class="print-actions">
+        <button id="choose-print-cards" type="button" aria-haspopup="dialog">Select cards</button>
+        <a class="button" href="manage.html">Edit cards</a>
+        <button id="print" class="primary" type="button">Print</button>
+      </div>
       <dialog id="print-picker" aria-labelledby="print-picker-title">
         <h2 id="print-picker-title">Select cards</h2>
         <label>Find cards<input id="print-search" type="search" placeholder="Title, artist or year"></label>
@@ -66,8 +70,6 @@
           <button id="apply-print-cards" class="primary" type="button">Apply selection</button>
         </div>
       </dialog>
-      <a class="button" href="manage.html">Edit cards</a>
-      <button id="print" class="primary" type="button">Print</button>
       <p id="print-empty" hidden>Select cards that match the chosen QR type.</p>
     </section>
     <template id="print-guides">

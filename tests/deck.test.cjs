@@ -391,3 +391,63 @@ test('Phone deck library adds selected base packs, then makes a combined QR deck
   await page.reload();
   await page.getByText('Card 1 of ' + count).waitFor();
 });
+
+test('basic and lone personal cards share geometry, badges and aligned actions', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/manage.html');
+  const cards = page.locator('.library-deck');
+  await cards.nth(21).waitFor();
+  for (const width of [320, 393, 620, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await cards.evaluateAll(rows => rows.map(row => {
+      const box = row.getBoundingClientRect();
+      const art = row.querySelector('.deck-symbol').getBoundingClientRect();
+      const actions = row.querySelector('.deck-quickstart').getBoundingClientRect();
+      return [box.width, box.height, art.width, art.height, actions.top - box.top].map(Math.round);
+    }));
+    for (const size of dimensions) {
+      assert.equal(size[2], size[3]);
+      assert.ok(size.every((n, i) => Math.abs(n - dimensions[0][i]) <= 1), width + 'px ' + size + ' vs ' + dimensions[0]);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    if (process.env.MYSTER_AUDIT_DIR) await page.screenshot({path: process.env.MYSTER_AUDIT_DIR + '/' + width + '.png'});
+  }
+  const badge = cards.first().locator('.deck-count');
+  await badge.hover();
+  assert.match(await badge.evaluate(el => getComputedStyle(el, '::after').content), /YouTube links.*QRSong/);
+  await page.locator('#library-search').fill('My deck');
+  assert.equal(await page.locator('.library-deck:visible').count(), 1);
+  assert.ok((await cards.last().boundingBox()).width < 500);
+});
+
+test('Live deck includes basic decks from the first chooser and keeps its footer clear', async t => {
+  const { startServer } = await import('../server/local.mjs');
+  const server = startServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.MYSTER_CHROME_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 740 }, serviceWorkers: 'block' });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/youtube.html');
+  await page.locator('#choose-deck-grid').click();
+  const dialog = page.locator('.deck-grid-sheet');
+  const include = dialog.getByRole('button', { name: /Include Hungarian classics/ });
+  await include.waitFor();
+  const list = await dialog.locator(':scope > div').boundingBox();
+  const footer = await dialog.getByRole('button', { name: 'Done' }).boundingBox();
+  assert.ok(list.y + list.height <= footer.y);
+  await Promise.all([page.waitForEvent('load'), include.click()]);
+  await page.locator('#mix-decks input[value="base-hungary"]:checked').waitFor({state: 'attached'});
+  const { playableMix } = await import('../assets/deck-mix.mjs');
+  const { getLibrary } = await import('../assets/cards.mjs');
+  const basic = require('../decks/myster-base-decks.json').decks.find(d => d.id === 'base-hungary');
+  const count = playableMix([...getLibrary().decks, basic], 'youtube').length;
+  assert.ok(count > 3);
+  assert.equal(await page.locator('#song-count').textContent(), 'Song 1 of ' + count);
+});

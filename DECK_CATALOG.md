@@ -82,6 +82,10 @@ recording and opening are checked.
 
 ## Beta 1.0 YouTube reconciliation
 
-The private results file joins to 871 distinct Spotify tracks by exact URL. It contains 811 matched rows, 44 review rows, and 16 missing rows. Of the matched rows, 538 have compatible supplied metadata and await independent provider verification, 259 need metadata or recording-version review, and 14 share seven YouTube IDs across different Spotify tracks. The 19 established video matches remain eligible. Intro status for the submitted candidates is unknown. The provider metadata request from the development environment returned a proxy 403. No video or audio was loaded for reconciliation.
+The private results file joins to 871 distinct Spotify tracks by exact URL. Of 811 marked matched, 705 compatible YouTube IDs were added to 877 card occurrences. The remaining 92 have metadata or version conflicts and 14 share video IDs. Another 44 rows require review and 16 are missing. All prior video IDs were preserved. Classical cards credit composers, so matching also considers the supplied performer and recording evidence alongside the work title.
 
-Run `node scripts/reconcile-youtube-catalogue.mjs <private-csv> <private-report>` to regenerate the review report. The catalogue still shows its Spotify/QRSong and linked YouTube counts independently.
+Run `node scripts/reconcile-youtube-catalogue.mjs <private-csv> <private-report>` to generate a report. Append `--apply` to fill compatible missing IDs after review. Subsequent runs report previously applied matches as preserved. Do not publish the private files. Counts indicate link coverage only. No playback, intro timing, regional access or embeddability is implied.
+
+## Second CSV pass
+
+The 454-row submission covers 454 distinct Spotify tracks without a previously supplied YouTube URL. The importer accepted 373 compatible IDs, added them to 468 card occurrences and preserved all existing IDs. It held 24 metadata conflicts and 45 rows flagged for review. Twelve rows had no candidate. The earlier 150 candidates are still open, for a total of 231 tracks without a YouTube link. Coverage is 1,107 of 1,338 distinct tracks and 1,375 of 1,657 card occurrences. The CSV's metadata and intro estimates do not establish device playback or regional embedding. Intro flags were left unchanged.

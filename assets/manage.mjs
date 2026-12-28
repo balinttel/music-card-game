@@ -235,12 +235,13 @@ function renderLibrary() {
   const visibleDecks = [...orderBasicDecks(baseDecks ?? [], library), ...onlyPersonalDecks(library)];
   deckPicker.replaceChildren(...visibleDecks.map(deck => new Option(deck.name, deck.id)));
   deckPicker.value = currentDeck().id;
+  document.querySelector('.library-collection').textContent = isBasic(currentDeck().id) ? 'Basic decks' : 'My decks';
   element('deck-title').textContent = currentDeck().name;
   const years = cards.map(card => card.year);
   const range = years.length ? [...new Set([Math.min(...years), Math.max(...years)])].join('–') : '';
   const qr = cards.filter(card => cardPayload(card, 'qrsong')).length;
   const yt = cards.filter(card => card.youtubeId).length;
-  element('deck-stats').textContent = [range, qr + ' QRSong', yt + ' YouTube'].filter(Boolean).join('  ·  ');
+  element('deck-stats').textContent = range;
   const qrPlay = element('play-deck');
   const youtubePlay = element('play-youtube');
   qrPlay.hidden = !qr;
@@ -684,11 +685,15 @@ element('browse-base-decks').onclick = async () => {
       control.value = deck.id;
       control.disabled = added.has(deck.id);
       const suffix = control.disabled ? ' · Already added' : '';
-      const cover = node('img', 'catalog-cover');
-      cover.width = cover.height = 48;
-      cover.loading = 'lazy';
-      cover.alt = '';
-      cover.src = new URL('./covers/' + deck.id + '.webp', import.meta.url);
+      const cover = hasDeckCover(deck.id) ? node('img', 'catalog-cover')
+        : node('span', 'catalog-cover christmas-cover', deckDetails(deck.id)[0]);
+      cover.setAttribute('aria-hidden', 'true');
+      if (cover.tagName === 'IMG') {
+        cover.width = cover.height = 48;
+        cover.loading = 'lazy';
+        cover.alt = '';
+        cover.src = new URL('./covers/' + deck.id + '.webp', import.meta.url);
+      }
       const info = node('span', '');
       info.append(node('strong', '', deck.name), node('small', '', deckDetails(deck.id)[1]), node('small', '', deck.cards.length + ' songs' + suffix));
       label.append(cover, info, control);

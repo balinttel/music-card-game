@@ -1,5 +1,14 @@
 # Myster beta tracker
 
+## Beta release checks and second catalogue pass
+
+[Draft PR #20](https://github.com/balinttel/music-card-game/pull/20) adds the remaining playtest UI fixes, the classical YouTube print test, and 373 further video IDs from the second CSV. The [playtest](https://myster-playtest.balynth.chatgpt.site/) is the phone testing target. See [test results](TEST_RESULTS.md) and [catalogue coverage](DECK_CATALOG.md). Remaining checks are physical duplex alignment and scanning, Android playback and interruptions, TV display and focus, and the 231 outstanding catalogue entries. Production release requires approval.
+
+
+## Deck library follow-up
+
+[Playtest version 17](https://myster-playtest.balynth.chatgpt.site/manage.html), Site source `51229e5`, branch `fix/deck-library` based on main `59c2209`. Basic and personal decks share card dimensions, cover sizes and aligned actions. Small badges report link coverage. The [catalogue](DECK_CATALOG.md) includes 705 additional supplied YouTube IDs. Keep #18 open for unresolved recordings and provider checks. Physical phone and TV testing remains open. Production unchanged by this follow-up.
+
 ## Visual alignment audit
 
 Fixed the offset room settings row, split join form, oversized checkboxes, and cramped library toolbar. The Print tool can now shift the back by up to 5 mm per axis. The [audit](docs/ux/visual-audit.md) tracks the five outstanding device and catalogue items. The build is on the no-login playtest.

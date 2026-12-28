@@ -117,6 +117,8 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   assert.match(await page.locator('#direct a').getAttribute('href'), /^intent:/);
   await page.goto(base + '/deck.html');
   await page.selectOption('#active-deck', 'base-hungary');
+  await page.getByText('Card 1 of 98', { exact: true }).waitFor();
+  await page.selectOption('#deck-mode', 'qrsong');
   await page.getByText('Card 1 of 112').waitFor();
   await page.reload();
   await page.getByText('Card 1 of 112').waitFor();

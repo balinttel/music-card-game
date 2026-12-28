@@ -43,3 +43,7 @@ PR #9 at `6cc7de7` showed a detached miniature cover and retained cold resume. P
 | QRSong flow | A tested QR led to the QRSong card-maker page. Spotify playback can expose the playing card when Android locks. | Verify the exact working QR payload and test screen-awake behavior on the playback phone. |
 
 [PR #2](https://github.com/balinttel/music-card-game/pull/2) added a persistent bookmark sampled every second with a 30-minute expiry, a screen wake lock, and a 140 ms pickup debounce. It still recreated the YouTube iframe on resume. The device test did not establish which change caused the regression. Use timed observations from the same device and deploy origin before attributing delays.
+
+## Deck library alignment and provider counts
+
+The previous viewport check missed severely squeezed artwork and the lone personal deck expanding across the grid. Both fit within the screen. The grid used auto-fit and inherited a flex button layout. Shared column tracks, square covers and an explicit action row fix the default library. The regression test compares every card at six widths. Earlier CSV reconciliation generated a report without writing compatible IDs. See DECK_CATALOG.md for applied and pending coverage.
