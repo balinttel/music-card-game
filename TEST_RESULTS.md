@@ -241,3 +241,7 @@ The scoring regressions cover card-only correct placement, a turn-taking steal w
 ## Move or copy a track
 
 Chromium verifies that copying keeps the full track in both decks, moving updates the source and destination together, and Basic deck changes are saved as local customizations. The test also covers duplicate destinations, unsaved edits, hidden decks and PIN-locked track controls.
+
+## Opening deal and Basic deck visibility
+
+New rooms deal distinct opening cards and reserve the rest for play. Tests verify exclusion of 1950, 2026 and the earliest playable year in the selection, a fresh replay deal, a late seat and a clear error for undersized decks. The TV and three-phone browser regression also checks all three opening timelines. The deck editor regression verifies that a Basic deck edited by a track move remains in Basic decks and stays out of My decks in the navigation drawer.

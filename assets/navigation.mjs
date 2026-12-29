@@ -1,4 +1,5 @@
 import { getLibrary } from './cards.mjs';
+import { onlyPersonalDecks } from './deck-picker.mjs';
 
 const paths = {
   tv: 'M2 4h20v13H2ZM8 21h8m-4-4v4M9 8l6 2.5L9 13z',
@@ -93,7 +94,7 @@ for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(n
 export function renderDeckLinks(library) {
   if ((roomNav || mobile.matches) && !drawer.open) return;
   library ??= getLibrary();
-  rail.querySelector('#deck-links').replaceChildren(...library.decks.map((deck, i) => {
+  rail.querySelector('#deck-links').replaceChildren(...onlyPersonalDecks(library).map((deck, i) => {
     const link = document.createElement('a');
     link.href = 'manage.html?deck=' + encodeURIComponent(deck.id);
     const art = document.createElement('span');

@@ -527,8 +527,18 @@ test('editor copies or moves tracks without losing metadata and protects library
   assert.equal(saved.decks.find(d => d.id === 'base-hungary').cards.length, basic.cards.length - 1);
   assert.deepEqual(saved.decks.find(d => d.id === 'destination').cards.at(-1), original);
   assert.deepEqual(saved.hiddenBasics, ['base-rap']);
+  assert.equal(await page.locator('.library-collection').textContent(), 'Basic decks');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const myDeckLinks = page.locator('.drawer #deck-links a');
+  assert.deepEqual(await myDeckLinks.evaluateAll(links => links.map(link => new URL(link.href).searchParams.get('deck'))),
+    ['source', 'destination']);
+  await page.getByRole('button', { name: 'Close menu' }).click();
+  await page.getByRole('button', { name: 'All decks' }).click();
+  const libraryOverview = page.locator('#library-decks');
+  const basics = libraryOverview.locator('details').filter({ has: page.getByText('Basic decks', { exact: true }) });
+  assert.ok(await basics.getByText(basic.name.split(' · ')[0], { exact: false }).first().isVisible());
 
-  await page.getByLabel('Active deck').selectOption('source');
+  await libraryOverview.getByRole('button', { name: /Source/ }).first().click();
   await page.locator('#pin-button').click();
   await page.locator('#pin').fill('503724');
   await page.locator('#pin-confirm').fill('503724');

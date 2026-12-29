@@ -1,5 +1,10 @@
 # Myster beta handoff
 
+## Opening cards and deck organization
+
+New rooms draw a different starting recording for each player from the selected tracks. The deal excludes 1950, 2026 and the earliest playable year in the selection. Dealt cards are removed from the round queue. New seats need an eligible unplayed card and a future song. Replays deal again. Move or copy is available in the track editor. Basic deck edits stay under Basic decks and out of My decks in the side menu. The ChatGPT Site and GitHub Pages store browser libraries separately. Use Library settings → Library backup on the site and browser where the edits were made to keep a separate copy. Draft PR #21 remains the review checkpoint.
+
+
 ## Placement and steal rewards
 
 Correct placement awards the card in its saved slot without awarding a steal credit. A separately correct on-turn guess still uses the configured tip rule. In turn-taking mode, a matching artist, title and year can win the card and a steal credit when a submitted placement was wrong. An earlier credit-only match does not outrank that answer. A correctly placed card stays with its player. Competition defaults to credit only, and manual partial placement remains an explicit decision for an unclaimed card. The TV uses an action bar above the timeline with Reveal and Skip grouped separately. Draft PR #21 is the review checkpoint.

@@ -17,7 +17,7 @@ export const canControlRoom = (game, key) => Boolean(key && (key === game.host |
 // Only a room's chosen cards enter the game. Never copy a library, PIN or backup.
 export function createGame({ cards, seconds, target, required, stealRule = required === undefined ? 'standard' : 'legacy',
   spending = 'submit', cardRule = stealRule === 'standard' ? 'winner' : 'miss-year', tipRule = 'either', spelling = 'standard',
-  stealMode, skipStealApproval, practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
+  stealMode, skipStealApproval, uniqueStarters = false, practice = false, computers = 0, difficulty = 'medium', scanDelay = 3, provider }) {
   check(typeof practice === 'boolean' && Number.isInteger(computers) && computers >= (practice ? 1 : 0) && computers <= 4,
     'Choose up to four computer players.');
   check(Number.isInteger(scanDelay) && scanDelay >= 0 && scanDelay <= 10, 'Choose a scan delay of 0 to 10 seconds.');
@@ -28,6 +28,7 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   check(stealMode === undefined || ['sequential', 'race'].includes(stealMode), 'Choose a steal mode.');
   check(skipStealApproval === undefined || (stealMode && typeof skipStealApproval === 'boolean'),
     'Choose whether to skip steal approval.');
+  check(typeof uniqueStarters === 'boolean', 'Unknown starting card rule.');
   if (stealMode === 'race' && skipStealApproval === undefined) spending = 'submit';
   if (stealRule === 'standard') required = fields;
   check(Array.isArray(required) && required.length > 0 && required.length <= 3 &&
@@ -48,11 +49,14 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   check(playable.length >= 2, mode === 'youtube'
     ? 'Choose at least two different songs with YouTube video IDs.'
     : 'Choose at least two different Spotify or QRSong songs.');
-  const [seed, ...songs] = shuffled(playable.map(card => ({ ...answer(card), payload: cardPayload(card, mode) })));
+  const deck = shuffled(playable.map(card => ({ ...answer(card), payload: cardPayload(card, mode) })));
+  const [seed, ...songs] = deck;
   const game = {
-    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, stealMode, skipStealApproval, spending, cardRule, tipRule, spelling, songs, seed: answer(seed), phase: 'lobby',
+    practice, computers, difficulty, provider, host: randomUUID(), seconds, scanDelay, target, required, stealRule, stealMode, skipStealApproval, spending, cardRule, tipRule, spelling, phase: 'lobby',
+    ...(uniqueStarters ? { starterDeck: deck, songs: deck.slice() } : { songs, seed: answer(seed) }),
     players: [], turn: 0, round: 0, until: 0, guesses: {}, winner: null,
   };
+  if (uniqueStarters) requireStarterCapacity(game, Math.max(2, computers + 1));
   if (practice) {
     seatPlayer(game, 'You');
     start(game);
@@ -60,16 +64,42 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   return game;
 }
 
+function eligibleStarters(game, songs = game.starterDeck) {
+  const earliest = Math.min(...game.starterDeck.map(card => card.year));
+  return songs.filter(card => card.year !== earliest && card.year !== 1950 && card.year !== 2026);
+}
+
+function requireStarterCapacity(game, players) {
+  check(game.starterDeck.length > players && eligibleStarters(game).length >= players,
+    'Choose more songs. Each player needs a different starting card, with at least one song left to play.');
+}
+
+function dealStartingCards(game) {
+  requireStarterCapacity(game, game.players.length);
+  const starters = shuffled(eligibleStarters(game)).slice(0, game.players.length);
+  const dealt = new Set(starters.map(card => card.payload));
+  game.songs = shuffled(game.starterDeck.filter(card => !dealt.has(card.payload)));
+  game.players.forEach((player, index) => { player.timeline = [answer(starters[index])]; });
+}
+
+function lateStartingCards(game) {
+  // Leave at least one future song for the new player to join on.
+  const future = game.songs.slice(game.round);
+  return future.length > 1 ? eligibleStarters(game, future) : [];
+}
+
 function start(game) {
   check(game.players.length && game.players.length + (game.computers ?? 0) >= 2, 'Wait for two players to join.');
   check(game.players.length + (game.computers ?? 0) <= 10, 'The room is full.');
   const computers = game.computers ?? 0;
+  if (game.starterDeck) requireStarterCapacity(game, game.players.length + computers);
   let number = 1;
   for (let i = 0; i < computers; i++) {
     let name;
     do { name = 'Computer ' + number++; } while (game.players.some(p => p.name.toLowerCase() === name.toLowerCase()));
     addSeat(game, name, randomUUID(), true);
   }
+  if (game.starterDeck) dealStartingCards(game);
   cue(game);
 }
 
@@ -282,6 +312,10 @@ export function validJoinName(game, name, music = false) {
     check(game.phase !== 'finished', 'This game has already finished.');
     const reserved = game.phase === 'lobby' ? game.computers ?? 0 : 0;
     check(game.players.length < 10 - reserved, 'This room is full.');
+    if (game.starterDeck) {
+      if (game.phase === 'lobby') requireStarterCapacity(game, game.players.length + reserved + 1);
+      else check(lateStartingCards(game).length, 'No eligible starting card and future song remain for a new seat.');
+    }
   }
   check(!game.players.some(p => p.name.toLowerCase() === clean.toLowerCase()), 'Choose another name.');
   return clean;
@@ -293,8 +327,13 @@ export function seatPlayer(game, name, key = randomUUID()) {
 
 function addSeat(game, name, key, computer) {
   const credits = startingSteals(game);
-  const timeline = [game.seed];
   const late = game.phase !== 'lobby';
+  let timeline = game.seed ? [game.seed] : [];
+  if (game.starterDeck && late) {
+    const [starter] = shuffled(lateStartingCards(game));
+    timeline = [answer(starter)];
+    game.songs = game.songs.filter(card => card.payload !== starter.payload);
+  }
   game.players.push({ name, key, computer, timeline, credits, dots: 0, ...(late ? { joinedRound: game.round } : {}) });
   if (game.phase === 'steal') game.balances.push(credits);
   if (game.phase === 'reveal') game.result.scores.push({ credits, timeline: timeline.slice() });
@@ -548,9 +587,14 @@ export function act(game, input, now) {
       && game.players[input.index] && game.players[input.index].name === name) {
       game.players.splice(input.index, 1);
     } else if (action === 'again' && game.phase === 'finished') {
-      // A replay keeps the lobby and uses the same shared starting card.
-      game.songs = shuffled(game.songs);
-      game.players.forEach(p => { p.timeline = [game.seed]; p.credits = startingSteals(game); p.dots = 0; delete p.joinedRound; });
+      if (game.starterDeck) dealStartingCards(game);
+      else game.songs = shuffled(game.songs);
+      game.players.forEach(p => {
+        if (!game.starterDeck) p.timeline = [game.seed];
+        p.credits = startingSteals(game);
+        p.dots = 0;
+        delete p.joinedRound;
+      });
       game.turn = (game.turn + 1) % game.players.length;
       game.round = 0;
       cue(game);

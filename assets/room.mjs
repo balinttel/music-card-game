@@ -441,6 +441,7 @@ setup.onsubmit = async event => {
   return send('create', {
     provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
     stealMode: setup.elements.mode.value === 'practice' ? undefined : el('steal-mode').value,
+    uniqueStarters: true,
     skipStealApproval: setup.elements.mode.value === 'practice' ? undefined : el('skip-steal-approval').checked,
     cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),

@@ -142,7 +142,7 @@ test('Private room API limits access, rejects replay and expires stale rooms', a
 test('TV and three guest browsers play from an imported deck through the final reveal', async t => {
   const { startServer } = await import('../server/local.mjs');
   const { starterSongs } = await import('../assets/starter.mjs');
-  const cards = starterSongs.slice(0, 3);
+  const cards = starterSongs.slice(0, 5);
   let time = 0;
   const server = startServer(() => time);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -188,7 +188,7 @@ test('TV and three guest browsers play from an imported deck through the final r
   await tv.getByLabel('Party mix', { exact: true }).uncheck();
   await tv.getByLabel('Live set', { exact: true }).check();
   await tv.getByLabel('Encore', { exact: true }).check();
-  await tv.getByText('3 unique songs').waitFor();
+  await tv.getByText('5 unique songs').waitFor();
   await tv.getByRole('button', { name: 'Create room', exact: true }).click();
   const lobbyStart = await tv.getByRole('button', { name: 'Start game' }).boundingBox();
   assert.ok(lobbyStart.y + lobbyStart.height <= 768);
@@ -245,6 +245,13 @@ test('TV and three guest browsers play from an imported deck through the final r
   const first = await play();
   const [ada, jo, eli] = phones;
   const anchor = Number(await ada.locator('#place .year b').innerText());
+  const otherTimelines = tv.getByRole('button', { name: 'All timelines' });
+  await otherTimelines.click();
+  const starters = await tv.getByRole('dialog', { name: 'All timelines' }).locator('.year b').allTextContents();
+  assert.equal(starters.length, 3);
+  assert.equal(new Set(starters).size, 3);
+  assert.ok(!starters.includes(String(Math.min(...cards.map(card => card.year)))));
+  await tv.keyboard.press('Escape');
   await tv.getByRole('region', { name: 'Player timelines' }).locator('.tv-line').first().locator('.year span').waitFor();
   assert.equal(await ada.locator('#place .year span').count(), 0);
   await ada.fill('[name=artist]', first.artist);

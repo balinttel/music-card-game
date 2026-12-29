@@ -803,7 +803,7 @@ baseForm.onsubmit = event => {
 };
 
 element('export-backup').addEventListener('click', () => {
-  download(JSON.stringify({ version: 1, ...library }, null, 2), 'myster-library.json', 'application/json');
+  download(JSON.stringify({ version: 1, ...getLibrary() }, null, 2), 'myster-library.json', 'application/json');
   element('backup-dialog').close();
   libraryStatus.textContent = 'Library backup downloaded.';
 });

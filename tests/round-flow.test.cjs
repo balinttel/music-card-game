@@ -324,3 +324,41 @@ test('competition does not award a wrongly placed card on a triple by default', 
   assert.equal(result.stealDecision.cardRecipient, null);
   assert.equal(result.players[1].timeline.length, 1);
 });
+
+test('new rooms deal distinct eligible starting cards and take them out of play', async () => {
+  const { createGame, seatPlayer, act, view } = await import('../server/game.mjs');
+  const years = [1900, 1950, 2026, 1976, 1983, 1991, 2007, 2015];
+  const cards = years.map((year, i) => ({
+    title: 'Draft fixture ' + i, artist: 'Test artist', year,
+    youtubeId: 'Fixture' + String(i).padStart(4, '0'),
+  }));
+  const config = { cards, provider: 'youtube', seconds: 45, target: 8, uniqueStarters: true, stealMode: 'race' };
+  const game = createGame(config);
+  const keys = ['Alex', 'Sam', 'Kim'].map(name => seatPlayer(game, name));
+  const send = (key, action) => act(game, { key, action, phase: game.phase, round: game.round }, 0);
+  assert.deepEqual(view(game, keys[0]).players.map(player => player.timeline.length), [0, 0, 0]);
+  send(game.host, 'start');
+  const first = game.players.map(player => player.timeline[0]);
+  assert.equal(new Set(first.map(card => card.title)).size, 3);
+  assert.ok(first.every(card => ![1900, 1950, 2026].includes(card.year)));
+  assert.equal(game.songs.length, cards.length - 3);
+  assert.ok(first.every(card => !game.songs.some(song => song.title === card.title)));
+  assert.ok([1900, 1950, 2026].every(year => game.songs.some(song => song.year === year)));
+
+  const playing = game.songs[0].payload;
+  const late = seatPlayer(game, 'Jo');
+  const lateCard = view(game, late).players[3].timeline[0];
+  assert.ok(![1900, 1950, 2026].includes(lateCard.year));
+  assert.ok(first.every(card => card.title !== lateCard.title));
+  assert.ok(!game.songs.some(song => song.title === lateCard.title));
+  assert.equal(game.songs[0].payload, playing);
+  assert.equal(view(game, late).waitingForTurn, true);
+
+  game.phase = 'finished';
+  send(game.host, 'again');
+  const replay = game.players.map(player => player.timeline[0]);
+  assert.equal(new Set(replay.map(card => card.title)).size, 4);
+  assert.ok(replay.every(card => ![1900, 1950, 2026].includes(card.year)));
+  assert.equal(game.songs.length, cards.length - 4);
+  assert.throws(() => createGame({ ...config, cards: cards.slice(0, 4) }), /each player needs a different starting card/i);
+});
