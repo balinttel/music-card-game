@@ -1,3 +1,4 @@
+import { sharedLibrary, sharedLocked, lockShared, extendShared, unlockShared } from './shared-library.mjs';
 // A local guard against edits during play. It does not encrypt the library.
 export const lockKey = 'myster.library.pin.v1';
 let unlockedRecord = null;
@@ -6,11 +7,13 @@ let failures = 0;
 let nextTry = 0;
 
 export function hasPin() {
+  if (sharedLibrary) return true;
   try { return localStorage.getItem(lockKey) !== null; }
   catch { return false; }
 }
 
 export function isLocked() {
+  if (sharedLibrary) return sharedLocked();
   let record;
   try { record = localStorage.getItem(lockKey); }
   catch { return true; }
@@ -18,11 +21,13 @@ export function isLocked() {
 }
 
 export function lock() {
+  if (sharedLibrary) lockShared();
   unlockedRecord = null;
   expires = 0;
 }
 
 export function extendSession() {
+  if (sharedLibrary) extendShared();
   if (unlockedRecord && !isLocked()) expires = Date.now() + 5 * 60_000;
 }
 
@@ -44,6 +49,10 @@ export async function setPin(pin) {
 }
 
 export async function checkPin(pin, remove = false) {
+  if (sharedLibrary) {
+    if (remove) throw new Error('The shared edit PIN is managed on the server.');
+    return unlockShared(pin);
+  }
   if (Date.now() < nextTry) throw new Error('Please wait a few seconds before trying again.');
   const record = localStorage.getItem(lockKey);
   const { salt, hash } = JSON.parse(record);

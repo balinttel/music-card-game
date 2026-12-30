@@ -1,8 +1,9 @@
 import { bingoCreditLabel, bingoCredits } from './bingo.mjs';
 import { lockKey, hasPin, isLocked, lock, extendSession, setPin, checkPin } from './library-lock.mjs';
 import { setupPairing } from './pair-dialog.mjs';
-import { activeDeck, cardFields, cardPayload, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
-import { duplicateFlags, duplicateLabel } from './deck-mix.mjs';
+import { activeDeck, cardFields, cardPayload, getDeviceLibrary, getLibrary, normalizeCard, normalizeLibrary, saveLibrary } from './cards.mjs';
+import { sharedLibrary, selectionKey, writeSharedLibrary } from './shared-library.mjs';
+import { duplicateFlags, duplicateLabel, recordingDuplicates } from './deck-mix.mjs';
 import { deckDetails, hasDeckCover } from './deck-details.mjs';
 import { loadBaseDecks, onlyPersonalDecks, orderBasicDecks } from './deck-picker.mjs';
 import { deckGroup, deckTile, filterDecks } from './deck-grid.mjs';
@@ -78,13 +79,13 @@ function renderOverview() {
           move.type = 'button';
           move.disabled = at < 0 || !movable[at + delta];
           move.setAttribute('aria-label', 'Move ' + deck.name + ' ' + direction);
-          move.onclick = () => {
+          move.onclick = async () => {
             const ordered = movable.slice();
             [ordered[at], ordered[at + delta]] = [ordered[at + delta], ordered[at]];
             const next = isBasic(deck.id) ? { ...library, basicOrder: ordered.map(item => item.id) }
               : { ...library, decks: [...ordered, ...library.decks.filter(item => !movable.includes(item))] };
             try {
-              commit(next, 'Deck order saved.');
+              await commit(next, 'Deck order saved.');
               [...box.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === move.getAttribute('aria-label') && !button.disabled)?.focus();
             } catch (error) { report(error); }
           };
@@ -116,8 +117,8 @@ function renderOverview() {
     const button = node('button', '', 'Restore ' + deck.name);
     button.type = 'button';
     button.disabled = isLocked();
-    button.onclick = () => {
-      try { commit({ ...library, hiddenBasics: library.hiddenBasics.filter(id => id !== deck.id) }, 'Basic deck restored.'); }
+    button.onclick = async () => {
+      try { await commit({ ...library, hiddenBasics: library.hiddenBasics.filter(id => id !== deck.id) }, 'Basic deck restored.'); }
       catch (error) { report(error); }
     };
     restore.append(button);
@@ -271,7 +272,7 @@ function renderLibrary() {
   element('pin-button').hidden = unavailable;
   if (unavailable) libraryStatus.textContent = 'Allow site storage in your browser to edit decks.';
   element('pin-button').querySelector('span').textContent = locked ? 'Unlock edits' : hasPin() ? 'Lock edits' : 'Set edit PIN';
-  element('remove-pin').hidden = !hasPin() || locked;
+  element('remove-pin').hidden = sharedLibrary || !hasPin() || locked;
   for (const id of ['new-deck', 'open-import', 'new-card', 'rename-deck', 'duplicate-deck', 'delete-deck', 'import-backup', 'backup-file']) {
     element(id).disabled = locked;
   }
@@ -286,12 +287,21 @@ function renderLibrary() {
   element('cards').removeAttribute('aria-busy');
 }
 
-function commit(next, message) {
+let saving = false;
+async function commit(next, message) {
   if (JSON.stringify(getLibrary()) !== JSON.stringify(library)) {
     throw new Error('The deck library changed in another tab. Reload this page before saving.');
   }
-  saveLibrary(next);
+  if (saving) throw new Error('A save is already in progress.');
   const switched = next.active !== library.active;
+  const content = ({ active, ...saved }) => saved;
+  saving = true;
+  try {
+    if (sharedLibrary && JSON.stringify(content(next)) !== JSON.stringify(content(library))) {
+      await writeSharedLibrary(next);
+      try { localStorage.setItem(selectionKey, next.active); } catch { /* The edit was saved on the server. */ }
+    } else saveLibrary(next);
+  } finally { saving = false; }
   library = getLibrary();
   if (switched || library.active === viewingBasic?.id) viewingBasic = null;
   cards = currentDeck().cards;
@@ -305,12 +315,12 @@ function commit(next, message) {
   libraryStatus.textContent = message;
 }
 
-function update(next, message) {
+async function update(next, message) {
   showingDeck = true;
   const selected = currentDeck();
   const changed = { ...selected, cards: next };
   const decks = viewingBasic ? [...library.decks, changed] : library.decks.map(deck => deck.id === selected.id ? changed : deck);
-  commit({ ...library, active: selected.id, decks }, message);
+  await commit({ ...library, active: selected.id, decks }, message);
 }
 
 // Plain HTTP on a private LAN lacks randomUUID. Deck IDs only need uniqueness.
@@ -318,20 +328,20 @@ function deckId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
 }
 
-function addDeck(name, songs = [], message = 'Deck added.') {
+async function addDeck(name, songs = [], message = 'Deck added.') {
   const deck = { name, cards: songs, id: deckId() };
   showingDeck = true;
-  commit({ active: deck.id, decks: [...library.decks, deck] }, message);
+  await commit({ active: deck.id, decks: [...library.decks, deck] }, message);
 }
 
-function switchDeck(id) {
+async function switchDeck(id) {
   const saved = library.decks.some(deck => deck.id === id);
   const basic = baseDecks?.find(deck => deck.id === id);
   if (!saved && !basic) return;
   showingDeck = true;
   try {
     viewingBasic = saved ? null : basic;
-    if (saved && library.active !== id) commit({ ...library, active: id }, '');
+    if (saved && library.active !== id) await commit({ ...library, active: id }, '');
     else {
       cards = currentDeck().cards;
       for (const field of ['card-search', 'card-filter', 'card-sort']) element(field).value = '';
@@ -346,16 +356,16 @@ function deckDialog(rename) {
   element('deck-dialog-title').textContent = rename ? 'Rename deck' : 'New deck';
   element('save-deck').textContent = rename ? 'Rename' : 'Create';
   element('deck-name').value = rename ? currentDeck().name : '';
-  element('deck-form').onsubmit = event => {
+  element('deck-form').onsubmit = async event => {
     event.preventDefault();
     const name = element('deck-name').value.trim();
     try {
       if (!name) throw new Error('Enter a deck name.');
-      if (!rename) return addDeck(name);
+      if (!rename) return await addDeck(name);
       const chosen = currentDeck();
       const changed = { ...chosen, name };
       const decks = viewingBasic ? [...library.decks, changed] : library.decks.map(deck => deck.id === chosen.id ? changed : deck);
-      commit({ ...library, active: chosen.id, decks }, 'Deck renamed.');
+      await commit({ ...library, active: chosen.id, decks }, 'Deck renamed.');
     } catch (error) { report(error); }
   };
   show('deck-dialog');
@@ -367,11 +377,11 @@ element('library-settings-button').onclick = () => show('library-settings');
 element('new-deck').onclick = () => deckDialog(false);
 element('deck-tools').onclick = () => show('options');
 element('rename-deck').onclick = () => deckDialog(true);
-element('duplicate-deck').onclick = () => {
-  try { addDeck(currentDeck().name.slice(0, 75) + ' copy', cards); }
+element('duplicate-deck').onclick = async () => {
+  try { await addDeck(currentDeck().name.slice(0, 75) + ' copy', cards); }
   catch (error) { report(error); }
 };
-function removeDeck(id) {
+async function removeDeck(id) {
   if (isLocked() || id === 'default') return;
   const basic = isBasic(id);
   if (!confirm(basic ? 'Hide this basic deck?' : 'Delete the selected deck and all its cards?')) return;
@@ -380,18 +390,18 @@ function removeDeck(id) {
     showingDeck = false;
     viewingBasic = null;
     const active = library.active === id ? decks.find(deck => !isBasic(deck.id))?.id ?? decks[0].id : library.active;
-    commit({ ...library, active, decks, ...(basic ? { hiddenBasics: [...(library.hiddenBasics ?? []), id] } : {}) },
+    await commit({ ...library, active, decks, ...(basic ? { hiddenBasics: [...(library.hiddenBasics ?? []), id] } : {}) },
       basic ? 'Basic deck hidden.' : 'Deck deleted.');
   } catch (error) { report(error); }
 }
 element('delete-deck').onclick = () => removeDeck(currentDeck().id);
-element('restore-deck').onclick = () => {
+element('restore-deck').onclick = async () => {
   const original = baseDecks?.find(deck => deck.id === currentDeck().id);
   if (!original || isLocked() || !confirm('Restore the original deck and discard local edits?')) return;
   const decks = library.decks.filter(deck => deck.id !== original.id);
   if (!decks.length) return;
   try {
-    commit({ ...library, active: decks[0].id, decks }, 'Original basic deck restored.');
+    await commit({ ...library, active: decks[0].id, decks }, 'Original basic deck restored.');
     switchDeck(original.id);
   } catch (error) { report(error); }
 };
@@ -401,6 +411,7 @@ element('card-sort').onchange = renderCards;
 
 function edit(index, qr = '') {
   selected = index;
+  element('transfer-card').hidden = index < 0;
   element('editor-title').textContent = index === -1 ? 'Add song' : 'Edit song';
   for (const field of cardFields) form.elements.namedItem(field).value = cards[index]?.[field] ?? '';
   if (index === -1) form.elements.namedItem('qrPayload').value = qr;
@@ -408,7 +419,7 @@ function edit(index, qr = '') {
 }
 
 element('new-card').onclick = () => edit(-1);
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
   try {
     const card = normalizeCard(cleanSources(Object.fromEntries(new FormData(form))));
@@ -419,7 +430,89 @@ form.onsubmit = event => {
     if (duplicate && !confirm(duplicateLabel[duplicate.type] + ' of ' + duplicate.match.title +
       ' by ' + duplicate.match.artist + '. Save both cards?')) return;
     next[index] = card;
-    update(next, 'Card saved.');
+    await update(next, 'Card saved.');
+  } catch (error) { report(error); }
+};
+
+const transferDestination = element('transfer-destination');
+let transfer;
+function transferGroups() {
+  return [
+    ['My decks', onlyPersonalDecks(library)],
+    ['Basic decks', orderBasicDecks(baseDecks ?? library.decks.filter(deck => isBasic(deck.id)), library)],
+  ];
+}
+
+function updateTransferButtons() {
+  const available = Boolean(transferDestination.value) && !isLocked();
+  element('copy-track').disabled = element('move-track').disabled = !available;
+}
+
+function renderTransferDestinations() {
+  const previous = transferDestination.value;
+  transferDestination.replaceChildren(new Option('Choose a deck', ''));
+  let destinations = 0;
+  for (const [name, decks] of transferGroups()) {
+    const group = node('optgroup', '');
+    group.label = name;
+    for (const deck of decks) {
+      if (deck.id === transfer.sourceId) continue;
+      const duplicate = recordingDuplicates([transfer.card], deck.cards)[0];
+      const option = new Option(deck.name + (duplicate ? ' · Already in deck' : ''), deck.id);
+      option.disabled = duplicate;
+      if (!duplicate) destinations++;
+      group.append(option);
+    }
+    if (group.childElementCount) transferDestination.append(group);
+  }
+  element('transfer-track-help').textContent = destinations
+    ? 'Copy keeps the track in both decks. Move removes it from this deck.'
+    : 'No available destination. Create another deck or select a track that is not already in the other decks.';
+  if ([...transferDestination.options].some(option => option.value === previous && !option.disabled)) {
+    transferDestination.value = previous;
+  }
+  updateTransferButtons();
+}
+
+element('transfer-card').onclick = () => {
+  const card = cards[selected];
+  if (!card || isLocked()) return;
+  if (cardFields.some(field => form.elements.namedItem(field).value !== String(card[field] ?? ''))) {
+    return report(new Error('Save your edits before moving or copying this track.'));
+  }
+  const source = currentDeck();
+  transfer = { sourceId: source.id, index: selected, card };
+  element('transfer-track-name').textContent = card.title + ' · ' + card.artist + ' · From ' + source.name;
+  transferDestination.value = '';
+  renderTransferDestinations();
+  show('transfer-track');
+};
+
+transferDestination.onchange = updateTransferButtons;
+element('back-to-track-editor').onclick = () => edit(transfer.index);
+element('transfer-track-form').onsubmit = async event => {
+  event.preventDefault();
+  const operation = event.submitter?.value;
+  if (!['move', 'copy'].includes(operation)) return;
+  const source = currentDeck();
+  if (!transfer || isLocked() || source.id !== transfer.sourceId || source.cards[transfer.index] !== transfer.card) {
+    return report(new Error('The source deck changed or edits are locked. Open the track again.'));
+  }
+  const target = transferGroups().flatMap(([, decks]) => decks).find(deck => deck.id === transferDestination.value);
+  if (!target || target.id === source.id) return report(new Error('Choose another deck.'));
+  if (recordingDuplicates([transfer.card], target.cards)[0]) {
+    return report(new Error('That recording is already in the destination deck.'));
+  }
+  const moving = operation === 'move';
+  const decks = new Map(library.decks.map(deck => [deck.id, deck]));
+  decks.set(target.id, { ...target, cards: [...target.cards, transfer.card] });
+  if (moving) {
+    decks.set(source.id, { ...source, cards: source.cards.filter((_, index) => index !== transfer.index) });
+  }
+  try {
+    await commit({ ...library, active: moving ? source.id : library.active, decks: [...decks.values()] },
+      (moving ? 'Moved to ' : 'Copied to ') + target.name + '.');
+    element('card-search').focus();
   } catch (error) { report(error); }
 };
 
@@ -431,11 +524,11 @@ function removeCard(index) {
   show('delete-track');
 }
 
-element('confirm-delete-track').onclick = () => {
+element('confirm-delete-track').onclick = async () => {
   if (!deletion || isLocked() || deletion.deck !== library.active || cards[deletion.index] !== deletion.card) {
     return report(new Error('The deck changed. Close this dialog and select the track again.'));
   }
-  try { update(cards.filter((_, index) => index !== deletion.index), 'Card deleted.'); }
+  try { await update(cards.filter((_, index) => index !== deletion.index), 'Card deleted.'); }
   catch (error) { report(error); }
 };
 
@@ -550,7 +643,7 @@ function showPlaylist() {
     line.append(copy);
     if (error) {
       const remove = node('button', '', 'Exclude');
-      remove.onclick = () => {
+      remove.onclick = async () => {
         review = review.filter(other => other !== item);
         line.remove();
         reviewSelection();
@@ -633,16 +726,16 @@ element('read-paste').onclick = async () => {
     if (request === readId) reviewSource(parsePlaylists(element('paste').value, 'Imported songs', Papa));
   } catch (error) { if (request === readId) report(error); }
 };
-element('import-csv').onclick = () => {
+element('import-csv').onclick = async () => {
   try {
     const chosen = reviewSelection().map(normalizeCard);
     if (!chosen.length || element('import-csv').disabled) return;
     const message = 'Imported ' + chosen.length + (chosen.length === 1 ? ' song.' : ' songs.');
-    if (append()) update([...cards, ...chosen], message);
+    if (append()) await update([...cards, ...chosen], message);
     else {
       const name = element('import-name').value.trim();
       if (!name) throw new Error('Enter a name for the imported deck.');
-      addDeck(name, chosen, message);
+      await addDeck(name, chosen, message);
     }
   } catch (error) { report(error); }
 };
@@ -707,20 +800,30 @@ element('browse-base-decks').onclick = async () => {
 baseForm.onchange = () => {
   addBase.disabled = isLocked() || !baseOptions.querySelector('input:checked');
 };
-baseForm.onsubmit = event => {
+baseForm.onsubmit = async event => {
   event.preventDefault();
   try {
     const ids = new Set(new FormData(baseForm).getAll('deck'));
     const chosen = baseDecks.filter(deck => ids.has(deck.id) && !library.decks.some(d => d.id === deck.id));
     if (!chosen.length) return;
     showingDeck = true;
-    commit({ ...library, active: chosen[0].id, decks: [...library.decks, ...chosen] }, 'Added ' + chosen.length + ' base decks.');
+    await commit({ ...library, active: chosen[0].id, decks: [...library.decks, ...chosen] }, 'Added ' + chosen.length + ' base decks.');
     element('base-deck-dialog').close();
   } catch (error) { report(error); }
 };
 
+element('export-device-backup').hidden = !sharedLibrary;
+element('export-device-backup').onclick = () => {
+  download(JSON.stringify({ version: 1, ...getDeviceLibrary() }, null, 2), 'myster-device-library.json', 'application/json');
+};
+if (sharedLibrary) {
+  element('backup-description').textContent =
+    'The shared library is saved on the server. The device backup contains earlier edits saved in this browser.';
+  element('import-backup').textContent = 'Restore to shared library';
+}
+
 element('export-backup').addEventListener('click', () => {
-  download(JSON.stringify({ version: 1, ...library }, null, 2), 'myster-library.json', 'application/json');
+  download(JSON.stringify({ version: 1, ...getLibrary() }, null, 2), 'myster-library.json', 'application/json');
   element('backup-dialog').close();
   libraryStatus.textContent = 'Library backup downloaded.';
 });
@@ -733,10 +836,16 @@ element('import-backup').addEventListener('click', async () => {
     const backup = JSON.parse(await file.text());
     if (backup?.version !== 1) throw new Error('Choose a Myster library backup.');
     const restored = normalizeLibrary(backup);
+    if (sharedLibrary) {
+      if (!confirm('Replace the shared library with this backup? Download the current shared library first if you need to keep it.')) return;
+      await commit(restored, 'Shared library restored.');
+      picker.value = '';
+      return;
+    }
     const copies = restored.decks.map(deck => ({ ...deck, id: deckId(), name: deck.name.slice(0, 75) + ' copy' }));
     picker.value = '';
     showingDeck = true;
-    commit({ ...library, active: copies[0].id, decks: [...library.decks, ...copies] },
+    await commit({ ...library, active: copies[0].id, decks: [...library.decks, ...copies] },
       'Restored ' + copies.length + ' decks as copies.');
   } catch (error) {
     report(error);
@@ -779,8 +888,12 @@ function pinDialog(operation) {
   element('pin-title').textContent = setup ? 'Set edit PIN' : remove ? 'Remove edit PIN' : 'Unlock edits';
   element('pin-description').textContent = setup
     ? 'Use 6–12 digits to prevent changes in this browser. Anyone can still play and export. Keep a backup. The PIN cannot be recovered.'
-    : remove ? 'Enter your PIN to allow changes without unlocking.' : 'Edits lock again after five minutes of inactivity or when you leave the library.';
+    : sharedLibrary ? 'Enter the server edit PIN to change the shared decks.' : remove ? 'Enter your PIN to allow changes without unlocking.' : 'Edits lock again after five minutes of inactivity or when you leave the library.';
   element('pin').autocomplete = setup ? 'new-password' : 'current-password';
+  if (sharedLibrary) {
+    element('pin').pattern = '[0-9]{12}';
+    element('pin').minLength = 12;
+  }
   element('pin-repeat').hidden = !setup;
   element('pin-confirm').required = setup;
   element('pin-submit').textContent = setup ? 'Set PIN and lock' : remove ? 'Remove PIN' : 'Unlock';
@@ -846,6 +959,7 @@ loadBaseDecks({ originals: true }).then(decks => {
   baseDecks = decks;
   if (directDeck && isBasic(directDeck)) switchDeck(directDeck);
   else renderLibrary();
+  if (element('transfer-track').open) renderTransferDestinations();
 }).catch(() => { libraryStatus.textContent = 'Basic decks could not load.'; });
 if (params.has('deck') || params.has('new')) history.replaceState(null, '', location.pathname);
 function openRequestedEditor() {

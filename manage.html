@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script src="assets/canonical.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Build and organize Myster music decks, import playlists, match Spotify tracks to YouTube videos and back up your song cards.">
   <meta name="theme-color" content="#faf9f6">
@@ -131,14 +132,16 @@
   </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-title">
     <div class="page-line"><h2 id="backup-title">Library backup</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
-    <p>Decks live in this browser. Save all decks to a file or restore copies on another device.</p>
+    <p id="backup-description">Your deck edits are saved in this browser for this site. Download a backup to keep a copy outside the browser.</p>
     <button class="primary" id="export-backup" data-icon="import">Download backup</button>
+    <button id="export-device-backup" type="button" hidden>Download device backup</button>
     <label>JSON backup file <input id="backup-file" type="file" accept=".json,application/json"></label>
     <button id="import-backup">Restore as copies</button>
   </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="card-form">
       <div class="page-line"><h2 id="editor-title">Edit song</h2><button type="button" class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
+      <button type="button" id="transfer-card" aria-haspopup="dialog" hidden>Move or copy…</button>
       <label>Title <input name="title" required maxlength="200" autofocus></label>
       <label>Artist <input name="artist" required maxlength="200"></label>
       <div class="pair">
@@ -163,6 +166,19 @@
       <label>Music card QR URL <input name="qrPayload" type="url" maxlength="500"></label>
       </details>
       <div class="actions"><button class="primary">Save card</button></div>
+    </form>
+  </dialog>
+  <dialog id="transfer-track" aria-labelledby="transfer-track-title">
+    <div class="page-line"><h2 id="transfer-track-title">Move or copy track</h2><button type="button" class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
+    <p id="transfer-track-name"></p>
+    <form id="transfer-track-form">
+      <label>Destination deck <select id="transfer-destination" aria-describedby="transfer-track-help" required></select></label>
+      <p id="transfer-track-help">Copy keeps the track in both decks. Move removes it from this deck.</p>
+      <div class="actions">
+        <button type="button" id="back-to-track-editor">Back</button>
+        <button type="submit" value="move" id="move-track">Move track</button>
+        <button type="submit" value="copy" id="copy-track" class="primary">Copy track</button>
+      </div>
     </form>
   </dialog>
   <dialog id="delete-track" aria-labelledby="delete-track-title">

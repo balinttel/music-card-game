@@ -1,5 +1,25 @@
 # Myster beta tracker
 
+## Opening cards and deck organization
+
+New rooms draw a different starting recording for each player from the selected tracks. The deal excludes 1950, 2026 and the earliest playable year in the selection. Dealt cards are removed from the round queue. New seats need an eligible unplayed card and a future song. Replays deal again. Move or copy is available in the track editor. Basic deck edits stay under Basic decks and out of My decks in the side menu. The ChatGPT Site and GitHub Pages store browser libraries separately. Use Library settings → Library backup on the site and browser where the edits were made to keep a separate copy. Draft PR #21 remains the review checkpoint.
+
+
+## Placement and steal rewards
+
+Correct placement awards the card in its saved slot without awarding a steal credit. A separately correct on-turn guess still uses the configured tip rule. In turn-taking mode, a matching artist, title and year can win the card and a steal credit when a submitted placement was wrong. An earlier credit-only match does not outrank that answer. A correctly placed card stays with its player. Competition defaults to credit only, and manual partial placement remains an explicit decision for an unclaimed card. The TV uses an action bar above the timeline with Reveal and Skip grouped separately. Draft PR #21 is the review checkpoint.
+
+
+## Room defaults and steal review
+
+New rooms default to 45 seconds, eight wins, relaxed spelling and artist plus title or exact year for the active player's tip and for steals. Challengers wait for the active player to pass. Competition is available in Steal settings. A winning steal spends a ticket and the default card rule keeps the current card out of automatic steal awards. Full matches are approved automatically when Skip manual approval is checked. Partial matches always go to the host or music phone for a decision, with an explicit placement option for an unclaimed card only. Draft PR #21 remains the review checkpoint before production.
+
+
+## Round flow follow-up
+
+New party rooms pause at zero and keep the active player's placement and tip available. Continue opens the selected steal mode. Reveal closes steals and settles the grey pending card in the player's timeline. The host and music phone use matching controls and confirm before skipping. Older rooms and standalone playback keep their existing workflow. Review the button screenshots before updating the production Site and GitHub Pages.
+
+
 ## Beta release checks and second catalogue pass
 
 [Draft PR #20](https://github.com/balinttel/music-card-game/pull/20) adds the remaining playtest UI fixes, the classical YouTube print test, and 373 further video IDs from the second CSV. The [playtest](https://myster-playtest.balynth.chatgpt.site/) is the phone testing target. See [test results](TEST_RESULTS.md) and [catalogue coverage](DECK_CATALOG.md). Remaining checks are physical duplex alignment and scanning, Android playback and interruptions, TV display and focus, and the 231 outstanding catalogue entries. Production release requires approval.

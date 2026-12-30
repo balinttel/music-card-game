@@ -403,3 +403,122 @@ body.party, .music-room-controls { --dark: #20342d; --mint: #d3e9da; --lilac: #e
 .music-room-controls .tile { margin-block: 1rem }
 .music-room-controls .board { gap: .5rem }
 .music-room-controls #game > button:last-child { color: #943d32 }
+
+.round-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.round-actions:empty { display: none }
+.round-actions button[data-room-focus] {
+  min-height: 48px;
+  padding: .55rem .9rem;
+  border-radius: .7rem;
+  font-size: .92rem;
+}
+.round-actions svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.round-actions .round-skip { color: #553e38; background: #f7f0ea }
+.round-actions .round-skip:hover { background: #f0e4d9 }
+.round-confirm { max-width: 360px }
+.round-confirm form { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: end }
+.round-status {
+  display: inline-block;
+  margin: .5rem 0 .75rem;
+  padding: .4rem .65rem;
+  border-radius: .5rem;
+  background: #e5eee6;
+  color: #25493a;
+  font-weight: 650;
+  font-size: .9rem;
+}
+.music-round-toolbar { margin-top: .75rem }
+#game:is([data-phase="hold"],[data-phase="steal"],[data-phase="turn"]) .mystery {
+  background: #e2e4e2;
+  color: #323d38;
+  box-shadow: 0 3px 0 #b4bfb7;
+}
+.pending-timeline { flex-wrap: nowrap; overflow-x: auto; padding: .3rem .15rem .55rem }
+.pending-timeline .year { flex: 0 0 84px; grid-template-columns: minmax(0,1fr) }
+@media (prefers-reduced-motion: no-preference) {
+  .pending-timeline .just-revealed, .tv-line .year.just-revealed {
+    animation: flip-in 300ms ease-out both;
+  }
+  @keyframes flip-in { from { transform: perspective(350px) rotateY(-80deg) } to { transform: perspective(350px) rotateY(0) } }
+}
+
+#steal-options .skip-steal-approval {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  margin-top: 1rem;
+}
+#steal-options .skip-steal-approval input { width: 20px; height: 20px; margin: 0 }
+.steal-decision { max-width: 430px }
+.steal-decision .steal-decision-lead { margin-block: .75rem .4rem; color: #22362d; font-weight: 700 }
+.steal-decision .round-status { margin-block: .2rem }
+.steal-decision .steal-decision-actions { justify-content: end; gap: .5rem }
+.steal-decision-panel { margin-block: .75rem }
+#steal-summary-text { text-align: start }
+.steal-decision p { overflow-wrap: anywhere }
+
+.tv-round-bar {
+  margin-top: .85rem;
+  padding: .75rem;
+  border: 1px solid #ced9cf;
+  border-radius: 1rem;
+  background: #edf2ec;
+}
+.tv-round-bar .round-actions { gap: .65rem }
+.tv-round-bar .round-actions button {
+  min-height: 48px;
+  padding: .55rem .95rem;
+  border-radius: .7rem;
+  font-size: .95rem;
+}
+.tv-round-bar .round-utility { margin-left: auto }
+@media (min-width: 761px) {
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 22%);
+    gap: clamp(12px, 3vw, 38px);
+    text-align: start;
+  }
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .room #game:has(.tv-round-bar):is([data-phase="turn"],[data-phase="hold"],[data-phase="steal"]) .stage-grid > .timer {
+    grid-area: 1 / 2;
+    place-self: center;
+    width: clamp(86px, 17vh, 140px);
+    font-size: clamp(1.75rem, 6vh, 3.2rem);
+  }
+}
+@media (max-width: 520px) {
+  .tv-round-bar .round-utility { margin-left: 0 }
+  .tv-round-bar .round-actions button { flex-grow: 1 }
+}
+.steal-decision .steal-outcome {
+  border: 1px solid #c9d9cf;
+  border-radius: .65rem;
+  background: #eaf2ec;
+  color: #274b3a;
+  padding: .55rem .7rem;
+  font-size: .94rem;
+  font-weight: 650;
+}
+.steal-decision .steal-decision-actions > button { min-height: 52px }
+@media (min-width: 640px) {
+  .tv-round-bar .round-actions .round-skip { margin-left: auto }
+  .tv-round-bar .round-utility { margin-left: 0 }
+}

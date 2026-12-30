@@ -1,3 +1,4 @@
+import { roundActions } from './round-actions.mjs';
 // Derived from the working countdown-test.html prototype.
 import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
 import { bingoCreditLabel } from './bingo.mjs';
@@ -130,6 +131,8 @@ const roomMode = pageUrl.searchParams.get('room-playback') === '1';
 let roomSong;
 let roomCue;
 let roomPosition = 0;
+let roomHeld = false;
+let roomRace = false;
 let motionAuthorized = typeof window.DeviceOrientationEvent?.requestPermission !== 'function';
 
 function setAction(label, symbol) {
@@ -263,6 +266,7 @@ function connect(test) {
           roomPlayback?.paused();
           message('Paused', 'Tap Play in the video to resume.');
         } else if (data === YT.PlayerState.ENDED) {
+          roomPlayback?.send('music-ended');
           finish('Song finished', 'Start another round or choose the next song.');
         }
       },
@@ -340,7 +344,7 @@ function openVideo(test) {
 }
 
 function openIfReady(test) {
-  if (round !== test || !test.armed || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
+  if (round !== test || roomHeld || !test.armed || !test.faceDown || (test.frame && !test.preparing) || document.hidden) return;
   test.resuming = !!test.hasPlayed || test.position > 0;
   test.gateAt = performance.now();
   logEvent('Face-down playback gate opened');
@@ -405,7 +409,10 @@ function suspendPlayback() {
 
 action.addEventListener('click', () => {
   if (!round) start(roomMode ? roomPosition : 0);
-  else if (roomMode && round.started) {
+  else if (roomRace) {
+    roomPlayback?.send('music-ended');
+    finish('Song stopped', 'Steals are closed. Reveal when the group is ready.');
+  } else if (roomMode && round.started) {
     round.faceDown = false;
     pauseOnPickup(round);
   } else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
@@ -479,6 +486,9 @@ if (roomMode) {
   back.href = 'join.html';
   back.textContent = 'Back to room';
   action.parentElement.append(back);
+  const toolbar = document.createElement('div');
+  toolbar.className = 'music-round-toolbar';
+  action.before(toolbar);
   const [{ connectRoomPlayback }, { render }] = await Promise.all([
     import('./room-playback.mjs'), import('./room-view.mjs'),
   ]);
@@ -508,6 +518,7 @@ if (roomMode) {
   function showControls(state) {
     currentRoom = state;
     if (!state) {
+      toolbar.replaceChildren();
       controls.hidden = true;
       return;
     }
@@ -517,6 +528,7 @@ if (roomMode) {
     const snapshot = JSON.stringify(room);
     if (signature === snapshot) return;
     signature = snapshot;
+    toolbar.replaceChildren(...(state.stealMode ? [roundActions(room, control)] : []));
     render(hostView, room, control, interaction);
     const closeRoom = document.createElement('button');
     closeRoom.type = 'button';
@@ -535,7 +547,12 @@ if (roomMode) {
   setInterval(updateClock, 150);
 
   function updateRoom(state) {
+    const wasHeld = roomHeld;
+    roomHeld = state?.phase === 'hold';
+    roomRace = state?.phase === 'steal' && state.stealMode === 'race';
     showControls(state);
+    action.hidden = roomHeld;
+    nextSong.hidden = Boolean(state?.stealMode);
     const id = state?.payload && youtubeVideoId(state.payload);
     const endSteals = state?.phase === 'steal' && state.manualSteals;
     nextSong.textContent = endSteals ? 'Next player' : 'Next song';
@@ -548,11 +565,20 @@ if (roomMode) {
         state === null ? 'Return to the room and join as the music phone.' : 'Keep this page open.');
       else if (state.phase === 'lobby') message('Waiting for the game', 'The first track appears when the host starts.');
       else if (state.phase === 'finished') message('Game finished', 'Return to the room for the results.');
-      else message('Song ended', state.canMusicNext ? 'Tap Next song when everyone is ready.' : 'Wait for the host to review the result.');
+      else message('Song ended', state.canMusicNext ? 'Advance when everyone is ready.' :
+        state.stealMode ? 'Reveal when the group is ready.' : 'Wait for the host to review the result.');
       nextSong.disabled = !state?.canMusicNext;
       return;
     }
-    if (roomCue === state.scanCode) return;
+    if (roomCue === state.scanCode) {
+      if (roomHeld && !wasHeld && round?.frame) {
+        if (round.preparing) removeVideo(round);
+        else pauseOnPickup(round, false);
+      }
+      if (roomHeld) message('Round paused', 'Continue when the group is ready.');
+      else if (wasHeld && round) openIfReady(round);
+      return;
+    }
     if (round) finish('Song changed', '');
     roomCue = state.scanCode;
     roomSong = { youtubeId: id };

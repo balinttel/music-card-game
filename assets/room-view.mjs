@@ -1,7 +1,8 @@
+import { roundActions } from './round-actions.mjs';
 import { bingoCreditLabel } from './bingo.mjs';
 import { playLink, songQR as qr } from './music-link.mjs';
 const count = n => n + (n === 1 ? ' steal' : ' steals');
-const tips = { title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
+const tips = { standard: 'artist and title, or the exact year', title: 'title', artist: 'artist', both: 'title and artist', either: 'title or artist' };
 const awards = {
   'miss-year': 'An exact year also wins a misplaced or unplaced card.',
   'none': 'Only the active player can win a card.',
@@ -11,7 +12,7 @@ const awards = {
 };
 const costs = {
   submit: 'Submitting costs one steal, even if you miss.',
-  win: 'You spend one steal only if you win the card.',
+  win: 'Only an approved winner spends a ticket. A winning steal earns one credit.',
   keep: 'Once earned, your steals never run out.',
 };
 const labels = { title: 'Title', artist: 'Artist', year: 'Release year' };
@@ -249,9 +250,11 @@ function answerForm(s, send, action, interaction) {
   form.dataset.action = action;
   const submit = node('button', { tip: 'Submit tips', quiet: 'Submit quietly', steal: 'Submit steal' }[action], 'primary wide');
   const draft = (interaction.drafts ??= {})[action] ??= {};
-  const scoringFields = action === 'steal' ? s.required
+  const scoringFields = action === 'steal' && s.skipStealApproval !== undefined && s.stealMode === 'sequential'
+    ? ['artist', 'title', 'year']
+    : action === 'steal' || action === 'tip' && s.stealMode ? s.required
     : action === 'tip' && ['title', 'artist'].includes(s.tipRule) ? [s.tipRule] : ['title', 'artist'];
-  const canSubmit = action !== 'tip' || s.choice !== null;
+  const canSubmit = action !== 'tip' || s.stealMode || s.choice !== null;
   for (const field of ['artist', 'title', 'year']) {
     const row = node('div', '', scoringFields.includes(field) ? 'guess-field scoring-answer' : 'guess-field optional-answer');
     const label = node('label');
@@ -276,9 +279,9 @@ function answerForm(s, send, action, interaction) {
   }
   function refresh() {
     const has = field => Boolean(form.elements[field].value.trim());
-    const valid = action === 'steal' && s.stealRule === 'standard'
+    const valid = action === 'steal' && s.stealRule === 'standard' && s.skipStealApproval === undefined
       ? has('year') || has('artist') && has('title')
-      : action === 'tip' || scoringFields.some(has);
+      : action === 'tip' && !s.stealMode || (action === 'tip' ? ['artist', 'title', 'year'].some(has) : scoringFields.some(has));
     submit.disabled = !canSubmit || !valid;
   }
   form.oninput = () => {
@@ -305,11 +308,17 @@ function sheetHeader(title, dialog) {
 
 function guestAnswers(area, s, send, interaction) {
   const quiet = !s.quietSubmitted && s.quietEligible;
-  const steal = s.phase === 'steal' && !s.submitted && s.players[s.me].credits > 0;
+  const sequential = s.stealMode === 'sequential';
+  const steal = s.phase === 'steal' && (!s.stealMode || s.stealsOpen) && !s.submitted &&
+    s.players[s.me].credits > 0 && (!sequential || s.stealClaim === null || s.stealClaim === s.me);
+  const ownsClaim = sequential && steal && s.stealClaim === s.me;
   const choices = node('div', '', 'guest-actions');
   const tipButton = button('Tip', () => open('quiet'));
   const stealButton = button(s.manualSteals ? 'Steal' : steal && s.spending === 'submit' ? 'Steal · −1' : 'Steal',
-    () => open('steal'), steal);
+    () => {
+      if (sequential && !ownsClaim) send('claim-steal');
+      else open('steal');
+    }, steal);
   if (s.manualSteals) {
     const mic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     mic.setAttribute('viewBox', '0 0 32 32');
@@ -331,13 +340,20 @@ function guestAnswers(area, s, send, interaction) {
     const form = answerForm(s, send, action, interaction);
     dialog.replaceChildren(sheetHeader(title, dialog), node('p',
       isSteal ? (s.stealRule === 'standard' ? 'Artist and title, or the exact year. ' : '') + costs[s.spending] : 'A correct tip earns a secret point.', 'small'), form);
+    if (isSteal && s.stealMode === 'sequential' && s.skipStealApproval !== undefined) {
+      form.before(node('p', 'Match all three fields to win a wrongly placed card.', 'small'));
+    }
     interaction.answerAction = action;
     dialog.showModal();
   }
-  dialog.onclose = () => { if (dialog.isConnected) interaction.answerAction = null; };
+  dialog.onclose = () => {
+    if (!dialog.isConnected) return;
+    if (interaction.answerAction === 'steal' && ownsClaim) send('release-steal');
+    interaction.answerAction = null;
+  };
   area.append(choices, dialog);
-  if ((interaction.answerAction === 'quiet' && quiet) || (interaction.answerAction === 'steal' && steal)) {
-    queueMicrotask(() => { if (dialog.isConnected) open(interaction.answerAction); });
+  if ((interaction.answerAction === 'quiet' && quiet) || (interaction.answerAction === 'steal' && steal) || ownsClaim) {
+    queueMicrotask(() => { if (dialog.isConnected) open(ownsClaim ? 'steal' : interaction.answerAction); });
   }
 }
 
@@ -349,10 +365,10 @@ function tvTimelines(s, interaction, revealed) {
     const line = node('div', '', active ? 'tv-line active-line' : 'tv-line');
     line.append(node('h2', player.name + ' · ' + player.timeline.length +
       (player.timeline.length === 1 ? ' card' : ' cards') + ' · ' + count(player.credits)));
-    const slot = s.phase === 'turn' && active ? s.cursor ?? s.choice ?? null : null;
+    const slot = (s.phase === 'turn' || s.stealMode && ['hold', 'steal'].includes(s.phase)) && active ? s.cursor ?? s.choice ?? null : null;
     const track = timeline(player.timeline, slot, true);
     if (revealed && s.winner === index) {
-      const match = player.timeline.findIndex(card => card.title === s.song.title &&
+      const match = s.stealMode && active ? s.choice : player.timeline.findIndex(card => card.title === s.song.title &&
         card.artist === s.song.artist && card.year === s.song.year);
       track.children[match]?.classList.add('just-revealed');
     }
@@ -386,6 +402,93 @@ function tvTimelines(s, interaction, revealed) {
   table.append(show, dialog);
   if (interaction.timelinesOpen) queueMicrotask(() => { if (dialog.isConnected) show.click(); });
   return table;
+}
+
+function stealDecisionPanel(s, send, interaction, host) {
+  const decision = s.stealDecision;
+  const pending = decision.status === 'pending';
+  const player = s.players[decision.index];
+  if (decision.status === 'declined') return node('p', 'The group declined the steal.', 'small');
+  if (pending && !host) return node('p', 'Waiting for the host to review the steal.', 'round-status');
+
+  const title = pending
+    ? (decision.partial ? 'Review partial steal' : 'Review winning steal')
+    : 'Steal result';
+  const panel = node('div', '', 'steal-decision-panel');
+  const dialog = node('dialog', '', 'room-sheet steal-decision');
+  dialog.setAttribute('aria-label', title);
+  dialog.append(sheetHeader(title, dialog));
+  dialog.append(node('p', pending
+    ? player.name + (decision.partial ? ' has the best partial match.' : ' submitted the winning answer.')
+    : player.name + (decision.status === 'defended' ? ' won the race on their turn.' : ' won the steal.'), 'steal-decision-lead'));
+  dialog.append(node('p', 'Matched ' + decision.hits.map(field => labels[field]).join(' + '), 'round-status'));
+  dialog.append(node('p', s.song.artist + ' · ' + s.song.title + ' · ' + s.song.year, 'small'));
+  const recipient = s.players[decision.cardRecipient];
+  const outcome = decision.status === 'defended'
+    ? 'Correct guess · Earned 1 steal credit'
+    : recipient === player
+      ? 'Card + 1 steal credit'
+      : recipient ? '1 steal credit · Card stays with ' + recipient.name : '1 steal credit only';
+  const awardSummary = node('p', (pending ? 'If approved · ' : '') + outcome, 'steal-outcome');
+  dialog.append(awardSummary);
+
+  if (pending) {
+    if (decision.partial) {
+      const submitted = Object.entries(s.stealSubmission ?? {})
+        .map(([field, value]) => labels[field] + ' “' + value + '”').join(' · ');
+      if (submitted) dialog.append(node('p', 'Submitted ' + submitted, 'small'));
+      dialog.append(node('p', 'Discuss the match before approving it.', 'small'));
+    }
+    const form = node('form');
+    let placement;
+    if (decision.manualPlacement) {
+      const label = node('label', 'Place the unclaimed card');
+      placement = node('select');
+      placement.append(new Option('Leave the card unclaimed', ''));
+      for (let slot = 0; slot <= player.timeline.length; slot++) {
+        const left = player.timeline[slot - 1]?.year;
+        const right = player.timeline[slot]?.year;
+        if ((left === undefined || left <= s.song.year) && (right === undefined || right >= s.song.year)) {
+          placement.append(new Option(gap(player.timeline, slot), String(slot)));
+        }
+      }
+      placement.onchange = () => {
+        awardSummary.textContent = 'If approved · ' + (placement.value ? 'Card + 1 steal credit' : outcome);
+      };
+      label.append(placement);
+      form.append(label);
+    }
+    const controls = node('div', '', 'actions steal-decision-actions');
+    const decline = button('Decline', () => send('decline-steal', { reviewId: s.reviewId }));
+    const approve = node('button', 'Approve steal', 'primary');
+    approve.type = 'submit';
+    controls.append(decline, approve);
+    form.append(controls);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!dialog.isConnected) return;
+      const slot = placement?.value;
+      send('approve-steal', { reviewId: s.reviewId, ...(slot ? { slot: Number(slot) } : {}) });
+    };
+    dialog.append(form);
+  } else {
+    dialog.append(button('Done', () => dialog.close(), true));
+  }
+
+  const announced = s.round + ':' + decision.status + ':' + decision.index;
+  function show() {
+    dialog.showModal();
+    interaction.stealDialogOpen = announced;
+    interaction.stealAnnouncement = announced;
+  }
+  dialog.onclose = () => {
+    if (dialog.isConnected) interaction.stealDialogOpen = null;
+  };
+  panel.append(button(pending ? 'Review steal' : 'Show steal result', show, pending), dialog);
+  if (interaction.stealAnnouncement !== announced || interaction.stealDialogOpen === announced) {
+    queueMicrotask(() => { if (dialog.isConnected && !dialog.open) show(); });
+  }
+  return panel;
 }
 
 function reviewSteals(s, send) {
@@ -474,7 +577,7 @@ export function render(root, s, send, interaction = {}) {
   const me = s.players[s.me];
   const active = s.players[s.turn];
   const mine = s.me === s.turn;
-  const revealed = s.phase === 'reveal' && !interaction.revealed;
+  const revealed = ['reveal', 'finished'].includes(s.phase) && !interaction.revealed;
   if (revealed) interaction.revealed = true;
   const fields = s.stealRule === 'standard' ? 'artist and title, or the exact year' : s.required.map(f => labels[f]).join(' + ');
   const command = (title, action, primary = true) => {
@@ -487,6 +590,14 @@ export function render(root, s, send, interaction = {}) {
     link.href = 'youtube.html?room-playback=1';
     actions.append(link);
   };
+  let tvControls;
+  if (s.stealMode && host && !interaction.onMusicPlayer) {
+    const controls = roundActions(s, send);
+    if (controls.children.length) {
+      if (root.closest('.room')) tvControls = controls;
+      else actions.append(controls);
+    }
+  }
   const heading = value => area.append(node('h1', value, 'turn-heading'));
   const note = value => area.append(node('p', value));
   grid.append(area);
@@ -561,15 +672,16 @@ export function render(root, s, send, interaction = {}) {
         ? 'You’re the music phone. Scan & play appears here when the host starts the game.'
         : 'Wait here for the host. To scan the songs, ask the host to select your name as the music phone.');
     }
-    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · Untimed steals', 'small'));
-    area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + awards[s.cardRule], 'small'));
+    area.append(node('p', s.seconds + 's turns · First to ' + s.target + ' cards · ' +
+      (s.stealMode === 'race' ? 'Race to answer' : s.stealMode === 'sequential' ? 'Take turns stealing' : 'Untimed steals'), 'small'));
+    area.append(node('p', 'Steal with ' + fields + '. ' + costs[s.spending] + ' ' + (s.stealMode ? 'Correct placements stay with the active player.' : awards[s.cardRule]), 'small'));
     area.append(node('p', 'Spelling · ' + s.spelling, 'small'));
     const seats = s.players.length + (s.computers || 0);
     area.append(node('h2', seats + (seats === 1 ? ' player' : ' players') + (s.computers ? ' · ' + s.computers + ' CPU' : ' · 2–10 to play')));
     area.append(scoreboard(s, send));
   } else {
     area.append(node('div', (me ? me.name + ' · ' + count(me.credits) + ' left  /  ' : '') + 'Song ' + s.round + ' of ' + s.total, 'kicker'));
-    if (s.until) {
+    if (s.until || s.phase === 'hold') {
       const timer = node('div', '', 'timer');
       const seconds = node('span');
       seconds.id = 'left';
@@ -596,7 +708,7 @@ export function render(root, s, send, interaction = {}) {
       populate();
       area.append(admission);
     }
-    if (s.waitingForTurn && ['cue', 'lead-in', 'turn', 'steal'].includes(s.phase)) {
+    if (s.waitingForTurn && ['cue', 'lead-in', 'turn', 'hold', 'steal'].includes(s.phase)) {
       heading('You’re in, ' + me.name);
       note('Your first turn is available from the next song.');
     } else if (s.phase === 'cue') {
@@ -634,7 +746,19 @@ export function render(root, s, send, interaction = {}) {
     } else if (s.phase === 'lead-in') {
       heading('Starting music');
       note(s.provider === 'youtube' ? 'Playback started. The turn begins after the grace period.' : 'The turn begins after the scan delay.');
-    } else if (s.phase === 'turn') {
+    } else if (s.phase === 'turn' || s.stealMode && ['hold', 'steal'].includes(s.phase)) {
+      const held = s.phase === 'hold';
+      const stealing = s.phase === 'steal';
+      if (held) {
+        area.append(node('span', 'Time’s up · Round paused', 'round-status'));
+        if (host) note(s.provider === 'youtube' ? 'Continue opens the steal round. Reveal ends the round.' :
+          'Pause playback in QRSong. Continue opens the steal round.');
+      }
+      if (stealing) {
+        area.append(node('span', s.stealsClosed ? 'Steals closed' : s.stealsOpen ? 'Steals open' :
+          'Waiting for the active player', 'round-status'));
+        if (s.stealClaim !== null) note(s.players[s.stealClaim].name + ' is taking a steal.');
+      }
       if (mine) {
         heading(s.submitted ? 'Tips saved' : 'Your turn');
         if (s.choice === null) {
@@ -659,19 +783,30 @@ export function render(root, s, send, interaction = {}) {
             });
             edit.dataset.placementEdit = '';
             position.replaceChildren(node('span', 'Saved · ' + gap(active.timeline, s.choice), 'tag'), edit);
+            if (s.stealMode) {
+              const track = timeline(active.timeline, s.choice, true);
+              track.classList.add('pending-timeline');
+              track.setAttribute('aria-label', 'Your timeline with a face-down card');
+              position.prepend(track);
+              requestAnimationFrame(() => {
+                if (track.isConnected) revealCardInTrack(track, track.children[s.choice]);
+              });
+            }
           }
           showSaved();
           area.append(position);
         }
-        if (!s.submitted) {
+        if (!s.submitted && !s.passed) {
+          if (s.stealMode === 'race') note('The first correct guess wins the answer contest.');
           note('Earn a steal with the correct ' + tips[s.tipRule] + '.');
           area.append(answerForm(s, send, 'tip', interaction));
         }
+        if (s.activeCanPass) area.append(button('Pass on guessing', () => send('pass-tip')));
       } else if (host) {
         heading(active.name + '’s turn');
         note(s.choice === null ? 'Choosing a spot' : 'Placement saved');
       } else {
-        heading(s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
+        heading(stealing && s.submitted ? 'Answer sent' : s.quietSubmitted ? 'Quiet guess saved' : active.name + '’s turn');
         guestAnswers(area, s, send, interaction);
       }
     } else if (s.phase === 'steal') {
@@ -686,7 +821,9 @@ export function render(root, s, send, interaction = {}) {
       }
     } else {
       const who = s.players[s.winner];
-      const message = !who ? 'No card awarded' : who.name + (s.winner === s.turn ? ' placed it!' : ' stole it!');
+      const message = !who
+        ? (s.stealDecision?.status === 'pending' ? 'Steal under review' : 'No card awarded')
+        : who.name + (s.winner === s.turn ? ' placed it!' : ' stole it!');
       if (s.phase === 'finished') {
         podium(s, area);
         area.append(node('p', message, 'reveal-line'));
@@ -695,13 +832,28 @@ export function render(root, s, send, interaction = {}) {
         area.append(node('p', 'Party decision · ' + currentAward(s) + ' earned the steal.', 'reveal-line'));
       } else if (s.hits.length) {
         const type = (s.stealFull ?? s.required.every(field => s.hits.includes(field))) ? 'Full' : 'Partial';
-        const award = s.players[s.challenger].name + ' earned a steal. ';
+        const award = s.players[s.challenger].name + ' earned a steal credit. ';
         note(award + type + ' match · ' + s.hits.map(f => labels[f]).join(' + '));
       }
+      if (s.stealDecision) area.append(stealDecisionPanel(s, send, interaction, host));
       if (s.bonus) area.append(node('span', active.name + ' earned a steal', 'tag'));
       if (me && !mine && s.submitted) {
         const spent = s.spending === 'submit' || s.spending === 'win' && s.challenger === s.me;
         area.append(node('p', (spent ? 'Spent 1' : 'Spent 0') + (s.challenger === s.me ? ' · Earned 1' : '') + ' · ' + count(me.credits) + ' left', 'small'));
+      }
+      if (s.stealMode && me) {
+        const track = timeline(me.timeline, null, true);
+        track.classList.add('pending-timeline');
+        track.setAttribute('aria-label', 'Your revealed timeline');
+        if (revealed && s.winner === s.me) {
+          const index = mine ? s.choice : me.timeline.findIndex(item =>
+            item.title === s.song.title && item.artist === s.song.artist && item.year === s.song.year);
+          track.children[index]?.classList.add('just-revealed');
+          requestAnimationFrame(() => {
+            if (track.isConnected && track.children[index]) revealCardInTrack(track, track.children[index]);
+          });
+        }
+        area.append(track);
       }
       const card = node('div', '', revealed ? 'tile answer just-revealed' : 'tile answer');
       card.append(node('strong', s.song.year), node('h2', s.song.title), node('p', s.song.artist), node('p', bingoCreditLabel(s.song), 'bingo-credit'));
@@ -721,14 +873,20 @@ export function render(root, s, send, interaction = {}) {
         }
         if (s.phase === 'finished') command('Play again', 'again');
         else if (s.confirmFinal) command('Confirm final score', 'confirm');
-        else command('Next song', 'next');
-      } else if (s.phase === 'reveal') area.append(timeline(me.timeline));
+        else if (!s.stealMode) command('Next song', 'next');
+      } else if (!s.stealMode && s.phase === 'reveal') area.append(timeline(me.timeline));
     }
     if (s.pausedMs) {
       note('Clock paused');
       if (host) command('Resume clock manually', 'resume-timer', false);
     }
-    if (s.canRestartTimer) command('Restart timer', 'restart-timer', false);
+    if (s.canRestartTimer) {
+      const restart = command('Restart timer', 'restart-timer', false);
+      if (tvControls) {
+        restart.classList.add('round-utility');
+        tvControls.append(restart);
+      }
+    }
     if (host || s.song || s.practice) {
       const scores = scoreboard(s, send);
       if (host && !s.practice && s.phase !== 'finished') scores.classList.add('tv-scores');
@@ -741,6 +899,13 @@ export function render(root, s, send, interaction = {}) {
   } else {
     if (actions.children.length) area.append(actions);
     root.replaceChildren(grid);
+    if (tvControls) {
+      const bar = node('div', '', 'tv-round-bar');
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', 'Round controls');
+      bar.append(tvControls);
+      root.append(bar);
+    }
   }
   if (host && !s.practice && s.phase !== 'lobby' && s.phase !== 'finished') {
     root.append(tvTimelines(s, interaction, revealed));

@@ -227,3 +227,21 @@ Browser checks covered 155 page and dialog views and 65 simulated room views. Th
 Lighthouse checked 11 routes on mobile and desktop. After raising the Bingo checkbox hit target, all accessibility, best practices, SEO and agentic browsing scores reached 100. Performance ranged from 99 to 100. These runs preceded the second CSV import. The first regression pass after that import exposed two Christmas assertions tied to the old 10-link count. The tests now expect the expanded 29-link coverage. The updated Site worker passed all six checks.
 
 On playtest v19, 22 signed-out live resources matched the build, including all seven PDFs. A rasterized code from the refreshed YouTube PDF routed to the expected video and waited for face down. In the 71-test catalogue run, 70 passed on the first attempt. The remaining assertion inspected hidden diagnostic elements before catalogue startup completed. After moving that assertion after the startup signal, both player tests passed on rerun.
+
+## Round pause, placement and steal flow
+
+The round-flow checks cover placement and tips at zero, protected face-down placement, direct reveal, sequential steal claims, race submission order and ticket costs, track end and confirmed skip. Chromium simulates YouTube player events to check that the music phone pauses at zero and resumes from its bookmark after Continue. The existing TV and player-browser regression now exercises the paused round and checks the player's revealed timeline. Physical playback remains a device check.
+
+Steal review coverage includes the 45-second and eight-win defaults, explicit pass before sequential steals, full match approval and decline, partial review with manual placement, protection of correct placements, and ticket spending on approval. The TV and player browser regression exercises the partial review and placement through the final score.
+
+## TV round score and control follow-up
+
+The scoring regressions cover card-only correct placement, a turn-taking steal with all three answers rescuing a wrongly placed card, a protected placement paying the successful stealer one credit only, and Competition keeping the card unclaimed under its default rule. Reveal still protects the active player's timeline while manual approval is pending. The TV capture checks measured the action bar at 393, 768, 1280 and 1920 CSS pixels. At TV widths the action buttons align on one row above the timeline. The recorded views include paused and open steal states, skip confirmation, full and partial reviews, a protected placement and Competition.
+
+## Move or copy a track
+
+Chromium verifies that copying keeps the full track in both decks, moving updates the source and destination together, and Basic deck changes are saved as local customizations. The test also covers duplicate destinations, unsaved edits, hidden decks and PIN-locked track controls.
+
+## Opening deal and Basic deck visibility
+
+New rooms deal distinct opening cards and reserve the rest for play. Tests verify exclusion of 1950, 2026 and the earliest playable year in the selection, a fresh replay deal, a late seat and a clear error for undersized decks. The TV and three-phone browser regression also checks all three opening timelines. The deck editor regression verifies that a Basic deck edited by a track move remains in Basic decks and stays out of My decks in the navigation drawer.

@@ -57,7 +57,7 @@ export function connectRoomPlayback(onState, onError) {
     const event = { ...details, action, round: state.round, phase: state.phase };
     if (action.startsWith('music-')) event.payload = state.scanCode;
     if (queue.some(item => item.action === action && item.round === event.round) &&
-        ['next', 'next-player', 'end-steals', 'music-next'].includes(action)) return;
+        ['next', 'next-player', 'end-steals', 'music-next', 'continue-round', 'reveal', 'skip-player', 'music-ended'].includes(action)) return;
     queue.push(event);
     clearTimeout(timer);
     void sync();

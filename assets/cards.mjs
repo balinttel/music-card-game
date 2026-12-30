@@ -1,3 +1,4 @@
+import { sharedLibrary, readSharedLibrary, selectionKey } from './shared-library.mjs';
 import { artistTypes } from './bingo.mjs';
 import { isLocked } from './library-lock.mjs';
 
@@ -20,6 +21,16 @@ const libraryKey = 'myster.deck.library';
 const legacyKey = 'myster.shared.deck';
 
 export function getLibrary() {
+  if (!sharedLibrary) return getDeviceLibrary();
+  const library = normalizeLibrary(readSharedLibrary() ?? { active: 'default', decks: [{ id: 'default', name: 'My deck', cards: sampleCards }] });
+  try {
+    const preferred = localStorage.getItem(selectionKey);
+    if (library.decks.some(deck => deck.id === preferred && !library.hiddenBasics?.includes(deck.id))) library.active = preferred;
+  } catch { /* Keep the shared selection if storage is unavailable. */ }
+  return library;
+}
+
+export function getDeviceLibrary() {
   let legacy = sampleCards;
   try {
     const saved = JSON.parse(localStorage.getItem(libraryKey));
@@ -58,7 +69,12 @@ export function saveLibrary(library) {
   if (isLocked() && JSON.stringify(content(normalized)) !== JSON.stringify(content(previous))) {
     throw new Error('Unlock the library to make changes.');
   }
-  localStorage.setItem(libraryKey, JSON.stringify(normalized));
+  if (sharedLibrary) {
+    if (JSON.stringify(content(normalized)) !== JSON.stringify(content(previous))) {
+      throw new Error('Save changes through the shared library editor.');
+    }
+    localStorage.setItem(selectionKey, normalized.active);
+  } else localStorage.setItem(libraryKey, JSON.stringify(normalized));
 }
 
 export function activeDeck(library = getLibrary()) {

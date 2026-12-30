@@ -76,7 +76,7 @@ test('Spotify JSON supports playlist selection, exact year matching, review and 
   await page.getByText('Card 1 of 2').waitFor();
   assert.equal(await page.locator('#deck-mode').inputValue(), 'qrsong');
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.locator('#deck-links a').first().click();
+  await page.locator('#deck-links').getByRole('link', { name: /My deck/ }).click();
   await page.locator('#deck-title').filter({ hasText: 'My deck' }).waitFor();
   assert.equal(await page.locator('.song-row').count(), 5);
 });

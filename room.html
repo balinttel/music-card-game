@@ -43,12 +43,12 @@
         <label>Music provider<select id="provider"><option value="youtube">YouTube</option><option value="qrsong">QRSong · Spotify</option></select></label>
         <div class="settings round-settings">
           <label>Turn length<select id="duration">
-            <option value="30">30 seconds</option><option value="40">40 seconds</option><option value="50">50 seconds</option><option value="60">60 seconds</option><option value="75">75 seconds</option><option value="90">90 seconds</option>
+            <option value="30">30 seconds</option><option value="40">40 seconds</option><option value="45" selected>45 seconds</option><option value="50">50 seconds</option><option value="60">60 seconds</option><option value="75">75 seconds</option><option value="90">90 seconds</option>
           </select></label>
           <div class="goal-controls">
             <label for="goal">First to</label>
             <div class="goal-stepper">
-              <input id="goal" type="number" min="5" max="17" step="1" value="10" inputmode="numeric" aria-label="Winning card target" required>
+              <input id="goal" type="number" min="5" max="17" step="1" value="8" inputmode="numeric" aria-label="Winning card target" required>
               <div class="goal-arrows">
                 <button id="goal-up" type="button" aria-label="Increase target"><span aria-hidden="true"></span></button>
                 <button id="goal-down" type="button" aria-label="Decrease target"><span aria-hidden="true"></span></button>
@@ -81,6 +81,11 @@
         <button type="button" id="steal-summary" class="rule-options" aria-haspopup="dialog"><span data-icon="settings" aria-hidden="true"></span><span id="steal-summary-text">Steal settings</span><span data-icon="down" aria-hidden="true"></span></button>
         <dialog id="steal-options" class="room-sheet" aria-labelledby="steal-options-title">
         <div class="sheet-header"><h2 id="steal-options-title">Steal settings</h2><button id="close-steal-options" type="button" aria-label="Done">×</button></div>
+        <label>How stealing works<select id="steal-mode" aria-describedby="steal-mode-help">
+          <option value="sequential">After the player gives up</option>
+          <option value="race">Competition · first correct answer</option>
+        </select></label>
+        <p class="small" id="steal-mode-help"></p>
         <label>Steal rule<select id="steal-rule">
           <option value="standard">Artist and title, or exact year</option>
           <option value="custom">Custom required fields</option>
@@ -93,37 +98,39 @@
           </div>
         </fieldset>
         <label>Spend a steal<select id="spending">
-          <option value="submit">On submission</option><option value="win">Only on a win</option><option value="keep">Never · keep eligibility</option>
+          <option value="submit">On submission</option><option value="win" selected>Only on a win</option><option value="keep">Never · keep eligibility</option>
         </select></label>
 
           <label>Typo tolerance<select id="spelling" aria-describedby="spelling-help">
             <option value="strict">Strict · exact spelling</option>
-            <option value="standard" selected>Standard · 1 typo from 5 characters</option>
-            <option value="relaxed">Relaxed · 2 typos from 9 characters</option>
+            <option value="standard">Standard · 1 typo from 5 characters</option>
+            <option value="relaxed" selected>Relaxed · 2 typos from 9 characters</option>
           </select></label>
           <p class="small" id="spelling-help">Relaxed also allows one typo from 5 characters. Accents and punctuation are ignored. Years always need an exact match.</p>
-          <label>Win the current card on a steal<select id="card-rule">
-            <option value="winner">Winning steal takes the card</option>
+          <p class="small" id="sequential-card-help">A wrong placement can be stolen only with artist, title, and exact year. A correct placement always stays with its player.</p>
+          <label>Win the current card in competition<select id="card-rule">
+            <option value="winner">Winning steal takes an unclaimed card</option>
             <option value="miss-year">Missed placement + exact year</option>
-            <option value="none">Never · earn a steal only</option>
+            <option value="none" selected>Never</option>
             <option value="miss">Any missed placement</option>
-            <option value="any-year">Any placement + exact year</option>
+            <option value="any-year">Unclaimed card + exact year</option>
           </select></label>
-          <fieldset class="turn-tip"><legend>On your turn</legend>
-            <div class="checks">
-              <label><input type="checkbox" id="earn-title" checked>Title</label>
-              <label><input type="checkbox" id="earn-artist" checked>Artist</label>
-            </div>
-            <label id="earn-combination">Earn a steal when you guess<select id="tip-rule">
-              <option value="either">Either</option><option value="both">Both</option>
-            </select></label>
-          </fieldset>
-        <p class="small" id="rules">Everyone starts with three steals. The first correct answer wins when the host or music phone ends the steal window.</p>
+          <label>On your turn · Earn a steal with<select id="tip-rule">
+            <option value="standard" selected>Artist and title, or exact year</option>
+            <option value="both">Artist and title</option>
+            <option value="either">Artist or title</option>
+            <option value="artist">Artist only</option>
+            <option value="title">Title only</option>
+          </select></label>
+        <label class="skip-steal-approval"><input id="skip-steal-approval" type="checkbox" checked aria-describedby="approval-help"> Skip manual approval</label>
+        <p class="small" id="approval-help">Approve full matches automatically. Partial matches always go to the group for a decision.</p>
+        <p class="small" id="rules">Everyone starts with three steals. Correct placements stay with the player who placed the card. Reveal closes the steal window.</p>
         </dialog>
         <button id="choose-decks" class="primary wide" type="button">Choose decks</button>
         </section>
         <section id="decks-step" aria-labelledby="decks-heading" hidden>
           <h2 id="decks-heading" tabindex="-1">Choose decks</h2>
+          <p class="small">Choose enough songs to deal each player a different starting card and leave songs to play.</p>
           <div id="catalog-status" class="small" role="status">Loading base decks…</div>
           <button type="button" id="room-base-decks" hidden>Reload decks</button>
           <label class="deck-search">Find decks<input id="deck-search" type="search" placeholder="Search by name or genre"></label>
