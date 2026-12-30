@@ -132,7 +132,7 @@ export function setupPairing({ getCards, knownCards, show, update, report }) {
       }
     }
   };
-  save.onclick = () => {
+  save.onclick = async () => {
     if (save.disabled || controller) return;
     const next = [...getCards()];
     const chosen = rows.filter(row => row.selected);
@@ -141,7 +141,7 @@ export function setupPairing({ getCards, knownCards, show, update, report }) {
         if (next[row.index] !== row.card || row.card.youtubeId) throw new Error('The deck changed. Reopen matching.');
         next[row.index] = { ...row.card, youtubeId: row.selected };
       }
-      update(next, 'Saved ' + chosen.length + (chosen.length === 1 ? ' YouTube match.' : ' YouTube matches.'));
+      await update(next, 'Saved ' + chosen.length + (chosen.length === 1 ? ' YouTube match.' : ' YouTube matches.'));
     } catch (error) { report(error); }
   };
 }

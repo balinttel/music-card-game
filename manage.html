@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script src="assets/canonical.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Build and organize Myster music decks, import playlists, match Spotify tracks to YouTube videos and back up your song cards.">
   <meta name="theme-color" content="#faf9f6">
@@ -131,8 +132,9 @@
   </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-title">
     <div class="page-line"><h2 id="backup-title">Library backup</h2><button class="quiet" data-close data-icon="close" aria-label="Close"></button></div>
-    <p>Your deck edits are saved in this browser for this site. Download a backup to keep a copy outside the browser.</p>
+    <p id="backup-description">Your deck edits are saved in this browser for this site. Download a backup to keep a copy outside the browser.</p>
     <button class="primary" id="export-backup" data-icon="import">Download backup</button>
+    <button id="export-device-backup" type="button" hidden>Download device backup</button>
     <label>JSON backup file <input id="backup-file" type="file" accept=".json,application/json"></label>
     <button id="import-backup">Restore as copies</button>
   </dialog>
