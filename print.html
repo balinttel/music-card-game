@@ -21,9 +21,13 @@
       <p>Cards are 60 mm square. Measure the 50 mm guide and check the card size before printing a full deck.</p>
       <p>Print A4 portrait at 100%, disable browser headers and footers, and select duplex with long-edge flip. Test alignment on a single sheet first.</p>
       <p>Hold the test sheet up to a light to compare the four crosses on both sides. Cut along the lines on the QR side.</p>
-      <button id="choose-deck-grid" type="button" aria-haspopup="dialog">Choose decks</button>
-      <label>Active deck <select id="active-deck"></select></label>
-      <details class="mix-pick"><summary>Include more decks</summary><fieldset id="mix-decks" aria-label="Additional decks"></fieldset></details>
+      <div class="deck-selection" id="deck-selection">
+        <div class="deck-selection-header">
+          <strong class="selected-deck-count" aria-live="polite"></strong>
+          <button id="choose-deck-grid" type="button" aria-haspopup="dialog" disabled>Choose decks</button>
+        </div>
+        <ul aria-label="Selected decks"></ul>
+      </div>
       <label>QR type
         <select id="print-mode">
           <option value="qrsong">QRSong (Spotify)</option>

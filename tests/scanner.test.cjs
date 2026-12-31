@@ -14,7 +14,7 @@ test('only recognized videos and unambiguous deck mappings resolve', async () =>
   assert.equal(resolveScan('https://youtube.com.example.com/watch?v=dQw4w9WgXcQ', []).videoId, undefined);
 });
 
-test('image and camera scans route to the selected video while unmapped codes get a message', async t => {
+test('image and camera scans stay in the scanner for successive cards', async t => {
   const executablePath = process.env.MYSTER_CHROME_EXECUTABLE;
   const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
   t.after(() => browser.close());
@@ -26,7 +26,28 @@ test('image and camera scans route to the selected video while unmapped codes ge
     const type = /\.m?js$/.test(file) ? { contentType: 'text/javascript' } : {};
     return route.fulfill({ path: path.join(__dirname, '..', file), ...type });
   });
-  await page.route('https://www.youtube.com/**', route => route.fulfill({ body: '' }));
+  await page.route('https://www.youtube.com/**', route => {
+    if (new URL(route.request().url()).pathname !== '/iframe_api') return route.fulfill({ body: '' });
+    return route.fulfill({ contentType: 'text/javascript', body: `
+      window.YT = {
+        PlayerState: { PLAYING: 1, ENDED: 0 },
+        Player: class {
+          constructor(frame, { events }) {
+            window.testMedia = this;
+            this.events = events;
+            setTimeout(() => {
+              events.onReady({ target: this });
+              this.ready = true;
+            }, 0);
+          }
+          loadVideoById(id) { window.testVideo = id; this.events.onStateChange({ data: 1 }); }
+          end() { this.events.onStateChange({ data: 0 }); }
+          destroy() {}
+        }
+      };
+      window.onYouTubeIframeAPIReady();
+    ` });
+  });
   const { default: qrcode } = await import('../assets/vendor/qrcode.mjs');
   async function qrImage(payload) {
     const qr = qrcode(0, 'M');
@@ -53,14 +74,21 @@ test('image and camera scans route to the selected video while unmapped codes ge
   await page.getByText('Card saved.').waitFor();
   await page.goto(base + '/scan-image.html');
   await upload('https://api.qrsong.io/qr2/19005/1771');
-  await page.waitForURL('**/youtube.html?video=QH2-TGUlwu4');
-  await page.getByRole('button', { name: 'Cancel' }).waitFor();
-  await page.getByRole('heading', { name: 'Waiting for the flip' }).waitFor();
-  const empty = new URL(await page.locator('#screen iframe').getAttribute('src'));
+  const player = page.frameLocator('#scan-playback iframe');
+  await player.getByRole('button', { name: 'Cancel' }).waitFor();
+  await player.getByRole('heading', { name: 'Waiting for the flip' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/scan-image.html');
+  const empty = new URL(await player.locator('#screen iframe').getAttribute('src'));
   assert.equal(empty.pathname, '/embed/');
-  assert.equal(await page.locator('#count').count(), 0);
+  await page.waitForFunction(() => document.querySelector('#scan-playback iframe')?.contentWindow.testMedia?.ready);
   await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 179, gamma: 0 })));
-  await page.locator('iframe[src*="/embed/QH2-TGUlwu4"]').waitFor();
+  await player.getByRole('heading', { name: 'Playing', exact: true }).waitFor();
+  assert.equal(await player.locator('body').evaluate(body => body.ownerDocument.defaultView.testVideo), 'QH2-TGUlwu4');
+  await player.locator('body').evaluate(body => body.ownerDocument.defaultView.testMedia.end());
+  await page.locator('#scan-file').waitFor();
+  await upload('https://youtu.be/dQw4w9WgXcQ');
+  await player.getByRole('heading', { name: 'Waiting for the flip' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/scan-image.html');
 
   await page.addInitScript(imageData => {
     if (!location.pathname.endsWith('/scan.html')) return;
@@ -81,8 +109,11 @@ test('image and camera scans route to the selected video while unmapped codes ge
       const unknown = new Image();
       unknown.src = window.unknownCode;
       await unknown.decode();
+      window.secondImage = new Image();
+      window.secondImage.src = window.secondCode;
+      await window.secondImage.decode();
       const draw = () => {
-        const source = window.showValidCode ? image : unknown;
+        const source = window.showSecondCode ? window.secondImage : window.showValidCode ? image : unknown;
         canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
       };
       const stream = canvas.captureStream(15);
@@ -99,15 +130,21 @@ test('image and camera scans route to the selected video while unmapped codes ge
     };
   }, await qrImage('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=test'));
   await page.addInitScript(data => { window.unknownCode = data; }, await qrImage('https://example.com/unknown'));
+  await page.addInitScript(data => { window.secondCode = data; }, await qrImage('https://youtu.be/djV11Xbc914'));
   await page.goto(base + '/scan.html');
   await page.getByText(/Code read/).waitFor();
   assert.equal(await page.locator('.scanner button').count(), 0);
   await page.evaluate(() => { window.showValidCode = true; });
-  await page.waitForURL('**/youtube.html?video=dQw4w9WgXcQ');
+  await player.getByRole('button', { name: 'Cancel' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/scan.html');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('test.camera.stopped')), 'yes');
-  await page.getByRole('button', { name: 'Cancel' }).waitFor();
-  await page.reload();
-  await page.getByRole('button', { name: 'Start round' }).waitFor();
+  await player.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByText('Move the previous card away', { exact: false }).waitFor();
+  await page.evaluate(() => { window.showSecondCode = true; });
+  await player.getByRole('button', { name: 'Cancel' }).waitFor();
+  const secondFrame = new URL(await page.locator('#scan-playback iframe').getAttribute('src'));
+  assert.equal(secondFrame.searchParams.get('video'), 'djV11Xbc914');
+  assert.equal(new URL(page.url()).pathname, '/scan.html');
 });
 
 test('opening image upload stops the camera and leaves a picker', async t => {

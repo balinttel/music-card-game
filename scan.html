@@ -17,7 +17,7 @@
   <main class="scan-page">
     <h1>Scan a card</h1>
 
-    <section class="scanner">
+    <section class="scanner" id="scan-input">
       <div id="scan-view">
         <video id="scan-video" autoplay playsinline muted hidden></video>
         <p id="scan-hint">Your camera opens here.</p>
@@ -29,6 +29,9 @@
         <a href="scan-image.html">Scan an image</a>
         <a href="manage.html">Manage song links</a>
       </div>
+    </section>
+    <section id="scan-playback" aria-label="Scanned card" hidden>
+      <button id="scan-next" type="button" class="primary">Scan next card</button>
     </section>
   </main>
   <script type="module" src="assets/scanner.mjs"></script>

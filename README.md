@@ -28,7 +28,7 @@ The service stores room data until the host closes the room or it expires after 
 
 ## Mix and shuffle decks
 
-1. In **Live Deck**, **QR Cards** or **Print Cards**, open **Choose decks**. Tap each deck you want, then tap **Done**. Tap an included deck again to remove it.
+1. In **Live Deck**, **QR Cards** or **Print Cards**, open **Choose decks**. Tap the decks you want, then tap **Use selected decks**. Tap a checked deck to remove it. The page lists every deck included in the mix.
 2. In **Host on TV**, choose a music provider, then open **Choose decks** and tick each deck you want. The counter shows the number of unique playable songs and selected decks. Remove **Party mix** if you want to use your selection alone.
 3. Start playing. YouTube uses songs with video links. QRSong uses Spotify links and supported QRSong codes. Myster combines the compatible songs and counts each recording once. The opening song and the rest of the queue are shuffled together.
 
@@ -57,7 +57,7 @@ If another proxy sits in front of Caddy, configure trusted client addresses at t
 ## Play Myster
 
 - **Play with YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
-- **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for Spotify tracks and supported QRSong card codes. Select Spotify as the playback service in QRSong. Reveal the answer when ready.
+- **QR deck** displays square cards on a second screen. For YouTube, open **Scan a card** on the reading phone. A scan arms playback on that page. Turn the phone face down to play, then tap **Scan next card** when ready for another code. For QRSong cards, choose Spotify in the QRSong app and scan there. Reveal the answer on the screen showing the QR card.
 - **Deck library** creates and edits decks. Enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck.
 - **Print cards** creates 60 mm square A4 duplex sheets for selected cards. Choose the QR source before printing and use long-edge duplex at actual size.
 

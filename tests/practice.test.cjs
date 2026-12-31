@@ -116,7 +116,11 @@ test('phone shows all base decks on entry, runs solo practice and restores a liv
   await page.locator('.tile svg').waitFor();
   assert.match(await page.locator('#direct a').getAttribute('href'), /^intent:/);
   await page.goto(base + '/deck.html');
-  await page.selectOption('#active-deck', 'base-hungary');
+  await page.getByRole('button', { name: 'Choose decks' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Choose decks' });
+  await chooser.getByRole('button', { name: 'My deck', exact: true }).click();
+  await chooser.getByRole('button', { name: /Hungarian classics/ }).click();
+  await chooser.getByRole('button', { name: 'Use selected decks' }).click();
   await page.getByText('Card 1 of 98', { exact: true }).waitFor();
   await page.selectOption('#deck-mode', 'qrsong');
   await page.getByText('Card 1 of 112').waitFor();

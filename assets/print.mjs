@@ -167,9 +167,7 @@ function setSelection(checked) {
 }
 
 const catalog = await loadBaseDecks().catch(() => []);
-const active = element('active-deck');
-const mix = element('mix-decks');
-const picker = setupGameDeckPicker(active, mix, showCards, catalog);
+const picker = setupGameDeckPicker(element('deck-selection'), showCards, catalog);
 setupDeckGrid(element('choose-deck-grid'), picker, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
 mode.addEventListener('change', showCards);
 element('bingo-ready').addEventListener('change', showCards);

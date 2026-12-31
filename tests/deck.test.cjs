@@ -294,19 +294,29 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.getByText('Restored 3 decks as copies.').waitFor();
   assert.equal(await page.locator('#active-deck option:not([value^=base-])').count(), 6);
 
+  const useOnly = async name => {
+    await page.getByRole('button', { name: 'Choose decks' }).click();
+    const chooser = page.getByRole('dialog', { name: 'Choose decks' });
+    for (const current of await page.locator('#deck-selection li').allTextContents()) {
+      if (current !== name) await chooser.getByRole('button', { name: current, exact: true }).click();
+    }
+    const deck = chooser.getByRole('button', { name, exact: true });
+    if (await deck.getAttribute('aria-pressed') === 'false') await deck.click();
+    await chooser.getByRole('button', { name: 'Use selected decks' }).click();
+  };
   await page.goto(base + 'deck.html');
-  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await useOnly('Party');
   await page.getByRole('button', { name: 'Next card' }).click();
   await page.getByText('Card 2 of 21').waitFor();
-  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
+  await useOnly('My deck');
   await page.getByText('Card 1 of 1').waitFor();
-  await page.getByLabel('Active deck').selectOption({ label: 'Party' });
+  await useOnly('Party');
   await page.getByText('Card 2 of 21').waitFor();
 
   await page.goto(base + 'youtube.html');
-  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
-  await page.waitForFunction(() => document.getElementById('active-deck')?.value === 'default' &&
-    document.getElementById('next-song')?.disabled);
+  await useOnly('My deck');
+  await page.getByText('Song 1 of 1').waitFor();
+  assert.ok(await page.locator('#next-song').isDisabled());
   assert.equal(await page.url(), base + 'youtube.html?deck=default');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
@@ -382,8 +392,11 @@ test('Phone deck library adds selected base packs, then makes a combined QR deck
   const decks = await page.evaluate(() => JSON.parse(localStorage.getItem('myster.deck.library')).decks);
   assert.equal(decks.length, 3);
   await page.locator('#play-deck').click();
-  await page.getByText('Include more decks').click();
-  await page.locator('#mix-decks input[value="base-intl-00s"]').check();
+  await page.getByRole('button', { name: 'Choose decks' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Choose decks' });
+  await chooser.getByRole('button', { name: decks[2].name, exact: true }).click();
+  await chooser.getByRole('button', { name: 'Use selected decks' }).click();
+  assert.deepEqual(await page.locator('#deck-selection li').allTextContents(), decks.slice(1).map(deck => deck.name));
   const count = playableMix(decks.slice(1), 'qrsong').length;
   assert.ok(count < decks[1].cards.length + decks[2].cards.length);
   await page.getByText('Card 1 of ' + count).waitFor();
@@ -436,14 +449,14 @@ test('Live deck includes basic decks from the first chooser and keeps its footer
   await page.goto('http://127.0.0.1:' + server.address().port + '/youtube.html');
   await page.locator('#choose-deck-grid').click();
   const dialog = page.locator('.deck-grid-sheet');
-  const include = dialog.getByRole('button', { name: /Include Hungarian classics/ });
+  const include = dialog.getByRole('button', { name: /Hungarian classics/ });
   await include.waitFor();
   const list = await dialog.locator(':scope > div').boundingBox();
-  const footer = await dialog.getByRole('button', { name: 'Done' }).boundingBox();
+  const footer = await dialog.getByRole('button', { name: 'Use selected decks' }).boundingBox();
   assert.ok(list.y + list.height <= footer.y);
   await include.click();
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await page.locator('#mix-decks input[value="base-hungary"]:checked').waitFor({state: 'attached'});
+  await dialog.getByRole('button', { name: 'Use selected decks' }).click();
+  await page.locator('#deck-selection li').filter({ hasText: /Hungarian classics/ }).waitFor();
   const { playableMix } = await import('../assets/deck-mix.mjs');
   const { getLibrary } = await import('../assets/cards.mjs');
   const basic = require('../decks/myster-base-decks.json').decks.find(d => d.id === 'base-hungary');
