@@ -2,9 +2,9 @@
 
 ## Shuffled deck pools
 
-[Playtest v20](https://myster-playtest.balynth.chatgpt.site/) runs Site source `485659c`. [Draft PR #22](https://github.com/balinttel/music-card-game/pull/22) uses app source `e9e8ce8`. Choose multiple decks in the grid and apply them with Done. Live Deck, QR Cards, TV rooms, and practice shuffle the combined eligible recordings without replacement. Print uses the same deduplicated pool. A browser reload preserves an in-progress queue.
+[Production v10](https://myster-phone-beta.balynth.chatgpt.site/) runs Site source `644c77c` and deployment `appgdep_6b368ba0ca5c8191bc6b9077a65a8235`. [PR #22](https://github.com/balinttel/music-card-game/pull/22) merged at `c4e6fd1`. Choose multiple decks and apply them with **Done**. Live Deck, QR Cards, TV rooms and practice shuffle the combined eligible recordings without replacement. Print uses the same deduplicated pool. A browser reload preserves an in-progress queue.
 
-Automated coverage includes both QR providers, Live Deck, printing, both TV providers, and practice. The deployed Worker accepted 451 unique recordings in a single pool for each provider, after removing ten duplicate rows. Verify actual playback and card scanning on phones before a production release.
+All 92 regression checks and eight production Worker tests passed. Production accepted 451 unique recordings for each music provider after removing ten duplicates. Shared library revision 31 and all eight saved decks matched the snapshot taken before deployment. The existing edit PIN still worked. Physical playback and card scanning remain unverified.
 
 ## A~E and Magyar mulatós
 

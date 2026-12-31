@@ -2,7 +2,7 @@
 
 ## Shuffled deck pools
 
-[Draft PR #22](https://github.com/balinttel/music-card-game/pull/22) is available on [Playtest v20](https://myster-playtest.balynth.chatgpt.site/). All selected decks feed one pool of provider-compatible recordings. The browser player and QR decks shuffle once per run. TV rooms accept the full pool, subject to the existing request size limit. On phones, confirm multi-deck Live Deck, QR playback, and the TV music phone. Production release requires approval.
+[PR #22](https://github.com/balinttel/music-card-game/pull/22) merged at `c4e6fd1` and is live on [production v10](https://myster-phone-beta.balynth.chatgpt.site/). All selected decks feed one pool of provider-compatible recordings. The browser player and QR decks shuffle once per run. TV rooms accept the full pool, subject to the existing request size limit. The remaining device checks are multi-deck Live Deck, QR playback and the TV music phone.
 
 ## Opening cards and deck organization
 
