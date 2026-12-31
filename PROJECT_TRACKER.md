@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## QR scanner and deck selection
+
+[PR #23](https://github.com/balinttel/music-card-game/pull/23) merged at `ffc6a5b` and is available on [Playtest v22](https://myster-playtest.balynth.chatgpt.site/deck.html). Verify the selected deck names and use the same reading phone for two consecutive YouTube cards. Production release requires approval.
+
 ## Shuffled deck pools
 
 [PR #22](https://github.com/balinttel/music-card-game/pull/22) merged at `c4e6fd1` and is live on [production v10](https://myster-phone-beta.balynth.chatgpt.site/). All selected decks feed one pool of provider-compatible recordings. The browser player and QR decks shuffle once per run. TV rooms accept the full pool, subject to the existing request size limit. The remaining device checks are multi-deck Live Deck, QR playback and the TV music phone.
