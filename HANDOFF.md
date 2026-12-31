@@ -1,5 +1,13 @@
 # Myster beta handoff
 
+## QR scanner and deck selection
+
+[Playtest v22](https://myster-playtest.balynth.chatgpt.site/deck.html) puts Basic decks before My decks in the shared chooser and Move or copy. Site source `2671ed5` passed six Worker checks. [PR #23](https://github.com/balinttel/music-card-game/pull/23) merged at `ffc6a5b` after 17 targeted checks. The full GitHub regression suite also passed.
+
+[Playtest v21](https://myster-playtest.balynth.chatgpt.site/deck.html) uses Site source `345249d`. QR Cards, Live Deck and Print list every included deck. The chooser applies its checked tiles with **Use selected decks**.
+
+The reader stays on its camera or image route and runs one scanned video. **Scan next card**, Cancel and the playback-ended event return to the same reader. The camera waits for the previous code to leave view before reading it again. The player is framed only on the same origin. All 92 app regressions and six playtest Worker tests passed. Device checks remain for motion permission and consecutive real camera scans.
+
 ## Shuffled deck pools
 
 [Production v10](https://myster-phone-beta.balynth.chatgpt.site/) runs Site source `644c77c` and deployment `appgdep_6b368ba0ca5c8191bc6b9077a65a8235`. [PR #22](https://github.com/balinttel/music-card-game/pull/22) merged at `c4e6fd1`. Choose multiple decks and apply them with **Done**. Live Deck, QR Cards, TV rooms and practice shuffle the combined eligible recordings without replacement. Print uses the same deduplicated pool. A browser reload preserves an in-progress queue.
