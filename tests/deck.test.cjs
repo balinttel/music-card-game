@@ -504,6 +504,8 @@ test('editor copies or moves tracks without losing metadata and protects library
   await page.getByText('Save your edits before moving or copying this track.').waitFor();
   await page.getByLabel('Title', { exact: true }).fill(track.title);
   await transfer.click();
+  assert.deepEqual(await destination.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)),
+    ['Basic decks', 'My decks']);
   assert.equal(await destination.locator('option[value="source"]').count(), 0);
   assert.equal(await destination.locator('option[value="base-rap"]').count(), 0);
   await destination.selectOption('destination');

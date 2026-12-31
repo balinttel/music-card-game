@@ -59,6 +59,7 @@ test('Live Deck, both QR modes and printing use the same selected unique pool', 
   const choose = async () => {
     await page.locator('#choose-deck-grid').click();
     const dialog = page.getByRole('dialog', { name: 'Choose decks' });
+    assert.deepEqual(await dialog.locator('.deck-group > summary').allTextContents(), ['Basic decks', 'My decks']);
     await dialog.getByRole('button', { name: 'Second pack' }).click();
     await dialog.getByRole('button', { name: 'Third pack' }).click();
     await dialog.getByRole('button', { name: 'Use selected decks' }).click();

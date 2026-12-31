@@ -117,7 +117,7 @@ export function setupDeckGrid(button, picker, getDecks) {
     search.value = '';
     selected = new Set(picker.read().map(deck => deck.id));
     const { basic, personal } = getDecks();
-    contents.replaceChildren(...[['My decks', personal], ['Basic decks', basic]].map(([name, decks]) => {
+    contents.replaceChildren(...[['Basic decks', basic], ['My decks', personal]].map(([name, decks]) => {
       const { group, list } = deckGroup(name);
       for (const [index, deck] of decks.entries()) {
         const tile = deckTile(deck, { index });
