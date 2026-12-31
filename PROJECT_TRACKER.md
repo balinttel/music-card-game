@@ -1,5 +1,9 @@
 # Myster beta tracker
 
+## Shuffled deck pools
+
+[Draft PR #22](https://github.com/balinttel/music-card-game/pull/22) is available on [Playtest v20](https://myster-playtest.balynth.chatgpt.site/). All selected decks feed one pool of provider-compatible recordings. The browser player and QR decks shuffle once per run. TV rooms accept the full pool, subject to the existing request size limit. On phones, confirm multi-deck Live Deck, QR playback, and the TV music phone. Production release requires approval.
+
 ## Opening cards and deck organization
 
 New rooms draw a different starting recording for each player from the selected tracks. The deal excludes 1950, 2026 and the earliest playable year in the selection. Dealt cards are removed from the round queue. New seats need an eligible unplayed card and a future song. Replays deal again. Move or copy is available in the track editor. Basic deck edits stay under Basic decks and out of My decks in the side menu. The ChatGPT Site and GitHub Pages store browser libraries separately. Use Library settings → Library backup on the site and browser where the edits were made to keep a separate copy. Draft PR #21 remains the review checkpoint.

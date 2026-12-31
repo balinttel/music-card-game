@@ -1,5 +1,21 @@
 # Myster beta handoff
 
+## Shuffled deck pools
+
+[Playtest v20](https://myster-playtest.balynth.chatgpt.site/) runs Site source `485659c`. [Draft PR #22](https://github.com/balinttel/music-card-game/pull/22) uses app source `e9e8ce8`. Choose multiple decks in the grid and apply them with Done. Live Deck, QR Cards, TV rooms, and practice shuffle the combined eligible recordings without replacement. Print uses the same deduplicated pool. A browser reload preserves an in-progress queue.
+
+Automated coverage includes both QR providers, Live Deck, printing, both TV providers, and practice. The deployed Worker accepted 451 unique recordings in a single pool for each provider, after removing ten duplicate rows. Verify actual playback and card scanning on phones before a production release.
+
+## A~E and Magyar mulatós
+
+Shared library revision 31 adds nine party staples to Magyar mulatós, including “Nika se perimeno,” “Reptér,” and Groovehouse’s “Hajnal.” The existing “Csók Csók Puszi” stays in the deck. The updated deck has 42 QRSong recordings and seven YouTube links.
+
+The [production Deck Library](https://myster-phone-beta.balynth.chatgpt.site/manage.html) serves both new personal decks from shared library revision 30 on Site build `dca469e`. A~E has 124 unique Spotify recordings in playlist order, with 34 previously matched YouTube links. Magyar mulatós has 33 Spotify recordings, including five featuring Kis Grófo. “No Roxa Áj” is excluded. Use QRSong for the full selections. The shared save preserved all existing decks and was verified by independent readback.
+
+## Shared Punk and Hungarian deck refresh
+
+The [production Deck Library](https://myster-phone-beta.balynth.chatgpt.site/manage.html) serves the refreshed decks from shared library revision 29 on the existing Site build `dca469e`. The update replaced only the two edited deck records, with a backup of revision 28. A separate production request confirmed the saved revision. See [production deck coverage](DECK_CATALOG.md#production-genre-deck-refresh) for counts and remaining provider checks. Mr. Klaus still needs a recording link or an exact track title.
+
 ## Opening cards and deck organization
 
 New rooms draw a different starting recording for each player from the selected tracks. The deal excludes 1950, 2026 and the earliest playable year in the selection. Dealt cards are removed from the round queue. New seats need an eligible unplayed card and a future song. Replays deal again. Move or copy is available in the track editor. Basic deck edits stay under Basic decks and out of My decks in the side menu. The ChatGPT Site and GitHub Pages store browser libraries separately. Use Library settings → Library backup on the site and browser where the edits were made to keep a separate copy. Draft PR #21 remains the review checkpoint.
