@@ -129,7 +129,7 @@ function renderSheets() {
 }
 
 function showCards() {
-  cards = playableMix(readDecks(), mode.value);
+  cards = playableMix(picker.read(), mode.value);
   if (element('bingo-ready').checked) cards = cards.filter(card => bingoCredits(card).type);
   chosenCards = new Set(cards.keys());
   element('choose-print-cards').textContent = 'Select cards · ' + chosenCards.size;
@@ -169,8 +169,8 @@ function setSelection(checked) {
 const catalog = await loadBaseDecks().catch(() => []);
 const active = element('active-deck');
 const mix = element('mix-decks');
-const readDecks = setupGameDeckPicker(active, mix, showCards, catalog);
-setupDeckGrid(element('choose-deck-grid'), active, mix, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
+const picker = setupGameDeckPicker(active, mix, showCards, catalog);
+setupDeckGrid(element('choose-deck-grid'), picker, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
 mode.addEventListener('change', showCards);
 element('bingo-ready').addEventListener('change', showCards);
 style.addEventListener('change', renderSheets);

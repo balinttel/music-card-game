@@ -2,7 +2,7 @@ import { roundActions } from './round-actions.mjs';
 // Derived from the working countdown-test.html prototype.
 import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './deck-picker.mjs';
 import { bingoCreditLabel } from './bingo.mjs';
-import { getLibrary } from './cards.mjs';
+import { getLibrary, shuffled } from './cards.mjs';
 import { playableMix } from './deck-mix.mjs';
 import { icon } from './navigation.mjs';
 import { isYouTubeId, youtubeVideoId } from './scan-target.mjs';
@@ -17,20 +17,13 @@ const mixPicker = document.getElementById('mix-decks');
 // already identifies its track and must not wait for catalogue loading.
 const needsCatalogue = !scannedId && !pageUrl.searchParams.has('room-playback');
 const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
-const gameDecks = setupGameDeckPicker(deckPicker, mixPicker, undefined, catalog)();
+const picker = setupGameDeckPicker(deckPicker, mixPicker, changeDecks, catalog);
 const chooseDeckGrid = document.getElementById('choose-deck-grid');
 chooseDeckGrid.onclick = async () => {
   chooseDeckGrid.disabled = true;
   try {
     const { setupDeckGrid } = await import('./deck-grid.mjs');
-    setupDeckGrid(chooseDeckGrid, deckPicker, mixPicker, async () => {
-      const basic = needsCatalogue ? catalog : await loadBaseDecks();
-      for (const deck of basic) {
-        if ([...deckPicker.options].some(option => option.value === deck.id)) continue;
-        deckPicker.add(new Option(deck.name, deck.id));
-      }
-      return { basic, personal: onlyPersonalDecks(getLibrary()) };
-    });
+    setupDeckGrid(chooseDeckGrid, picker, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
   } catch {
     message('Deck chooser unavailable', 'Choose a saved deck from the list.');
     chooseDeckGrid.disabled = false;
@@ -39,22 +32,11 @@ chooseDeckGrid.onclick = async () => {
   chooseDeckGrid.disabled = Boolean(round);
   if (!round) chooseDeckGrid.click();
 };
-deckPicker.addEventListener('change', () => {
-  const url = new URL(location.href);
-  if (deckPicker.value.startsWith('base-')) url.searchParams.set('deck', deckPicker.value);
-  else if (url.searchParams.has('deck')) url.searchParams.delete('deck');
-  else return;
-  location.replace(url);
-});
-const deckId = mixId(gameDecks);
-const songs = playableMix(gameDecks, 'youtube');
-if (scannedId) mixPicker.closest('details').hidden = true;
-const selected = scannedId && songs.findIndex(card => card.youtubeId === scannedId);
-const hasExtraScan = selected === -1;
-if (hasExtraScan) songs.unshift({ youtubeId: scannedId });
+if (scannedId) chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
 const answer = document.getElementById('song-answer');
 const answerButton = document.getElementById('answer-button');
 const nextSong = document.getElementById('next-song');
+const shuffleDeck = document.getElementById('shuffle-live');
 const diagnostics = pageUrl.searchParams.get('diagnostics') === '1';
 const debugPanel = document.getElementById('debug-panel');
 if (diagnostics) debugPanel.hidden = false;
@@ -85,7 +67,62 @@ document.getElementById('clear-diagnostics')?.addEventListener('click', () => {
   document.getElementById('timing').textContent = '';
 });
 
-let currentSong = selected > 0 ? selected : 0;
+let songs, hasExtraScan, orderKey, bookmarkKey;
+let currentSong = 0;
+let playedCurrent = false;
+function readSongPool() {
+  const decks = picker.read();
+  const id = mixId(decks);
+  const pool = playableMix(decks, 'youtube');
+  const scan = scannedId && pool.find(song => song.youtubeId === scannedId);
+  hasExtraScan = Boolean(scannedId && !scan);
+  orderKey = 'myster.live.order.' + id;
+  bookmarkKey = (roomMode ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') +
+    (scannedId ? '.' + scannedId : id === 'default' ? '' : '.deck.' + id);
+  if (scannedId) {
+    return [scan || { youtubeId: scannedId }, ...shuffled(pool.filter(song => song !== scan))];
+  }
+  return pool;
+}
+
+function prepareQueue(resume = false) {
+  const pool = readSongPool();
+  currentSong = 0;
+  playedCurrent = false;
+  if (roomMode || scannedId) {
+    songs = pool;
+    return;
+  }
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(orderKey)); } catch { /* Storage is optional. */ }
+  const byId = new Map(pool.map(song => [song.youtubeId, song]));
+  if (resume && Array.isArray(saved?.ids) && saved.ids.length === pool.length &&
+      new Set(saved.ids).size === pool.length && saved.ids.every(id => byId.has(id)) &&
+      Number.isInteger(saved.index) && saved.index >= 0 && saved.index < pool.length) {
+    songs = saved.ids.map(id => byId.get(id));
+    currentSong = saved.index;
+    playedCurrent = saved.played === true;
+  } else {
+    songs = shuffled(pool, byId.get(saved?.ids?.[0]));
+  }
+  saveQueue();
+}
+
+function saveQueue() {
+  if (roomMode || scannedId) return;
+  try {
+    sessionStorage.setItem(orderKey, JSON.stringify({
+      ids: songs.map(song => song.youtubeId), index: currentSong, played: playedCurrent,
+    }));
+  } catch { /* A fresh visit can always start a new queue. */ }
+}
+
+function changeDecks() {
+  if (roomMode || round) return;
+  prepareQueue();
+  renderQueue();
+}
+
 function updateSongCount() {
   const offset = hasExtraScan ? 1 : 0;
   const position = currentSong + 1 - offset;
@@ -109,22 +146,43 @@ function hideAnswer() {
   answerButton.querySelector('span').textContent = 'Reveal song';
 }
 
-nextSong.disabled = songs.length < 2;
 nextSong.addEventListener('click', () => {
-  if (roomMode || round || !songs.length) return;
-  currentSong = (currentSong + 1) % songs.length;
-  updateSongCount();
-  hideAnswer();
-  answerButton.disabled = true;
-  message('Ready to play?', 'Start the round, then turn your phone face down.');
+  if (roomMode || round || currentSong + 1 >= songs.length) return;
+  currentSong++;
+  playedCurrent = false;
+  saveQueue();
+  renderQueue();
 });
+shuffleDeck.addEventListener('click', () => {
+  if (roomMode || scannedId || round) return;
+  prepareQueue();
+  renderQueue();
+});
+
+function renderQueue() {
+  hideAnswer();
+  answerButton.disabled = !playedCurrent;
+  action.hidden = !songs.length;
+  action.disabled = !songs.length || playedCurrent;
+  nextSong.parentElement.hidden = !songs.length;
+  document.getElementById('edit-links').hidden = Boolean(songs.length);
+  shuffleDeck.hidden = Boolean(scannedId) || songs.length < 2;
+  nextSong.disabled = currentSong + 1 >= songs.length;
+  if (songs.length) {
+    updateSongCount();
+    if (playedCurrent) showPlayedSong();
+    else message('Ready to play?', 'Start the round, then turn your phone face down.');
+  } else {
+    document.getElementById('song-count').textContent = '';
+    message('No YouTube songs', 'Choose another deck or add YouTube links in the deck library.');
+  }
+}
 
 const cover = document.querySelector('#cover');
 const screenArea = document.querySelector('#screen');
 const title = document.querySelector('#title');
 const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
-let bookmarkKey = (pageUrl.searchParams.has('room-playback') ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') + (scannedId ? '.' + scannedId : deckId === 'default' ? '' : '.deck.' + deckId);
 let round = null;
 let roomPlayback;
 const roomMode = pageUrl.searchParams.get('room-playback') === '1';
@@ -146,16 +204,28 @@ function message(heading, description) {
   detail.textContent = description;
 }
 
+function showPlayedSong() {
+  message('Round complete', currentSong + 1 < songs.length ? 'Choose Next song to continue.'
+    : songs.length > 1 ? 'Shuffle and restart to play a new order.' : 'Choose another deck to keep playing.');
+}
+
 function finish(heading, description) {
   const previous = round;
   round = null;
   chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = false;
   logEvent('Round ended');
-  nextSong.disabled = songs.length < 2;
+  nextSong.disabled = currentSong + 1 >= songs.length;
+  shuffleDeck.disabled = false;
   answerButton.disabled = !songs[currentSong]?.title || (!previous.position && !previous.hasPlayed);
   removeVideo(previous);
   try { sessionStorage.removeItem(bookmarkKey); } catch { /* Storage is optional. */ }
   message(heading, description);
+  if (!roomMode && !scannedId && (previous.position || previous.hasPlayed)) {
+    playedCurrent = true;
+    action.disabled = true;
+    showPlayedSong();
+    saveQueue();
+  }
   setAction('Start round', 'play');
 }
 
@@ -375,6 +445,7 @@ async function start(position = 0) {
   hideAnswer();
   answerButton.disabled = true;
   nextSong.disabled = true;
+  shuffleDeck.disabled = true;
   logEvent('Round requested');
   const test = {id: song.youtubeId, armed: false, faceDown: false, position};
   round = test;
@@ -408,8 +479,11 @@ function suspendPlayback() {
 }
 
 action.addEventListener('click', () => {
-  if (!round) start(roomMode ? roomPosition : 0);
-  else if (roomRace) {
+  if (!round) {
+    if (!playedCurrent) start(roomMode ? roomPosition : 0);
+    return;
+  }
+  if (roomRace) {
     roomPlayback?.send('music-ended');
     finish('Song stopped', 'Steals are closed. Reveal when the group is ready.');
   } else if (roomMode && round.started) {
@@ -422,6 +496,8 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('deviceorientation', handleOrientation);
 window.addEventListener('pagehide', suspendPlayback);
+prepareQueue(performance.getEntriesByType('navigation')[0]?.type === 'reload');
+if (!roomMode) renderQueue();
 try {
   const saved = roomMode ? null : JSON.parse(sessionStorage.getItem(bookmarkKey));
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
@@ -429,6 +505,7 @@ try {
     currentSong = index;
     chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
     nextSong.disabled = true;
+    shuffleDeck.disabled = true;
     round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
     setAction('End round', 'stop');
     message('Paused', 'Turn your phone face down to continue.');
@@ -438,12 +515,6 @@ if (roomMode) {
   message('Connecting to the room', 'Keep this page open on the music phone.');
 } else if (songs.length) {
   updateSongCount();
-} else {
-  action.disabled = true;
-  action.hidden = true;
-  nextSong.parentElement.hidden = true;
-  document.getElementById('edit-links').hidden = false;
-  message('No YouTube songs', 'Choose another deck or add YouTube links in the deck library.');
 }
 
 window.onYouTubeIframeAPIReady = () => {
@@ -477,6 +548,7 @@ if (!roomMode && scannedId && armFromScan) {
 if (roomMode) {
   action.disabled = true;
   nextSong.disabled = true;
+  shuffleDeck.hidden = true;
   chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
   document.querySelector('.deck-caption').hidden = true;
   document.querySelector('main h1').textContent = 'Music phone';

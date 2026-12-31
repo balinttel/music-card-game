@@ -1,6 +1,6 @@
 import { loadBaseDecks, onlyPersonalDecks } from './deck-picker.mjs';
 import { cardPayload } from './cards.mjs';
-import { playableMix, recordingDuplicates } from './deck-mix.mjs';
+import { playableMix } from './deck-mix.mjs';
 import { parseInvitation } from './room-invitation.mjs';
 import { render } from './room-view.mjs';
 
@@ -15,18 +15,14 @@ let session, state, current, poll, pending, busy, offset;
 const decks = [];
 const selected = new Set(['party']);
 const provider = () => el('provider').value;
-const selectedTracks = () => {
-  const playable = playableMix(decks.filter(deck => selected.has(deck.id)), provider());
-  const repeats = recordingDuplicates(playable);
-  return playable.filter((_, index) => !repeats[index]);
-};
+const selectedTracks = () => playableMix(decks.filter(deck => selected.has(deck.id)), provider());
 
 function updateRoomMix() {
   const chosen = decks.filter(deck => selected.has(deck.id));
   const size = selectedTracks().length;
   el('mix-count').title = chosen.map(deck => deck.name).join(' · ');
   el('mix-count').textContent = size + (size === 1 ? ' unique song' : ' unique songs') + ' · ' + chosen.length + (chosen.length === 1 ? ' deck' : ' decks') +
-    (size < 2 ? ' · Choose at least two songs linked for ' + (provider() === 'youtube' ? 'YouTube' : 'QRSong') : size > 300 ? ' · 300 randomly selected per game' : '');
+    (size < 2 ? ' · Choose at least two songs linked for ' + (provider() === 'youtube' ? 'YouTube' : 'QRSong') : '');
   el('create').disabled = size < 2;
 }
 
@@ -210,8 +206,15 @@ function setupRoomSettings() {
   setup.addEventListener('change', updateStealSummary);
   updateStealSummary();
   const computers = el('computers');
+  let partyProvider;
   function setMode() {
     const practice = setup.elements.mode.value === 'practice';
+    const musicProvider = el('provider');
+    if (practice) {
+      if (!musicProvider.disabled) partyProvider = musicProvider.value;
+      musicProvider.value = 'qrsong';
+    } else if (musicProvider.disabled && partyProvider) musicProvider.value = partyProvider;
+    musicProvider.disabled = practice;
     el('setup-title').textContent = practice ? 'Solo practice' : 'Play together';
     el('party-help').hidden = el('music-help').hidden = practice;
     el('practice-help').hidden = !practice;
@@ -435,15 +438,18 @@ setup.onsubmit = async event => {
   const required = new FormData(setup).getAll('field');
   const stealRule = el('steal-rule').value;
   if (stealRule === 'custom' && !required.length) return showError('Choose at least one field for steals.');
-  const { shuffled } = await import('./cards.mjs');
+  const practice = setup.elements.mode.value === 'practice';
   const deck = selectedTracks();
   if (deck.length < 2) return showError('Choose at least two different songs linked for the selected provider.');
   return send('create', {
-    provider: setup.elements.mode.value === 'practice' ? undefined : provider(), practice: setup.elements.mode.value === 'practice', computers: Number(el('computers').value), difficulty: el('difficulty').value,
-    stealMode: setup.elements.mode.value === 'practice' ? undefined : el('steal-mode').value,
+    provider: practice ? undefined : provider(), practice, computers: Number(el('computers').value), difficulty: el('difficulty').value,
+    stealMode: practice ? undefined : el('steal-mode').value,
     uniqueStarters: true,
-    skipStealApproval: setup.elements.mode.value === 'practice' ? undefined : el('skip-steal-approval').checked,
-    cards: deck.length > 300 ? shuffled(deck).slice(0, 300) : deck, required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
+    skipStealApproval: practice ? undefined : el('skip-steal-approval').checked,
+    cards: deck.map(({ title, artist, year, artistType, featuredArtists, spotifyUrl, qrPayload, youtubeId }) => ({
+      title, artist, year, artistType, featuredArtists, spotifyUrl: spotifyUrl || undefined,
+      qrPayload: qrPayload || undefined, youtubeId: youtubeId || undefined,
+    })), required, stealRule, spending: el('spending').value, cardRule: el('card-rule').value, tipRule: el('tip-rule').value,
     privacy: el('privacy').value, spelling: el('spelling').value, target: Number(el('goal').value), seconds: Number(el('duration').value), scanDelay: Number(el('scan-delay').value),
   });
 };

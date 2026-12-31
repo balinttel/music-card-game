@@ -1,7 +1,7 @@
 import { planOpponents } from './opponents.mjs';
 import { matches } from './matching.mjs';
 import { randomUUID } from 'node:crypto';
-import { recordingDuplicates } from '../assets/deck-mix.mjs';
+import { playableMix } from '../assets/deck-mix.mjs';
 import { cardPayload, normalizeCard, shuffled } from '../assets/cards.mjs';
 
 export class GameError extends Error {}
@@ -38,14 +38,13 @@ export function createGame({ cards, seconds, target, required, stealRule = requi
   check([30, 40, 45, 50, 60, 75, 90].includes(seconds), 'Choose a turn length of 30, 40, 45, 50, 60, 75 or 90 seconds.');
   check(provider === undefined || ['youtube', 'qrsong'].includes(provider), 'Choose YouTube or QRSong.');
   check(Number.isInteger(target) && target >= 5 && target <= 17, 'Choose a goal of 5 to 17 cards.');
-  check(Array.isArray(cards) && cards.length >= 2 && cards.length <= 300, 'Choose 2 to 300 playable songs.');
+  check(Array.isArray(cards) && cards.length >= 2, 'Choose at least two playable songs.');
   const mode = provider ?? 'qrsong';
   const tracks = cards.map(item => {
     try { return normalizeCard(item); }
     catch { throw new GameError('Check the song data in this deck.'); }
-  }).filter(card => cardPayload(card, mode));
-  const repeats = recordingDuplicates(tracks);
-  const playable = tracks.filter((_, index) => !repeats[index]);
+  });
+  const playable = playableMix([{ cards: tracks }], mode);
   check(playable.length >= 2, mode === 'youtube'
     ? 'Choose at least two different songs with YouTube video IDs.'
     : 'Choose at least two different Spotify or QRSong songs.');
@@ -78,7 +77,9 @@ function dealStartingCards(game) {
   requireStarterCapacity(game, game.players.length);
   const starters = shuffled(eligibleStarters(game)).slice(0, game.players.length);
   const dealt = new Set(starters.map(card => card.payload));
-  game.songs = shuffled(game.starterDeck.filter(card => !dealt.has(card.payload)));
+  const previous = game.starterDeck.find(card => card.payload === game.firstSong);
+  game.songs = shuffled(game.starterDeck.filter(card => !dealt.has(card.payload)), previous);
+  game.firstSong = game.songs[0]?.payload;
   game.players.forEach((player, index) => { player.timeline = [answer(starters[index])]; });
 }
 
@@ -588,7 +589,7 @@ export function act(game, input, now) {
       game.players.splice(input.index, 1);
     } else if (action === 'again' && game.phase === 'finished') {
       if (game.starterDeck) dealStartingCards(game);
-      else game.songs = shuffled(game.songs);
+      else game.songs = shuffled(game.songs, game.songs[0]);
       game.players.forEach(p => {
         if (!game.starterDeck) p.timeline = [game.seed];
         p.credits = startingSteals(game);

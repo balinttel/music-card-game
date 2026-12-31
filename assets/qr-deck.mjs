@@ -16,7 +16,7 @@ let initialOrder;
 let round;
 
 const bingo = element('bingo-ready');
-const newRound = order => ({ signature, order, index: 0, revealed: false });
+const newRound = order => ({ signature, order, index: 0, revealed: false, shuffled: true });
 
 function loadRound() {
   try {
@@ -25,14 +25,14 @@ function loadRound() {
         saved.order.length === cards.length && new Set(saved.order).size === cards.length &&
         saved.order.every(index => initialOrder.includes(index)) &&
         Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= cards.length &&
-        typeof saved.revealed === 'boolean') return saved;
+        typeof saved.revealed === 'boolean' && (saved.shuffled || saved.index > 0 || saved.revealed)) return saved;
   } catch { /* Start a fresh round if storage is unavailable or invalid. */ }
-  return newRound(initialOrder);
+  return newRound(shuffled(initialOrder));
 }
 
 function setupDeck() {
-  const decks = readDecks();
-  const spotifyOnly = decks[0].id.startsWith('base-') && !decks.some(d => d.cards.some(card => card.youtubeId));
+  const decks = picker.read();
+  const spotifyOnly = decks[0]?.id.startsWith('base-') && !decks.some(d => d.cards.some(card => card.youtubeId));
   mode.disabled = spotifyOnly;
   if (spotifyOnly) mode.value = 'qrsong';
   const youtube = mode.value === 'youtube';
@@ -92,7 +92,7 @@ element('next').addEventListener('click', () => {
   render();
 });
 element('shuffle').addEventListener('click', () => {
-  round = newRound(shuffled(initialOrder));
+  round = newRound(shuffled(initialOrder, round.order[0]));
   render();
 });
 const modeFromLink = new URL(location.href).searchParams.get('mode');
@@ -118,8 +118,8 @@ catch { element('base-error').hidden = false; }
 controls.forEach(control => { control.disabled = false; });
 const deckSelect = element('active-deck');
 const mixChoices = element('mix-decks');
-const readDecks = setupGameDeckPicker(deckSelect, mixChoices, setupDeck, catalog);
-setupDeckGrid(element('choose-deck-grid'), deckSelect, mixChoices, () => ({
+const picker = setupGameDeckPicker(deckSelect, mixChoices, setupDeck, catalog);
+setupDeckGrid(element('choose-deck-grid'), picker, () => ({
   basic: catalog, personal: onlyPersonalDecks(getLibrary()),
 }));
 setupDeck();

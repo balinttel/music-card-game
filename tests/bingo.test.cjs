@@ -58,11 +58,14 @@ test('bingo answers stay concealed until reveal and featured artists print on th
   await page.goto(origin + '/deck.html?deck=base-christmas&mode=youtube&bingo=1');
   await page.getByText('Card 1 of 29').waitFor();
   assert.equal(await page.locator('#bingo-credit').isVisible(), false);
-  await page.getByRole('button', { name: 'Reveal', exact: true }).click();
-  assert.equal(await page.locator('#bingo-credit').innerText(), 'Solo artist');
-  await page.getByRole('button', { name: 'Next card' }).click();
-  await page.getByRole('button', { name: 'Reveal', exact: true }).click();
-  assert.equal(await page.locator('#bingo-credit').innerText(), 'Group');
+  const credits = new Set();
+  while (await page.getByRole('button', { name: 'Next card' }).isEnabled()) {
+    await page.getByRole('button', { name: 'Reveal', exact: true }).click();
+    credits.add(await page.locator('#bingo-credit').innerText());
+    await page.getByRole('button', { name: 'Next card' }).click();
+  }
+  assert.ok(credits.has('Solo artist'));
+  assert.ok(credits.has('Group'));
 
   await page.goto(origin + '/print.html?deck=base-christmas&bingo=1');
   await page.locator('#choose-print-cards').click();

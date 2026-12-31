@@ -59,8 +59,27 @@ export const duplicateLabel = {
 };
 
 export function playableMix(decks, mode) {
-  const cards = decks.flatMap(deck => deck.cards).filter(card => cardPayload(card, mode));
-  if (decks.length < 2) return cards;
-  const repeats = recordingDuplicates(cards);
-  return cards.filter((_, i) => !repeats[i]);
+  const cards = decks.flatMap(deck => deck.cards);
+  const parent = cards.map((_, index) => index);
+  const owners = new Map();
+  function root(index) {
+    while (parent[index] !== index) {
+      parent[index] = parent[parent[index]];
+      index = parent[index];
+    }
+    return index;
+  }
+  for (const [index, card] of cards.entries()) {
+    for (const key of recordingKeys(card)) {
+      if (owners.has(key)) parent[root(index)] = root(owners.get(key));
+      else owners.set(key, index);
+    }
+  }
+  const included = new Set();
+  return cards.filter((card, index) => {
+    const recording = root(index);
+    if (included.has(recording) || !cardPayload(card, mode)) return false;
+    included.add(recording);
+    return true;
+  });
 }

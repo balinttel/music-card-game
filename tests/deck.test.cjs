@@ -69,11 +69,13 @@ test('QR deck conceals answers, remembers progress and can restart', async t => 
     const pixels = context.getImageData(0, 0, 480, 480);
     return window.jsQR(pixels.data, 480, 480)?.data;
   });
-  assert.equal(decoded, 'https://api.qrsong.io/qr2/19005/1771');
+  const { sampleCards, cardPayload } = await import('../assets/cards.mjs');
+  const drawn = sampleCards.find(card => cardPayload(card, 'qrsong') === decoded);
+  assert.ok(drawn);
   await page.getByRole('button', { name: 'Reveal' }).click();
-  assert.equal(await page.locator('#song').textContent(), 'Let It Be');
+  assert.equal(await page.locator('#song').textContent(), drawn.title);
   await page.reload();
-  await page.getByRole('heading', { name: 'Let It Be' }).waitFor();
+  await page.getByRole('heading', { name: drawn.title }).waitFor();
   await page.getByRole('button', { name: 'Show QR again' }).click();
   await page.locator('#qr svg').waitFor();
   const next = page.getByRole('button', { name: 'Next card' });
@@ -302,13 +304,10 @@ test('named decks migrate local cards, isolate progress and round-trip a backup'
   await page.getByText('Card 2 of 21').waitFor();
 
   await page.goto(base + 'youtube.html');
-  await Promise.all([
-    page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame() }),
-    page.getByLabel('Active deck').selectOption({ label: 'My deck' }),
-  ]);
+  await page.getByLabel('Active deck').selectOption({ label: 'My deck' });
   await page.waitForFunction(() => document.getElementById('active-deck')?.value === 'default' &&
     document.getElementById('next-song')?.disabled);
-  assert.equal(await page.url(), base + 'youtube.html');
+  assert.equal(await page.url(), base + 'youtube.html?deck=default');
   await page.goto(base + 'print.html');
   await page.getByLabel('QR type').selectOption('youtube');
   await page.locator('.print-card svg').first().waitFor();
@@ -442,7 +441,8 @@ test('Live deck includes basic decks from the first chooser and keeps its footer
   const list = await dialog.locator(':scope > div').boundingBox();
   const footer = await dialog.getByRole('button', { name: 'Done' }).boundingBox();
   assert.ok(list.y + list.height <= footer.y);
-  await Promise.all([page.waitForEvent('load'), include.click()]);
+  await include.click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await page.locator('#mix-decks input[value="base-hungary"]:checked').waitFor({state: 'attached'});
   const { playableMix } = await import('../assets/deck-mix.mjs');
   const { getLibrary } = await import('../assets/cards.mjs');

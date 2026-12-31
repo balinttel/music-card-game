@@ -128,11 +128,15 @@ export function cardPayload(card, mode) {
   }
 }
 
-export function shuffled(items) {
+export function shuffled(items, previousFirst) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
+  }
+  if (result.length > 1 && result[0] === previousFirst) {
+    const next = 1 + Math.floor(Math.random() * (result.length - 1));
+    [result[0], result[next]] = [result[next], result[0]];
   }
   return result;
 }

@@ -74,8 +74,7 @@ export function filterDecks(container, query) {
   }
 }
 
-// The picker reuses the established native controls and change handlers.
-export function setupDeckGrid(button, select, extras, getDecks) {
+export function setupDeckGrid(button, picker, getDecks) {
   const dialog = document.createElement('dialog');
   dialog.className = 'deck-grid-sheet';
   dialog.setAttribute('aria-label', 'Choose decks');
@@ -89,57 +88,56 @@ export function setupDeckGrid(button, select, extras, getDecks) {
   const done = document.createElement('button');
   done.type = 'button';
   done.textContent = 'Done';
-  done.onclick = () => dialog.close();
+  let selected;
+  done.onclick = () => {
+    dialog.close();
+    if (!selected?.size) return;
+    if (picker.read().map(deck => deck.id).some(id => !selected.has(id)) || picker.read().length !== selected.size) {
+      picker.setDecks([...selected]);
+    }
+  };
   search.oninput = () => filterDecks(contents, search.value);
   dialog.append(heading, search, contents, done);
   document.body.append(dialog);
 
   button.onclick = async () => {
+    selected = null;
+    done.disabled = true;
     search.value = '';
     contents.textContent = 'Loading decks…';
     dialog.showModal();
     try {
       const { basic, personal } = await getDecks();
       if (!dialog.open) return;
-      const selected = new Set([select.value, ...[...extras.querySelectorAll('input:checked')].map(input => input.value)]);
+      selected = new Set(picker.read().map(deck => deck.id));
+      done.disabled = !selected.size;
       const groups = [['Basic decks', basic], ['My decks', personal]];
       contents.replaceChildren(...groups.map(([name, decks]) => {
         const { group, list } = deckGroup(name);
         for (const [index, deck] of decks.entries()) {
           const tile = deckTile(deck, { index });
           tile.setAttribute('aria-pressed', String(selected.has(deck.id)));
-          tile.onclick = () => {
-            if (select.value === deck.id) return;
-            select.value = deck.id;
-            select.dispatchEvent(new Event('change'));
-            dialog.close();
-          };
           const option = document.createElement('div');
           option.className = 'deck-grid-option';
           option.append(tile);
-          const extra = [...extras.querySelectorAll('input')].find(input => input.value === deck.id);
-          if (select.value === deck.id) {
-            const active = document.createElement('span');
-            active.className = 'active-deck-label';
-            active.textContent = 'Active deck';
-            option.append(active);
-          } else if (extra) {
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.setAttribute('aria-label', 'Include ' + deck.name + ' in the mix');
-            const update = () => {
-              toggle.textContent = extra.checked ? 'Included' : 'Include in mix';
-              toggle.setAttribute('aria-pressed', String(extra.checked));
-            };
-            toggle.onclick = () => {
-              extra.checked = !extra.checked;
-              extra.dispatchEvent(new Event('change', { bubbles: true }));
-              tile.setAttribute('aria-pressed', String(extra.checked));
-              update();
-            };
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.setAttribute('aria-label', 'Include ' + deck.name + ' in the mix');
+          const update = () => {
+            const checked = selected.has(deck.id);
+            toggle.textContent = checked ? 'Included' : 'Include in mix';
+            toggle.setAttribute('aria-pressed', String(checked));
+            tile.setAttribute('aria-pressed', String(checked));
+          };
+          toggle.onclick = () => {
+            if (selected.has(deck.id)) selected.delete(deck.id);
+            else selected.add(deck.id);
+            done.disabled = !selected.size;
             update();
-            option.append(toggle);
-          }
+          };
+          tile.onclick = toggle.onclick;
+          update();
+          option.append(toggle);
           list.append(option);
         }
         return group;
