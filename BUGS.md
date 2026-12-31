@@ -4,6 +4,10 @@
 
 The [visual audit](docs/ux/visual-audit.md) links to the five open tickets for physical TV and phone checks, Android lock recovery, Xiaomi QRSong, catalogue matches, and printer registration. The older entries below record their original observations and previous attempts.
 
+## Scanner and deck selection
+
+The QR reader previously navigated to Live Deck after a recognized card, leaving no clear path back to the reader. Camera and image scans now play one card in the reader and return to the same input. The camera ignores the just-played card until it leaves view. QR Cards, Live Deck and Print Cards show every selected deck and apply changes through one confirmation button.
+
 ## Beta 1.0 verification gaps
 
 - The submitted YouTube candidates await independent metadata and embed checks. The provider metadata endpoint returned a proxy 403. The private reconciliation report retains conflicts and missing entries.

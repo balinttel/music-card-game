@@ -32,9 +32,6 @@ function loadRound() {
 
 function setupDeck() {
   const decks = picker.read();
-  const spotifyOnly = decks[0]?.id.startsWith('base-') && !decks.some(d => d.cards.some(card => card.youtubeId));
-  mode.disabled = spotifyOnly;
-  if (spotifyOnly) mode.value = 'qrsong';
   const youtube = mode.value === 'youtube';
   element('qr-scanner-name').textContent = youtube ? 'Scan in Myster' : 'Scan in QRSong';
   cards = playableMix(decks, mode.value);
@@ -62,8 +59,8 @@ function render() {
   element('empty').hidden = Boolean(card);
   element('empty').textContent = cards.length ? 'Deck complete.' : bingo.checked
     ? 'Choose a deck with classified artists and compatible playback links.' : mode.value === 'youtube'
-    ? 'Add a card with a YouTube video ID.'
-    : 'Add a Spotify track link or a supported QRSong card code.';
+    ? 'These decks have no YouTube cards. Switch to QRSong or choose other decks.'
+    : 'These decks have no QRSong cards. Switch to YouTube or choose other decks.';
   element('next').disabled = !card;
   element('reveal').disabled = !card;
   element('shuffle').disabled = !cards.length;
@@ -116,9 +113,7 @@ let catalog = [];
 try { catalog = await loadBaseDecks(); }
 catch { element('base-error').hidden = false; }
 controls.forEach(control => { control.disabled = false; });
-const deckSelect = element('active-deck');
-const mixChoices = element('mix-decks');
-const picker = setupGameDeckPicker(deckSelect, mixChoices, setupDeck, catalog);
+const picker = setupGameDeckPicker(element('deck-selection'), setupDeck, catalog);
 setupDeckGrid(element('choose-deck-grid'), picker, () => ({
   basic: catalog, personal: onlyPersonalDecks(getLibrary()),
 }));

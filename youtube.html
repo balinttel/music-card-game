@@ -44,16 +44,14 @@
         </section>
       </div>
       <div class="round-controls">
-        <div class="deck-caption">
-          <label for="active-deck">Active deck</label>
-          <span id="song-count"></span>
+        <div class="deck-selection" id="deck-selection">
+          <div class="deck-selection-header">
+            <strong class="selected-deck-count" aria-live="polite"></strong>
+            <button id="choose-deck-grid" type="button" aria-haspopup="dialog" disabled>Choose decks</button>
+          </div>
+          <ul aria-label="Selected decks"></ul>
         </div>
-        <button id="choose-deck-grid" type="button" aria-haspopup="dialog">Choose decks</button>
-        <select id="active-deck"></select>
-        <details class="mix-pick"><summary>Include more decks</summary>
-          <fieldset id="mix-decks" aria-label="Additional decks"></fieldset>
-          <a href="manage.html?base=1">Browse base decks in the library</a>
-        </details>
+        <p id="song-count" role="status"></p>
         <a class="button" id="edit-links" href="manage.html" data-icon="library" hidden>Open deck library</a>
         <button id="action" type="button" class="primary" data-icon="play"><span>Start round</span></button>
         <div class="actions">

@@ -438,8 +438,8 @@ const transferDestination = element('transfer-destination');
 let transfer;
 function transferGroups() {
   return [
-    ['My decks', onlyPersonalDecks(library)],
     ['Basic decks', orderBasicDecks(baseDecks ?? library.decks.filter(deck => isBasic(deck.id)), library)],
+    ['My decks', onlyPersonalDecks(library)],
   ];
 }
 

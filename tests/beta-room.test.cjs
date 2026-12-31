@@ -241,7 +241,8 @@ test('two phone QR cards route a decoded image to the armed face-down player', a
   await receiver.locator('#scan-file').setInputFiles({
     name: 'music-qr.png', mimeType: 'image/png', buffer: await display.locator('#qr svg').screenshot(),
   });
-  await receiver.waitForURL(/\/youtube\.html\?video=[\w-]{11}/);
-  await receiver.getByText('Waiting for the flip', { exact: true }).waitFor();
-  assert.equal(await receiver.locator('#screen iframe:not([src*="/embed/?"])').count(), 0);
+  const player = receiver.frameLocator('#scan-playback iframe');
+  await player.getByText('Waiting for the flip', { exact: true }).waitFor();
+  assert.equal(new URL(receiver.url()).pathname, '/scan-image.html');
+  assert.equal(await player.locator('#screen iframe:not([src*="/embed/?"])').count(), 0);
 });

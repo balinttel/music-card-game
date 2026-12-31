@@ -1,10 +1,21 @@
-import { getCards } from './cards.mjs';
+import { getLibrary } from './cards.mjs';
+import { loadBaseDecks } from './deck-picker.mjs';
 import { resolveScan } from './scan-target.mjs';
 import { loadDecoder, readImage } from './qr-reader.mjs';
 
 const status = document.getElementById('scan-status');
 const linkCard = document.getElementById('link-card');
+const inputPanel = document.getElementById('scan-input');
+const playbackPanel = document.getElementById('scan-playback');
+const nextCard = document.getElementById('scan-next');
 const prepare = new URL(location.href).searchParams.get('prepare') !== '0';
+const cards = getLibrary().decks.flatMap(deck => deck.cards);
+loadBaseDecks().then(decks => {
+  for (const deck of decks) cards.push(...deck.cards);
+}).catch(() => { /* Saved and direct video links work without the catalogue. */ });
+let player;
+let resumeCamera;
+let lastVideo;
 
 if (!prepare) {
   for (const link of document.querySelectorAll('a[href="scan.html"], a[href="scan-image.html"]')) {
@@ -25,20 +36,49 @@ function showUnmapped(payload, result) {
   } catch { /* Non-URL codes do not have a supported card mapping. */ }
 }
 
-function applyScan(payload, result = resolveScan(payload, getCards())) {
+function applyScan(payload, result = resolveScan(payload, cards)) {
   if (!result.videoId) {
     showUnmapped(payload, result);
     return;
   }
-  status.textContent = 'Code read. Opening YouTube mode…';
+  if (player) return;
+  lastVideo = result.videoId;
   const destination = new URL('youtube.html', location.href);
   destination.searchParams.set('video', result.videoId);
+  destination.searchParams.set('scan-player', '1');
   destination.searchParams.set('arm', '1');
   if (!prepare) destination.searchParams.set('prepare', '0');
   const key = prepare ? 'myster.early.bookmark.' : 'myster.youtube.bookmark.';
-  try { sessionStorage.removeItem(key + result.videoId); } catch {}
-  location.assign(destination);
+  try { sessionStorage.removeItem(key + result.videoId); } catch { /* A fresh scan can start without storage. */ }
+  player = document.createElement('iframe');
+  player.title = 'Scanned card playback';
+  player.allow = 'autoplay; encrypted-media; accelerometer; gyroscope; picture-in-picture; fullscreen';
+  player.src = destination.href;
+  nextCard.before(player);
+  inputPanel.hidden = true;
+  playbackPanel.hidden = false;
+  playbackPanel.scrollIntoView({ block: 'nearest' });
 }
+
+function returnToScanner() {
+  if (!player) return;
+  player.remove();
+  player = null;
+  playbackPanel.hidden = true;
+  inputPanel.hidden = false;
+  linkCard.hidden = true;
+  status.textContent = 'Ready for the next card.';
+  if (resumeCamera) resumeCamera();
+  else document.getElementById('scan-file').focus();
+}
+nextCard.onclick = returnToScanner;
+window.addEventListener('message', event => {
+  if (event.origin === location.origin && player && event.source === player.contentWindow &&
+      event.data?.type === 'myster-scan-finished') returnToScanner();
+});
+window.addEventListener('deviceorientation', ({ beta, gamma }) => {
+  player?.contentWindow.postMessage({ type: 'myster-scan-tilt', beta, gamma }, location.origin);
+});
 
 function setupCamera(video) {
   const hint = document.getElementById('scan-hint');
@@ -53,6 +93,7 @@ function setupCamera(video) {
   let lastFrameTime = -1;
   let lastAdvance = 0;
   let feedbackUntil = 0;
+  let clearFrames = 0;
 
   function closeCamera() {
     generation++;
@@ -91,8 +132,14 @@ function setupCamera(video) {
     if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
       const payload = readImage(video, video.videoWidth, video.videoHeight);
       if (payload) {
-        const result = resolveScan(payload, getCards());
+        clearFrames = 0;
+        const result = resolveScan(payload, cards);
         if (result.videoId) {
+          if (lastVideo === result.videoId) {
+            status.textContent = 'Move the previous card away, then scan the next one.';
+            frameTimer = setTimeout(scanFrame, 160);
+            return;
+          }
           autoOpen = false;
           closeCamera();
           applyScan(payload, result);
@@ -100,16 +147,22 @@ function setupCamera(video) {
         }
         showUnmapped(payload, result);
         feedbackUntil = now + 2000;
-      } else if (now > feedbackUntil && feedbackUntil) {
-        if (linkCard.hidden) status.textContent = 'Point the camera at the QR code.';
-        feedbackUntil = 0;
+      } else {
+        if (++clearFrames === 2 && lastVideo) {
+          lastVideo = undefined;
+          status.textContent = 'Point the camera at the QR code.';
+        }
+        if (now > feedbackUntil && feedbackUntil) {
+          if (linkCard.hidden) status.textContent = 'Point the camera at the QR code.';
+          feedbackUntil = 0;
+        }
       }
     }
     frameTimer = setTimeout(scanFrame, 160);
   }
 
   async function openCamera() {
-    if (!autoOpen || pending || stream || document.hidden) return;
+    if (!autoOpen || pending || stream || player || document.hidden) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       cameraError('Camera access is unavailable in this browser view. Open the scanner in Chrome or scan an image.');
       return;
@@ -178,6 +231,10 @@ function setupCamera(video) {
       openCamera();
     }
   });
+  resumeCamera = () => {
+    autoOpen = true;
+    openCamera();
+  };
   openCamera();
 }
 

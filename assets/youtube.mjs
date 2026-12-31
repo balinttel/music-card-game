@@ -4,6 +4,7 @@ import { loadBaseDecks, mixId, onlyPersonalDecks, setupGameDeckPicker } from './
 import { bingoCreditLabel } from './bingo.mjs';
 import { getLibrary, shuffled } from './cards.mjs';
 import { playableMix } from './deck-mix.mjs';
+import { setupDeckGrid } from './deck-grid.mjs';
 import { icon } from './navigation.mjs';
 import { isYouTubeId, youtubeVideoId } from './scan-target.mjs';
 
@@ -11,28 +12,18 @@ const pageUrl = new URL(location.href);
 const earlyPlayer = pageUrl.searchParams.get('prepare') !== '0';
 const requestedId = pageUrl.searchParams.get('video');
 const scannedId = isYouTubeId(requestedId) ? requestedId : null;
-const deckPicker = document.getElementById('active-deck');
-const mixPicker = document.getElementById('mix-decks');
-// Build the live mix from the same catalogue as the chooser. A scan or TV cue
-// already identifies its track and must not wait for catalogue loading.
-const needsCatalogue = !scannedId && !pageUrl.searchParams.has('room-playback');
-const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
-const picker = setupGameDeckPicker(deckPicker, mixPicker, changeDecks, catalog);
+const roomMode = pageUrl.searchParams.get('room-playback') === '1';
+const scanPlayer = Boolean(scannedId) && pageUrl.searchParams.get('scan-player') === '1' && parent !== window;
+const deckPanel = document.getElementById('deck-selection');
 const chooseDeckGrid = document.getElementById('choose-deck-grid');
-chooseDeckGrid.onclick = async () => {
-  chooseDeckGrid.disabled = true;
-  try {
-    const { setupDeckGrid } = await import('./deck-grid.mjs');
-    setupDeckGrid(chooseDeckGrid, picker, () => ({ basic: catalog, personal: onlyPersonalDecks(getLibrary()) }));
-  } catch {
-    message('Deck chooser unavailable', 'Choose a saved deck from the list.');
-    chooseDeckGrid.disabled = false;
-    return;
-  }
-  chooseDeckGrid.disabled = Boolean(round);
-  if (!round) chooseDeckGrid.click();
-};
-if (scannedId) chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
+const needsCatalogue = !scannedId && !roomMode;
+const catalog = needsCatalogue ? await loadBaseDecks().catch(() => []) : [];
+const picker = setupGameDeckPicker(deckPanel, changeDecks, catalog);
+if (needsCatalogue) setupDeckGrid(chooseDeckGrid, picker, () => ({
+  basic: catalog, personal: onlyPersonalDecks(getLibrary()),
+}));
+deckPanel.hidden = !needsCatalogue;
+if (scanPlayer) document.body.classList.add('scan-player');
 const answer = document.getElementById('song-answer');
 const answerButton = document.getElementById('answer-button');
 const nextSong = document.getElementById('next-song');
@@ -73,14 +64,14 @@ let playedCurrent = false;
 function readSongPool() {
   const decks = picker.read();
   const id = mixId(decks);
-  const pool = playableMix(decks, 'youtube');
+  const pool = scannedId ? getLibrary().decks.flatMap(deck => deck.cards) : playableMix(decks, 'youtube');
   const scan = scannedId && pool.find(song => song.youtubeId === scannedId);
   hasExtraScan = Boolean(scannedId && !scan);
   orderKey = 'myster.live.order.' + id;
   bookmarkKey = (roomMode ? 'myster.tv.bookmark' : earlyPlayer ? 'myster.early.bookmark' : 'myster.youtube.bookmark') +
     (scannedId ? '.' + scannedId : id === 'default' ? '' : '.deck.' + id);
   if (scannedId) {
-    return [scan || { youtubeId: scannedId }, ...shuffled(pool.filter(song => song !== scan))];
+    return [scan || { youtubeId: scannedId }];
   }
   return pool;
 }
@@ -185,7 +176,6 @@ const detail = document.querySelector('#detail');
 const action = document.querySelector('#action');
 let round = null;
 let roomPlayback;
-const roomMode = pageUrl.searchParams.get('room-playback') === '1';
 let roomSong;
 let roomCue;
 let roomPosition = 0;
@@ -212,7 +202,7 @@ function showPlayedSong() {
 function finish(heading, description) {
   const previous = round;
   round = null;
-  chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = false;
+  chooseDeckGrid.disabled = false;
   logEvent('Round ended');
   nextSong.disabled = currentSong + 1 >= songs.length;
   shuffleDeck.disabled = false;
@@ -338,6 +328,7 @@ function connect(test) {
         } else if (data === YT.PlayerState.ENDED) {
           roomPlayback?.send('music-ended');
           finish('Song finished', 'Start another round or choose the next song.');
+          if (scanPlayer) parent.postMessage({ type: 'myster-scan-finished' }, location.origin);
         }
       },
       onError({data}) {
@@ -449,7 +440,7 @@ async function start(position = 0) {
   logEvent('Round requested');
   const test = {id: song.youtubeId, armed: false, faceDown: false, position};
   round = test;
-  chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
+  chooseDeckGrid.disabled = true;
   setAction('Cancel', 'close');
   try {
     if ((!roomMode || !motionAuthorized) && typeof window.DeviceOrientationEvent?.requestPermission === 'function' &&
@@ -489,12 +480,23 @@ action.addEventListener('click', () => {
   } else if (roomMode && round.started) {
     round.faceDown = false;
     pauseOnPickup(round);
-  } else finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+  } else {
+    finish(round.hasPlayed ? 'Stopped' : 'Cancelled', 'Tap below to try again.');
+    if (scanPlayer) parent.postMessage({ type: 'myster-scan-finished' }, location.origin);
+  }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspendPlayback();
 });
-window.addEventListener('deviceorientation', handleOrientation);
+if (scanPlayer) {
+  document.querySelector('main h1').textContent = 'Scanned card playback';
+  answerButton.hidden = nextSong.hidden = true;
+  window.addEventListener('message', event => {
+    if (event.origin === location.origin && event.source === parent && event.data?.type === 'myster-scan-tilt') {
+      handleOrientation(event.data);
+    }
+  });
+} else window.addEventListener('deviceorientation', handleOrientation);
 window.addEventListener('pagehide', suspendPlayback);
 prepareQueue(performance.getEntriesByType('navigation')[0]?.type === 'reload');
 if (!roomMode) renderQueue();
@@ -503,7 +505,7 @@ try {
   const index = songs.findIndex(song => song.youtubeId === saved?.id);
   if (index >= 0 && Number.isSafeInteger(saved.position) && saved.position >= 0) {
     currentSong = index;
-    chooseDeckGrid.disabled = mixPicker.disabled = deckPicker.disabled = true;
+    chooseDeckGrid.disabled = true;
     nextSong.disabled = true;
     shuffleDeck.disabled = true;
     round = {id: saved.id, armed: true, faceDown: false, position: saved.position};
@@ -549,8 +551,7 @@ if (roomMode) {
   action.disabled = true;
   nextSong.disabled = true;
   shuffleDeck.hidden = true;
-  chooseDeckGrid.hidden = deckPicker.hidden = mixPicker.closest('details').hidden = true;
-  document.querySelector('.deck-caption').hidden = true;
+  document.getElementById('song-count').hidden = true;
   document.querySelector('main h1').textContent = 'Music phone';
   answer.hidden = answerButton.hidden = true;
   const back = document.createElement('a');

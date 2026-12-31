@@ -11,8 +11,6 @@
 .youtube .answer-year { font-family: inherit; font-weight: 800 }
 .youtube .answer-year::after { width: 17%; border-top: 4px solid var(--orange); border-radius: 4px }
 .youtube .answer-copy h2 { letter-spacing: -.035em }
-.deck-caption { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px }
-.deck-caption label { margin: 0 }
 #song-count { font-size: .86rem; color: var(--muted); font-variant-numeric: tabular-nums }
 .round-controls select { background-color: white }
 .round-controls button, #edit-links { min-height: 48px }
@@ -50,3 +48,9 @@
   .youtube .actions button { font-size: .8rem; gap: 4px }
   .youtube .actions svg { width: 16px }
 }
+
+.scan-player .site-header, .scan-player .rail, .scan-player h1, .scan-player #song-count,
+.scan-player .round-controls .actions { display: none }
+.scan-player .youtube { width: min(100% - 1.25rem, 21rem); padding: .5rem 0; margin: 0 auto }
+.scan-player .round-layout { grid-template-columns: minmax(0, 1fr); gap: .35rem }
+.scan-player #action { margin-top: .6rem }

@@ -108,6 +108,9 @@ export function startServer(clock = Date.now, { publicOrigin, previewHost, testi
       if (!/^(?:[a-z-]+\.html|sw\.js|manifest\.webmanifest|(?:assets|decks)\/(?:(?:vendor|covers)\/)?[\w.-]+)$/.test(path)
         || !Object.hasOwn(types, extname(path))) return res.writeHead(404).end();
       const file = readFileSync(new URL(path, root));
+      if (path === 'youtube.html' && url.searchParams.get('scan-player') === '1') {
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      }
       res.writeHead(200, { 'Content-Type': types[extname(path)] });
       res.end(file);
     } catch (error) {

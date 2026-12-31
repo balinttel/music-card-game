@@ -1,52 +1,38 @@
 import { getLibrary, saveLibrary } from './cards.mjs';
 
-export function renderMixChoices(box, decks, primary, selected, onChange) {
-  const checked = new Set(selected);
-  box.replaceChildren(...decks.filter(deck => deck.id !== primary).map(deck => {
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.value = deck.id;
-    input.checked = checked.has(deck.id);
-    const label = document.createElement('label');
-    label.append(input, document.createTextNode(deck.name));
-    return label;
-  }));
-  box.onchange = () => onChange([...box.querySelectorAll('input:checked')].map(input => input.value));
-}
-
-export function setupGameDeckPicker(select, box, onChange = () => location.reload(), catalog = []) {
+export function setupGameDeckPicker(panel, onChange, catalog = []) {
   const key = 'myster.mix.' + location.pathname;
-  const requested = new URLSearchParams(location.search).get('deck');
+  const params = new URLSearchParams(location.search);
   const library = getLibrary();
   const saved = library.decks.filter(deck => !library.hiddenBasics?.includes(deck.id));
   const savedIds = new Set(saved.map(deck => deck.id));
-  const base = catalog.filter(deck => !savedIds.has(deck.id));
-  const decks = [...saved, ...base];
+  const decks = [...saved, ...catalog.filter(deck => !savedIds.has(deck.id))];
+  const exists = id => decks.some(deck => deck.id === id);
   let extras = [];
   let prior;
   try {
     const stored = JSON.parse(sessionStorage.getItem(key));
     if (Array.isArray(stored)) extras = stored;
-    if (!new URLSearchParams(location.search).has('mode')) prior = sessionStorage.getItem(key + '.base');
+    if (!params.has('mode')) prior = sessionStorage.getItem(key + '.base');
   } catch { /* Use the current library selection. */ }
-  const exists = id => decks.some(deck => deck.id === id);
-  select.replaceChildren(...saved.map(deck => new Option(deck.name, deck.id)));
-  if (base.length) {
-    const group = document.createElement('optgroup');
-    group.label = 'Basic decks';
-    for (const deck of base) group.append(new Option(deck.name, deck.id));
-    select.append(group);
-  }
-  select.value = [requested, prior, library.active].find(exists) ?? decks[0]?.id ?? '';
+  let primary = [params.get('deck'), prior, library.active].find(exists) ?? decks[0]?.id;
   const read = () => {
-    const first = decks.find(deck => deck.id === select.value);
+    const first = decks.find(deck => deck.id === primary);
     return first ? [first, ...decks.filter(deck => deck !== first && extras.includes(deck.id))] : [];
   };
+  function refresh() {
+    const selected = read();
+    panel.querySelector('.selected-deck-count').textContent = selected.length === 1 ? '1 deck selected' : selected.length + ' decks selected';
+    panel.querySelector('ul').replaceChildren(...selected.map(deck => {
+      const item = document.createElement('li');
+      item.textContent = deck.name;
+      return item;
+    }));
+  }
   function setDecks(ids) {
     const selected = new Set(ids.filter(exists));
     if (!selected.size) return;
-    const primary = selected.has(select.value) ? select.value : selected.values().next().value;
-    select.value = primary;
+    if (!selected.has(primary)) primary = selected.values().next().value;
     extras = [...selected].filter(id => id !== primary);
     try {
       sessionStorage.setItem(key, JSON.stringify(extras));
@@ -62,8 +48,6 @@ export function setupGameDeckPicker(select, box, onChange = () => location.reloa
     refresh();
     onChange();
   }
-  const refresh = () => renderMixChoices(box, decks, select.value, extras, ids => setDecks([select.value, ...ids]));
-  select.addEventListener('change', () => setDecks([select.value, ...extras]));
   refresh();
   return { read, setDecks };
 }

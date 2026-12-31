@@ -85,64 +85,58 @@ export function setupDeckGrid(button, picker, getDecks) {
   search.setAttribute('aria-label', 'Find decks');
   search.placeholder = 'Find decks';
   const contents = document.createElement('div');
-  const done = document.createElement('button');
-  done.type = 'button';
-  done.textContent = 'Done';
+  const footer = document.createElement('footer');
+  const count = document.createElement('p');
+  count.setAttribute('role', 'status');
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.onclick = () => dialog.close();
+  const apply = document.createElement('button');
+  apply.type = 'button';
+  apply.className = 'primary';
+  apply.textContent = 'Use selected decks';
+  footer.append(count, cancel, apply);
   let selected;
-  done.onclick = () => {
-    dialog.close();
-    if (!selected?.size) return;
-    if (picker.read().map(deck => deck.id).some(id => !selected.has(id)) || picker.read().length !== selected.size) {
+  const refresh = () => {
+    count.textContent = selected.size === 1 ? '1 deck selected' : selected.size + ' decks selected';
+    apply.disabled = !selected.size;
+  };
+  apply.onclick = () => {
+    const current = picker.read();
+    if (current.length !== selected.size || current.some(deck => !selected.has(deck.id))) {
       picker.setDecks([...selected]);
     }
+    dialog.close();
   };
   search.oninput = () => filterDecks(contents, search.value);
-  dialog.append(heading, search, contents, done);
+  dialog.append(heading, search, contents, footer);
   document.body.append(dialog);
 
-  button.onclick = async () => {
-    selected = null;
-    done.disabled = true;
+  button.onclick = () => {
     search.value = '';
-    contents.textContent = 'Loading decks…';
-    dialog.showModal();
-    try {
-      const { basic, personal } = await getDecks();
-      if (!dialog.open) return;
-      selected = new Set(picker.read().map(deck => deck.id));
-      done.disabled = !selected.size;
-      const groups = [['Basic decks', basic], ['My decks', personal]];
-      contents.replaceChildren(...groups.map(([name, decks]) => {
-        const { group, list } = deckGroup(name);
-        for (const [index, deck] of decks.entries()) {
-          const tile = deckTile(deck, { index });
-          tile.setAttribute('aria-pressed', String(selected.has(deck.id)));
-          const option = document.createElement('div');
-          option.className = 'deck-grid-option';
-          option.append(tile);
-          const toggle = document.createElement('button');
-          toggle.type = 'button';
-          toggle.setAttribute('aria-label', 'Include ' + deck.name + ' in the mix');
-          const update = () => {
-            const checked = selected.has(deck.id);
-            toggle.textContent = checked ? 'Included' : 'Include in mix';
-            toggle.setAttribute('aria-pressed', String(checked));
-            tile.setAttribute('aria-pressed', String(checked));
-          };
-          toggle.onclick = () => {
-            if (selected.has(deck.id)) selected.delete(deck.id);
-            else selected.add(deck.id);
-            done.disabled = !selected.size;
-            update();
-          };
-          tile.onclick = toggle.onclick;
+    selected = new Set(picker.read().map(deck => deck.id));
+    const { basic, personal } = getDecks();
+    contents.replaceChildren(...[['Basic decks', basic], ['My decks', personal]].map(([name, decks]) => {
+      const { group, list } = deckGroup(name);
+      for (const [index, deck] of decks.entries()) {
+        const tile = deckTile(deck, { index });
+        tile.setAttribute('aria-label', deck.name);
+        const update = () => tile.setAttribute('aria-pressed', String(selected.has(deck.id)));
+        tile.onclick = () => {
+          if (selected.has(deck.id)) selected.delete(deck.id);
+          else selected.add(deck.id);
           update();
-          option.append(toggle);
-          list.append(option);
-        }
-        return group;
-      }));
-      search.focus();
-    } catch { contents.textContent = 'Decks could not load. Use the active deck control.'; }
+          refresh();
+        };
+        update();
+        list.append(tile);
+      }
+      return group;
+    }));
+    refresh();
+    dialog.showModal();
+    search.focus();
   };
+  button.disabled = false;
 }
