@@ -158,7 +158,7 @@ test('direct link loads all tracks via QRSong, preserves order, and sends no Spo
   assert.equal(cards[1].spotifyUrl, 'https://open.spotify.com/track/' + other);
   assert.ok(cards.every(card => !card.youtubeId && !card.qrPayload));
   await page.locator('#play-deck').click();
-  await page.getByText('Card 1 of 3').waitFor();
+  await page.getByText('Card 1 of 2').waitFor();
   assert.equal(await page.locator('#deck-mode').inputValue(), 'qrsong');
 });
 

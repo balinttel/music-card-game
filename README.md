@@ -4,7 +4,7 @@ Myster is an installable music timeline card game. Listen, guess the year, and r
 
 ## Where to play
 
-[GitHub Pages](https://balinttel.github.io/music-card-game/) serves the scanner, YouTube player, QR cards and library. Party rooms and solo practice need the separate hosted service. Pages opens it automatically for those modes. Personal decks are saved separately on each site. Export a JSON backup to move decks. The [catalogue](DECK_CATALOG.md) lists all 20 standard decks and current YouTube coverage.
+[Play Myster](https://myster-phone-beta.balynth.chatgpt.site/) is the public address for Live Deck, QR Cards, TV rooms, printing and the shared Deck Library. The old GitHub Pages links forward to this address. The [catalogue](DECK_CATALOG.md) lists the standard decks and playback coverage.
 
 ## Beta 1.0 playtest
 
@@ -24,7 +24,15 @@ The service stores room data until the host closes the room or it expires after 
 
 ## Base decks
 
-[See the catalog](DECK_CATALOG.md) for the international, Hungarian, classical, genre and decade decks. Use **Choose decks** after the rules in room setup. QR deck also lists the base packs. Add packs in the library to edit a personal copy.
+[See the catalog](DECK_CATALOG.md) for the international, Hungarian, classical, genre and decade decks.
+
+## Mix and shuffle decks
+
+1. In **Live Deck**, **QR Cards** or **Print Cards**, open **Choose decks**. Tap each deck you want, then tap **Done**. Tap an included deck again to remove it.
+2. In **Host on TV**, choose a music provider, then open **Choose decks** and tick each deck you want. The counter shows the number of unique playable songs and selected decks. Remove **Party mix** if you want to use your selection alone.
+3. Start playing. YouTube uses songs with video links. QRSong uses Spotify links and supported QRSong codes. Myster combines the compatible songs and counts each recording once. The opening song and the rest of the queue are shuffled together.
+
+**Next song** or **Next card** moves through the queue without repeats. To start another order in Live Deck or QR Cards, tap **Shuffle and restart**. Reloading preserves your place. A printed set uses the same deduplicated selection. Shuffle the physical cards after cutting them.
 
 ## Play together on Wi-Fi
 
@@ -50,20 +58,18 @@ If another proxy sits in front of Caddy, configure trusted client addresses at t
 
 - **Play with YouTube** plays through the official embedded player. Tap Start round and put the phone face down to play. Pick it up to stop, then turn it face down to resume. A recognized QR scan arms the round automatically.
 - **QR deck** displays square cards on a second screen. Choose Myster YouTube scanner for direct video codes or QRSong for Spotify tracks and supported QRSong card codes. Select Spotify as the playback service in QRSong. Reveal the answer when ready.
-- **Deck library** creates and edits local decks. Enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck. Restoring adds copies to the current library.
+- **Deck library** creates and edits decks. Enter cards manually or append a CSV. Use an exported CSV as the column template. Import an exact QR URL and a YouTube video ID on the same row to link them. Download a JSON backup for a lossless copy of every deck.
 - **Print cards** creates 60 mm square A4 duplex sheets for selected cards. Choose the QR source before printing and use long-edge duplex at actual size.
 
-Decks live in this browser on this origin. Export a backup before moving between the preview and Pages. Internet is required for streaming. The offline app shell supports deck browsing and local editing.
+Production deck edits save to the shared online library. Playtest and local development keep separate browser libraries. Internet is required for streaming and for saving shared edits.
 
 Download the [starter song list CSV](decks/myster-starter.csv) to import 21 optional examples with both playback sources. The year uses the original game answer, which may predate the Spotify edition. Select Spotify in QRSong for background playback.
 
 The [test checklist](HANDOFF.md) records the device checks. The [countdown prototype](https://balinttel.github.io/music-card-game/countdown-test.html) is the original motion-controlled countdown.
 
-## Protect edits on a shared phone
+## Protect shared deck edits
 
-Choose **Deck library → Set edit PIN** and enter 6–12 digits twice. The PIN locks changes to all decks in this browser, including deletion, imports and backup restores. Everyone can still play, switch decks and export. Unlocking applies to one tab. Tap **Lock edits** before handing over the phone. Leaving the library, reloading or five minutes without interaction also locks it. To remove protection, unlock and use **Deck options → Remove edit PIN**.
-
-This beta stores decks on each device with no shared account or remote library. The PIN guards against casual changes through this interface. Anyone with access to browser storage can still change or clear it. Keep a JSON backup. The PIN cannot be recovered and is excluded from exports.
+On production, choose **Deck Library → Unlock edits** and enter the owner’s preset PIN to edit, import, delete or restore decks. Everyone can still play, switch decks and export. Leaving the library, reloading or five minutes without interaction locks edits again. The PIN is excluded from backups.
 
 ## Match Spotify songs to YouTube
 

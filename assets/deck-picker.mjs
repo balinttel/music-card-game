@@ -1,4 +1,4 @@
-import { getLibrary, setupDeckPicker } from './cards.mjs';
+import { getLibrary, saveLibrary } from './cards.mjs';
 
 export function renderMixChoices(box, decks, primary, selected, onChange) {
   const checked = new Set(selected);
@@ -16,59 +16,62 @@ export function renderMixChoices(box, decks, primary, selected, onChange) {
 
 export function setupGameDeckPicker(select, box, onChange = () => location.reload(), catalog = []) {
   const key = 'myster.mix.' + location.pathname;
+  const requested = new URLSearchParams(location.search).get('deck');
+  const library = getLibrary();
+  const saved = library.decks.filter(deck => !library.hiddenBasics?.includes(deck.id));
+  const savedIds = new Set(saved.map(deck => deck.id));
+  const base = catalog.filter(deck => !savedIds.has(deck.id));
+  const decks = [...saved, ...base];
   let extras = [];
+  let prior;
   try {
-    const saved = JSON.parse(sessionStorage.getItem(key));
-    if (Array.isArray(saved)) extras = saved;
-  } catch {}
-  const savedIds = new Set(getLibrary().decks.map(d => d.id));
-  const base = catalog.filter(d => !savedIds.has(d.id));
-  const allDecks = () => {
-    const saved = getLibrary();
-    return [...saved.decks.filter(deck => !saved.hiddenBasics?.includes(deck.id)), ...base];
-  };
-  const read = () => {
-    const active = select.value;
-    const decks = allDecks();
-    const first = decks.find(deck => deck.id === active);
-    return [first, ...decks.filter(deck => deck.id !== active && extras.includes(deck.id))];
-  };
-  const refresh = () => renderMixChoices(box, allDecks(), select.value, extras, ids => {
-    extras = ids;
-    try { sessionStorage.setItem(key, JSON.stringify(ids)); } catch {}
-    onChange();
-  });
-  setupDeckPicker(select, () => {
-    try { sessionStorage.removeItem(key + '.base'); } catch {}
-    refresh();
-    onChange();
-  }, base.map(d => d.id));
+    const stored = JSON.parse(sessionStorage.getItem(key));
+    if (Array.isArray(stored)) extras = stored;
+    if (!new URLSearchParams(location.search).has('mode')) prior = sessionStorage.getItem(key + '.base');
+  } catch { /* Use the current library selection. */ }
+  const exists = id => decks.some(deck => deck.id === id);
+  select.replaceChildren(...saved.map(deck => new Option(deck.name, deck.id)));
   if (base.length) {
     const group = document.createElement('optgroup');
-    group.label = 'Base decks';
+    group.label = 'Basic decks';
     for (const deck of base) group.append(new Option(deck.name, deck.id));
     select.append(group);
-    try {
-      const selected = !new URLSearchParams(location.search).has('mode') && sessionStorage.getItem(key + '.base');
-      if (base.some(deck => deck.id === selected)) select.value = selected;
-    } catch {}
-    select.addEventListener('change', () => {
-      if (!base.some(deck => deck.id === select.value)) return;
-      try { sessionStorage.setItem(key + '.base', select.value); } catch {}
-      refresh();
-      onChange();
-    });
   }
-  const requested = new URLSearchParams(location.search).get('deck');
-  if (requested && allDecks().some(deck => deck.id === requested)) select.value = requested;
+  select.value = [requested, prior, library.active].find(exists) ?? decks[0]?.id ?? '';
+  const read = () => {
+    const first = decks.find(deck => deck.id === select.value);
+    return first ? [first, ...decks.filter(deck => deck !== first && extras.includes(deck.id))] : [];
+  };
+  function setDecks(ids) {
+    const selected = new Set(ids.filter(exists));
+    if (!selected.size) return;
+    const primary = selected.has(select.value) ? select.value : selected.values().next().value;
+    select.value = primary;
+    extras = [...selected].filter(id => id !== primary);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(extras));
+      if (savedIds.has(primary)) {
+        sessionStorage.removeItem(key + '.base');
+        const latest = getLibrary();
+        if (latest.active !== primary) saveLibrary({ ...latest, active: primary });
+      } else sessionStorage.setItem(key + '.base', primary);
+    } catch { /* In-memory selection remains available. */ }
+    const url = new URL(location.href);
+    url.searchParams.set('deck', primary);
+    history.replaceState(history.state, '', url);
+    refresh();
+    onChange();
+  }
+  const refresh = () => renderMixChoices(box, decks, select.value, extras, ids => setDecks([select.value, ...ids]));
+  select.addEventListener('change', () => setDecks([select.value, ...extras]));
   refresh();
-  return read;
+  return { read, setDecks };
 }
 
 export function mixId(decks) {
   // Preserve single-deck progress keys and avoid ambiguity between deck IDs.
   if (decks.length === 1) return decks[0].id;
-  return decks.map(deck => deck.id).join('+');
+  return decks.map(deck => deck.id).sort().join('+');
 }
 
 export async function loadBaseDecks({ originals = false } = {}) {

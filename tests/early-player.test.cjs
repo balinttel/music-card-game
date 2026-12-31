@@ -65,7 +65,9 @@ test('regular YouTube rounds have no diagnostics and reveal a square answer card
   await page.getByRole('button', { name: 'End round' }).click();
   await page.getByRole('button', { name: 'Reveal song' }).click();
   const card = page.locator('#song-answer');
-  assert.match(await card.textContent(), /Never Gonna Give You Up/);
+  const { sampleCards } = await import('../assets/cards.mjs');
+  const id = await page.evaluate(() => requests[0]);
+  assert.equal(await card.locator('#song-title').textContent(), sampleCards.find(track => track.youtubeId === id).title);
   const box = await card.boundingBox();
   assert.equal(box.width, box.height);
   assert.equal(await page.locator('.stage').isVisible(), false);

@@ -1,5 +1,18 @@
 # Myster base decks
 
+## Production genre deck refresh
+
+The shared online library overrides the two packaged decks below on the [production site](https://myster-phone-beta.balynth.chatgpt.site/manage.html).
+
+| Deck | Cards | YouTube links | QRSong links |
+| --- | ---: | ---: | ---: |
+| Punk rock & nu metal | 82 | 73 | 82 |
+| Hungarian trash & party rap · Explicit | 65 | 55 | 64 |
+
+Punk rock & nu metal adds 24 tracks, including five from Rise Against, and keeps five pre-1980 recordings. Hungarian trash & party rap adds 11 tracks from Fürgerókalábak, Hétköznapi Csalódások, Rózsaszín Pittbull, Aljas Kúszóbab and Cetli. Cetli’s “Vallomás” uses the artist’s 2014 upload. The saved library keeps the exact deck IDs for game setup and printing.
+
+Spotify catalogue metadata identifies the track links. Matched YouTube additions use title and channel metadata. Regional playback and video intros still need a device check.
+
 ## Christmas songs and bingo credits
 
 **Christmas songs** adds 30 recordings spanning 1957–2021. Each has a Spotify track ID and an explicit performer classification. Ten also have YouTube IDs whose title and channel metadata matched. Spotify track metadata came from [Spotify Christmas Hits](https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV). Embedding and regional playback still need a device check.
